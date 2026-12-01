@@ -9,20 +9,27 @@
 
 .log-drawer {
   position: relative;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: #101d17;
+  justify-self: start;
 }
 
 .log-drawer > button {
-  display: block;
-  width: 100%;
-  padding: 0.35rem 0.5rem;
-  background: transparent;
-  border: 0;
-  text-align: left;
-  color: var(--brass-bright);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 1.75rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: #0c1612d9;
+  color: var(--parchment-dim);
+  font-size: 0.7rem;
   cursor: pointer;
+}
+
+.log-drawer > button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  border-color: var(--line);
+  background: #182920;
+  color: var(--parchment);
 }
 
 .log-drawer .game-log {
@@ -258,18 +265,6 @@
   color: var(--parchment);
 }
 
-.targeting-banner-actions button:last-child {
-  border-color: var(--brass);
-  background: linear-gradient(180deg, #d8b45c, #b08c33);
-  color: #1a1408;
-  font-weight: 650;
-}
-
-.targeting-banner-actions button:last-child:hover:not(:disabled) {
-  background: linear-gradient(180deg, #e8cb7d, #c19a3c);
-  color: #1a1408;
-}
-
 /* ── Choice panel ─────────────────────────────────────────────────────────── */
 
 .choice-panel {
@@ -298,18 +293,6 @@
 
 .choice-panel > button {
   margin-right: 0.4rem;
-}
-
-.choice-panel > button[data-action="confirm"] {
-  border-color: var(--brass);
-  background: linear-gradient(180deg, #d8b45c, #b08c33);
-  color: #1a1408;
-  font-weight: 650;
-}
-
-.choice-panel > button[data-action="confirm"]:hover:not(:disabled) {
-  background: linear-gradient(180deg, #e8cb7d, #c19a3c);
-  color: #1a1408;
 }
 
 .choice-options {

@@ -14,11 +14,16 @@ export default function AccountControls({ browserAccount }: { browserAccount?: P
   const [passwordIssue, setPasswordIssue] = useState<string | null>(null);
   const submit = async (event: React.FormEvent) => {
     event.preventDefault(); if (busy) return;
+    const accountMenu = event.currentTarget.closest('details');
     const issue = action.current === 'register' ? registrationPasswordError(password) : null;
     setPasswordIssue(issue);
     if (issue) return;
     try {
       const next = await authenticate(action.current, username, password);
+      if (accountMenu) {
+        accountMenu.open = false;
+        accountMenu.querySelector('summary')?.focus({ preventScroll: true });
+      }
       socket.disconnect();
       const game = useGameStore.getState();
       if (next.roomId) game.setRoomId(next.roomId); else game.clearSession();
@@ -61,8 +66,8 @@ export default function AccountControls({ browserAccount }: { browserAccount?: P
       {passwordIssue && <p id="game-password-issue" role="alert">{passwordIssue}</p>}
       <p className="account-form-note">New passwords need at least {PASSWORD_LIMITS.min} characters.</p>
       <div className="account-form-actions">
-        <button type="submit" className="account-menu-action" disabled={busy} onClick={() => { action.current = 'login'; }}>Sign in</button>
-        <button type="submit" className="account-menu-action" disabled={busy} onClick={() => { action.current = 'register'; }}>Create account</button>
+        <button type="submit" className="pregame-action pregame-primary" disabled={busy} onClick={() => { action.current = 'login'; }}>Sign in</button>
+        <button type="submit" className="pregame-action" disabled={busy} onClick={() => { action.current = 'register'; }}>Create account</button>
       </div>
     </form>}
     {error && <p role="alert">{error}</p>}

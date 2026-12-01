@@ -77,7 +77,7 @@ export default function PhaseBar() {
     : null;
 
   return (
-    <div className="phase-bar">
+    <div className="phase-bar" data-declaration={mayDeclare || undefined}>
       <div className="phase-heading">
         <ol className="phase-track" aria-label="Turn phases">
           {phaseGroups.map(({ label, steps }) => (

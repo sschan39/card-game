@@ -96,19 +96,6 @@
   .board-stage { --support-width: 4rem; }
 }
 
-@media (max-width: 56.25rem) {
-  .start-screen,
-  .home-screen {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.8rem;
-    padding: 2rem 1.2rem 3rem;
-  }
-
-  .lobby-backs {
-    height: 4.2rem;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .hand-card,
   .permanent-slot,

@@ -1,103 +1,17 @@
-/* ── Start screen ─────────────────────────────────────────────────────────── */
-
-.start-screen {
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 2.5rem;
-  width: 100%;
-  max-inline-size: var(--setup-max-inline-size);
-  margin: 0 auto;
-  padding: 3rem 1.5rem 4rem;
-}
-
-/* Same halo the home hero uses: a per-element shadow follows the letterforms, so the
-   edge fades out naturally over the artwork instead of reading as a hard ellipse. */
-.lobby-hero h1 {
-  filter: drop-shadow(0 0 18px #050907e6) drop-shadow(0 2px 5px #050907c4);
-}
-
-.lobby-hero .card-back {
-  filter: drop-shadow(0 0 18px #050907cc) drop-shadow(0 4px 10px #05090799);
-}
-
-/* The room action takes the brass fill the home shortcuts already use. */
-.lobby-create {
-  border: 1px solid var(--brass);
-  background: linear-gradient(180deg, #d8b45c, #b08c33);
-  color: #1a1408;
-  font-weight: 650;
-}
-
-.lobby-create:hover:not(:disabled) {
-  border-color: var(--brass-bright);
-  background: linear-gradient(180deg, #e8cb7d, #c19a3c);
-  color: #1a1408;
-}
-
-.lobby-hero h1 {
-  margin-bottom: 0.7rem;
-  font-size: clamp(2.55rem, 6vw, 4.7rem);
-  line-height: 1.12;
-  text-wrap: balance;
-}
-
-/* Three card backs, fanned — the product's own artifact as the hero image. */
-.lobby-backs {
-  display: flex;
-  align-items: flex-end;
-  height: 5.4rem;
-  margin-bottom: 1.4rem;
-}
-
-.card-back {
-  position: relative;
-  width: 3.1rem;
-  aspect-ratio: 5 / 7;
-  border: 1px solid var(--brass-dim);
-  border-radius: 6px;
+html[data-route='play'] body {
   background:
-    repeating-linear-gradient(45deg, #24382d 0 3px, #1a2b22 3px 6px),
-    #1a2b22;
-  box-shadow: var(--shadow-card);
-  transform-origin: 50% 100%;
+    linear-gradient(270deg, #070e0ae6, #070e0a8c 35%, #070e0a18 72%),
+    linear-gradient(0deg, #070e0ad9, transparent 58%),
+    url('../assets/play-hero.webp') center / cover no-repeat,
+    var(--ink-900);
+  background-attachment: fixed, fixed, fixed, scroll;
 }
 
-/* Inner frame + diamond, so the back reads as a card and not a swatch. */
-.card-back::before {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border: 1px solid #4a6a56;
-  border-radius: 3px;
-}
+.lobby-actions { grid-column: 2; }
 
-.card-back::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0.85rem;
-  height: 0.85rem;
-  border: 1px solid var(--brass);
-  background: #0c1712;
-  transform: translate(-50%, -50%) rotate(45deg);
-}
-
-.card-back:nth-child(1) { transform: rotate(-11deg) translateX(0.5rem); }
-.card-back:nth-child(2) { transform: rotate(-2deg) translateY(-0.35rem); }
-.card-back:nth-child(3) { transform: rotate(8deg) translateX(-0.5rem); }
-
-.lobby-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-  padding: 1.4rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, #101d17, #0a1310);
-  box-shadow: var(--shadow-panel);
+.lobby-actions h1 {
+  font-size: clamp(1.9rem, 4.2vi, 2.85rem);
+  line-height: 1.06;
 }
 
 .lobby-deck-heading {
@@ -106,64 +20,59 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 0.35rem 0.6rem;
-  margin-bottom: 0.55rem;
+  margin-bottom: 0.5rem;
 }
 
-.lobby-deck-heading h2 {
-  font-size: 1.02rem;
-}
-
-.lobby-deck-heading a {
-  font-size: 0.8rem;
-}
+.lobby-deck-heading h2 { font-size: 1rem; }
+.lobby-deck-heading a { font-size: 0.79rem; }
 
 .lobby-status {
   display: grid;
-  gap: 0.4rem;
-  font-size: 0.8rem;
-  color: var(--parchment-dim);
+  gap: 0.6rem;
+  font-size: 0.88rem;
 }
 
 .lobby-status [role='alert'] { color: #e8a79c; }
-
-.lobby-status-actions:not(:empty) {
+.lobby-status-actions:empty { display: none; }
+.lobby-status-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.lobby-room-actions {
-  display: grid;
-  gap: 0.55rem;
-  padding-top: 0.85rem;
-  border-top: 1px solid var(--line-soft);
-}
-
-.lobby-create { padding: 0.6rem 0.85rem; }
-
-.join-row {
-  display: flex;
   gap: 0.5rem;
 }
 
+.lobby-room-actions { display: grid; gap: 1rem; }
+
+.join-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.35rem 0.55rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+
+.join-row label {
+  grid-column: 1 / -1;
+  color: var(--parchment-dim);
+  font-size: 0.81rem;
+}
+
 .join-row input {
-  flex: 1;
-  min-width: 0;
-}
-
-.join-row button { flex: none; }
-.join-row input::placeholder { color: var(--muted); }
-
-.lobby-room {
-  font-size: 0.82rem;
-  color: var(--muted);
-}
-
-.lobby-room strong {
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
   font-family: var(--font-data);
-  color: var(--brass-bright);
 }
 
-.deck-selection-skeleton .skeleton-block {
-  height: 7rem;
+@media (max-width: 45rem) {
+  html[data-route='play'] body {
+    background-image:
+      linear-gradient(0deg, #070e0aed, #070e0a7d 70%, #070e0a26),
+      url('../assets/play-hero.webp');
+    background-position: center, 43% center;
+    background-size: cover;
+    background-attachment: scroll;
+  }
+
+  .start-screen { align-content: end; }
+  .lobby-actions { grid-column: 1; }
 }

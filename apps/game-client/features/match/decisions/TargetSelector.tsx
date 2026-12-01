@@ -80,7 +80,7 @@ export default function TargetSelector() {
       </span>
       <div className="targeting-banner-actions">
         {(!choice || choice.cancellable) && <button disabled={submitting} onClick={choice ? () => answerChoice(true) : cancelTargeting}>Cancel</button>}
-        <button onClick={handleConfirm} disabled={!canConfirm || submitting}>
+        <button data-action="confirm" onClick={handleConfirm} disabled={!canConfirm || submitting}>
           {submitting ? 'Submitting…' : 'Confirm'}
         </button>
       </div>

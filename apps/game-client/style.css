@@ -1,5 +1,6 @@
 /* The import order preserves the cascade across features. */
 @import './styles/base.css';
+@import './styles/pregame.css';
 @import './styles/home.css';
 @import './styles/account.css';
 @import './styles/lobby.css';

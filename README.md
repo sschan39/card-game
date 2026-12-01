@@ -1,23 +1,18 @@
 # Card game
 
-A two-player, MTG-inspired card game with a TypeScript/Express/Socket.IO server and a React/Zustand client, organised as npm workspaces:
+A two-player fantasy card game. Build a deck, play lands, and choose when to attack, block, or respond with a spell.
 
-- `packages/engine/src/` — game rules, helpers and contracts (`@card-game/engine`).
-- `packages/protocol/src/` — versioned player views, commands and validated auth contracts (`@card-game/protocol`).
-- `apps/server/src/` — transport, multiplayer lifecycle and the card catalog (`@card-game/server`).
-- `apps/game-client/` — React player app (`@card-game/client`).
-- `apps/admin/` — independent administrator app (`@card-game/admin`).
-- `apps/deck-builder/` — public catalog and account-owned deck editor (`@card-game/deck-builder`).
-- `packages/ui/` — shared card display and workspace navigation (`@card-game/ui`).
-- `packages/browser-session/` — cookie/CSRF transport, public route and verified resume helpers (`@card-game/browser-session`).
+## A match in play
 
-## What it looks like
+![An attacker is declared, the opponent blocks, combat damage resolves, and Broken Fireball takes the opponent from 20 to 17 life](docs/screenshots/showcase/match-in-play.gif)
 
-| Home | Lobby |
-| --- | --- |
-| ![Home page with sign in and deck shortcuts](docs/screenshots/ui-guide/home.jpg) | ![Lobby with room controls and the sign-in gate](docs/screenshots/ui-guide/lobby.jpg) |
-| **Deck workshop** | **Battlefield** |
-| ![Deck editor with card catalog and draft](docs/screenshots/ui-guide/deck-editor.jpg) | ![Battlefield with lands, creatures, a fanned hand and a phase dock](docs/screenshots/ui-guide/battlefield.jpg) |
+The clip follows one player's view through a blocked attack and a spell cast. The player assigns combat damage, then taps a land and targets the opponent with Broken Fireball.
+
+| Battlefield | Deck editor | Choose a target |
+| --- | --- | --- |
+| ![Battlefield with creatures, lands and the hand](docs/screenshots/showcase/battlefield.jpg) | ![Deck editor with the card catalog and draft](docs/screenshots/ui-guide/deck-editor.jpg) | ![Fireball targeting the opponent](docs/screenshots/showcase/choose-target.jpg) |
+
+[Annotated battlefield and UI source files](docs/frontend-map.md#match-board)
 
 ## Try it in two commands
 
@@ -32,9 +27,20 @@ npm run demo       # in a second terminal
 2. Sign in with the printed username and `demo-password-123456`
 3. Paste the printed room code and press **Join Room**
 
-![A demo match in progress, with the scripted opponent holding a developed board](docs/screenshots/demo-match.jpg)
-
 The script must stay running: the server destroys a room 30 seconds after its last seat disconnects. Press `Ctrl+C` to end the demo. Re-running it releases the previous room automatically; if a room is left behind that it cannot name, it falls back to fresh accounts and prints their names. Sign-in is rate limited to 20 attempts per 15 minutes, so restarting the server clears the counter if you re-run the demo repeatedly.
+
+## Project map
+
+The game uses a TypeScript, Express, and Socket.IO server with a React and Zustand client. The repository uses npm workspaces.
+
+- `packages/engine/src/` — game rules, helpers and contracts (`@card-game/engine`).
+- `packages/protocol/src/` — versioned player views, commands and validated auth contracts (`@card-game/protocol`).
+- `apps/server/src/` — transport, multiplayer lifecycle and the card catalog (`@card-game/server`).
+- `apps/game-client/` — React player app (`@card-game/client`).
+- `apps/admin/` — independent administrator app (`@card-game/admin`).
+- `apps/deck-builder/` — public catalog and account-owned deck editor (`@card-game/deck-builder`).
+- `packages/ui/` — shared card display and workspace navigation (`@card-game/ui`).
+- `packages/browser-session/` — cookie/CSRF transport, public route and verified resume helpers (`@card-game/browser-session`).
 
 Start here:
 

@@ -21,13 +21,11 @@
 .card.targetable {
   border-color: var(--brass-bright);
   box-shadow: 0 0 0 2px #e8cb7d66, 0 14px 26px -16px #000;
-  animation: target-pulse 1.6s ease-in-out infinite;
 }
 
 .card.targetable.selected {
   border-color: var(--brass-bright);
   box-shadow: 0 0 0 3px var(--brass-bright), 0 14px 26px -16px #000;
-  animation: none;
 }
 
 .card.combat-candidate {
@@ -85,25 +83,12 @@
   cursor: pointer;
   border-color: var(--brass-bright);
   box-shadow: 0 0 0 2px #e8cb7d66, var(--shadow-panel);
-  animation: target-pulse 1.6s ease-in-out infinite;
 }
 
 .player-info.targetable.selected .life-seal,
 .opponent-info.targetable.selected .life-seal {
   border-color: var(--brass-bright);
   box-shadow: 0 0 0 3px var(--brass-bright), var(--shadow-panel);
-  animation: none;
-}
-
-@keyframes target-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 2px #e8cb7d44, 0 14px 26px -16px #000;
-  }
-
-  50% {
-    box-shadow: 0 0 0 3px #e8cb7d99, 0 14px 26px -16px #000;
-  }
 }
 
 @keyframes pending-pulse {

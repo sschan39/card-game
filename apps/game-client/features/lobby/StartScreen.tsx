@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SavedDeck } from '@card-game/protocol';
-import { openAccountMenu, usePageEntrance } from '@card-game/ui';
+import { openAccountMenu } from '@card-game/ui';
 import socket, { connectWithSession } from '../../socket';
 import { lobbyBlockReason } from './lobby-readiness';
 import { useAuthStore } from '../account/auth-state';
@@ -10,20 +10,11 @@ import { useGameStore } from '../../store/gameStore';
 import { setStoredRoomId } from '../../session';
 import { consumeDeckHandoff, ownedHandoffDeck, readDeckHandoff, type DeckHandoff } from './deck-handoff';
 import LobbyDeckPicker from './LobbyDeckPicker';
-import playHero from '../../assets/play-hero.webp';
 
 export default function StartScreen({ decksUrl, leaving = false, accountHasRoom = false, recoverableRoomId }: {
   decksUrl?: string; leaving?: boolean; accountHasRoom?: boolean; recoverableRoomId?: string;
 } = {}) {
   const { createRoom, joinRoom } = useGameActions();
-  /* Marks the lobby so the stylesheet can give this page the same full-bleed artwork the
-     home page wears. The live board keeps its own dark furniture and sets nothing. */
-  useEffect(() => {
-    document.body.dataset.route = 'play';
-    return () => {
-      delete document.body.dataset.route;
-    };
-  }, []);
   const roomId = useGameStore((s) => s.roomId);
   const [joinId, setJoinId] = useState('');
   const session = useAuthStore(state => state.session);
@@ -36,10 +27,6 @@ export default function StartScreen({ decksUrl, leaving = false, accountHasRoom 
   const handoffRef = useRef(handoff); handoffRef.current = handoff;
   const [loading, setLoading] = useState(!!session?.account);
   const [deckError, setDeckError] = useState(false), [refresh, setRefresh] = useState(0);
-  /* The lobby fades in once the play artwork has decoded and the saved-deck page has
-     landed. The skeleton inside the deck picker covers the wait; a signed-out visitor
-     has no deck request to wait for and needs no picker at all. */
-  const entered = usePageEntrance({ ready: !loading, images: [playHero] });
   useEffect(() => {
     const reset = () => { pendingRef.current = false; setPending(false); };
     const connectedNow = () => { setConnected(true); };
@@ -90,7 +77,7 @@ export default function StartScreen({ decksUrl, leaving = false, accountHasRoom 
   const status = !showHandoff ? blockReason : handoff.kind === 'invalid' ? 'This deck link is invalid.'
     : !session?.account ? 'Sign in with the account that saved this deck.'
     : loading ? 'Checking the linked deck…' : 'This deck is unavailable for this account.';
-  const needsDeck = session?.account && !loading && !deckError && !decks.length && handoff.kind === 'none';
+  const needsDeck = session?.account && !accountHasRoom && !loading && !deckError && !decks.length && handoff.kind === 'none';
   const retryConnection = session?.account && !!selected && !loading && !deckError && !connected &&
     handoff.kind === 'none' && !accountHasRoom;
   const refreshDecks = () => setRefresh(value => value + 1);
@@ -111,62 +98,55 @@ export default function StartScreen({ decksUrl, leaving = false, accountHasRoom 
     pendingRef.current = true; setPending(true);
     if (mode === 'create') createRoom(deckId); else joinRoom(joinId.trim(), deckId);
   };
-  return (
-    <div className="start-screen" data-page-leaving={leaving}>
-      <section className="lobby-hero" data-page-stage data-entered={entered}>
-        <div className="lobby-backs" aria-hidden="true">
-          <span className="card-back" />
-          <span className="card-back" />
-          <span className="card-back" />
-        </div>
-        <h1>Play a match</h1>
-      </section>
+  const showDeck = !!session?.account && !accountHasRoom && !roomId && (loading || !!selected);
+  const showRoomActions = showDeck && !!selected && handoff.kind === 'none';
+  const showSignIn = !session?.account && !accountHasRoom;
 
-      <section className="lobby-actions">
-        {session?.account && <section className="lobby-deck-selection" aria-labelledby="selected-deck-heading">
+  return (
+    <main className="pregame-screen start-screen" data-page-leaving={leaving}>
+      <section className="pregame-panel lobby-actions" aria-labelledby="lobby-heading">
+        <h1 id="lobby-heading">Play a match</h1>
+
+        {showDeck && <section className="lobby-deck-selection" aria-labelledby="selected-deck-heading">
           <div className="lobby-deck-heading">
             <h2 id="selected-deck-heading">Selected deck</h2>
-            {decksUrl && <a href={decksUrl}>{needsDeck ? 'Build a deck' : 'Manage decks'}</a>}
+            {decksUrl && <a href={decksUrl}>Manage decks</a>}
           </div>
-          {(loading || selected) && <div className="page-stage-layer">
-            <div className="deck-selection-skeleton" data-page-skeleton data-entered={entered} aria-hidden="true">
-              <span className="skeleton-block" />
-            </div>
-            <div data-page-stage data-entered={entered}>
-              {selected && <LobbyDeckPicker decks={decks} selected={selected}
-                disabled={loading || pending || handoff.kind !== 'none'} onSelect={setDeckId} onRefresh={refreshDecks} />}
-            </div>
-          </div>}
+          {loading ? <div className="deck-selection-skeleton" aria-hidden="true"><span className="skeleton-block" /></div>
+            : selected && <LobbyDeckPicker decks={decks} selected={selected}
+              disabled={pending || handoff.kind !== 'none'} onSelect={setDeckId} onRefresh={refreshDecks} />}
         </section>}
+
         {status && <div className="lobby-status">
           <p id="room-setup-reason" role={deckError ? 'alert' : 'status'}>{status}</p>
           <div className="lobby-status-actions">
-            {recoverableRoomId && <button type="button" disabled={authBusy || !!roomId} onClick={() => void resumeRoom()}>Resume room</button>}
-            {!session?.account && !accountHasRoom && <button type="button" onClick={openAccountMenu}>Sign in / Create account</button>}
-            {!accountHasRoom && (deckError || needsDeck) && <button type="button" onClick={refreshDecks}>{deckError ? 'Retry decks' : 'Refresh decks'}</button>}
-            {retryConnection && <button type="button" disabled={pending} onClick={() => void connectWithSession().catch(() => useGameStore.getState().setError('Unable to connect. Try again.'))}>Retry connection</button>}
-            {handoff.kind !== 'none' && <button type="button" onClick={() => { setHandoff({ kind: 'none' }); consumeDeckHandoff(); }}>Dismiss deck link</button>}
+            {recoverableRoomId && <button type="button" className="pregame-action pregame-primary"
+              disabled={authBusy || !!roomId} onClick={() => void resumeRoom()}>Resume room</button>}
+            {showSignIn && <button type="button" className="pregame-action pregame-primary" onClick={openAccountMenu}>Sign in / Create account</button>}
+            {needsDeck && decksUrl && <a className="pregame-action pregame-primary" href={decksUrl}>Build a deck</a>}
+            {!accountHasRoom && (deckError || needsDeck) && <button type="button"
+              className={deckError ? 'pregame-action pregame-primary' : 'pregame-action'}
+              onClick={refreshDecks}>{deckError ? 'Retry decks' : 'Refresh decks'}</button>}
+            {retryConnection && <button type="button" className="pregame-action pregame-primary" disabled={pending}
+              onClick={() => void connectWithSession().catch(() => useGameStore.getState().setError('Unable to connect. Try again.'))}>Retry connection</button>}
+            {handoff.kind !== 'none' && !accountHasRoom && <button type="button" className="pregame-action"
+              onClick={() => { setHandoff({ kind: 'none' }); consumeDeckHandoff(); }}>Dismiss deck link</button>}
           </div>
         </div>}
-        <div className="lobby-room-actions" data-page-stage data-entered={entered}>
-          <button type="button" className="lobby-create" disabled={!!blockReason || !!roomId}
+
+        {showRoomActions && <div className="lobby-room-actions">
+          <button type="button" className="pregame-action pregame-primary" disabled={!!blockReason}
             aria-describedby={status ? 'room-setup-reason' : undefined} onClick={() => submitRoom('create')}>Create New Room</button>
           <form className="join-row" onSubmit={event => { event.preventDefault(); submitRoom('join'); }}>
-            <input
-              type="text"
-              placeholder="Room code"
-              aria-label="Room code" maxLength={128} disabled={pending}
-              value={joinId}
-              onChange={(e) => setJoinId(e.target.value)}
-            />
-            <button type="submit" aria-describedby={status ? 'room-setup-reason' : undefined} disabled={!joinId.trim() || !!blockReason || !!roomId}>
-              Join Room
-            </button>
+            <label htmlFor="lobby-room-code">Room code</label>
+            <input id="lobby-room-code" type="text" maxLength={128} disabled={pending}
+              autoComplete="off" autoCapitalize="none" spellCheck={false}
+              value={joinId} onChange={event => setJoinId(event.target.value)} />
+            <button type="submit" className="pregame-action" aria-describedby={status ? 'room-setup-reason' : undefined}
+              disabled={!joinId.trim() || !!blockReason}>Join Room</button>
           </form>
-        </div>
-
-        {roomId && <p className="lobby-room">Your Room ID: <strong>{roomId}</strong></p>}
+        </div>}
       </section>
-    </div>
+    </main>
   );
 }

@@ -1,0 +1,64 @@
+.pregame-screen {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 27rem);
+  align-items: center;
+  align-content: center;
+  gap: clamp(1.5rem, 6vw, 5rem);
+  width: 100%;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding: clamp(2rem, 9dvh, 6rem) clamp(1.1rem, 4vw, 3rem);
+}
+
+:is(html[data-route='home'], html[data-route='play']) .workspace-header {
+  background: #101a16f5;
+}
+
+.pregame-panel {
+  display: grid;
+  gap: 1.2rem;
+  min-inline-size: 0;
+  padding: clamp(1.15rem, 3vi, 2rem);
+  border: 1px solid #78613f;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(155deg, #1b2a21, #101a15 66%);
+  box-shadow: 0 1px 0 #dcbc7320 inset, 0 1.25rem 3.5rem #07100bc4;
+}
+
+.pregame-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid #456052;
+  border-radius: var(--radius);
+  background: #14231c;
+  color: var(--parchment);
+  font: 650 0.85rem / 1.25 var(--font-ui);
+  text-align: center;
+  text-decoration: none;
+}
+
+.pregame-action:hover:not(:disabled) {
+  border-color: #849688;
+  background: #23372a;
+  color: var(--parchment);
+}
+
+.pregame-action.pregame-primary {
+  border-color: var(--brass);
+  background: linear-gradient(180deg, #f2d382, #bb913c);
+  color: #1a1408;
+}
+
+.pregame-action.pregame-primary:hover:not(:disabled) {
+  border-color: var(--brass-bright);
+  background: #f4d88e;
+  color: #1a1408;
+}
+
+@media (max-width: 45rem) {
+  .pregame-screen { grid-template-columns: minmax(0, 1fr); }
+}

@@ -77,7 +77,9 @@ describe('action feedback and tracing', () => {
     try {
       const html = renderToStaticMarkup(createElement(StartScreen));
       expect(html).toContain('Sign in with the account that saved this deck');
-      expect(html).toMatch(/<button\b[^>]*\bdisabled=""[^>]*>Create New Room<\/button>/);
+      expect(html).toContain('Sign in / Create account');
+      expect(html).not.toContain('Create New Room');
+      expect(html).not.toContain('Join Room');
     } finally { vi.unstubAllGlobals(); }
   });
   it.each([null, 'room'])('shows a self-dismissing rejection on screen %s without changing room data', roomId => {

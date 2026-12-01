@@ -60,22 +60,34 @@
 .phase-actions:empty { display: none; }
 .phase-actions .primary-action { flex: 1; }
 
+.phase-actions .secondary-action {
+  border-color: var(--line);
+  background: #101b16;
+  color: var(--parchment-dim);
+}
+
 .phase-actions button {
   min-height: 2.2rem;
   padding: 0.35rem 0.75rem;
   font-size: 0.76rem;
 }
 
-:is(.phase-actions, .game-outcome-actions) .primary-action {
+:is(.phase-actions .primary-action, .board-command button[data-action="confirm"], .game-outcome-actions .primary-action) {
   border-color: var(--brass);
   background: linear-gradient(180deg, #f2d382, #bb913c);
   color: #1a1408;
   font-weight: 700;
 }
 
-:is(.phase-actions, .game-outcome-actions) .primary-action:hover:not(:disabled) {
+:is(.phase-actions .primary-action, .board-command button[data-action="confirm"], .game-outcome-actions .primary-action):hover:not(:disabled) {
   border-color: var(--brass-bright);
   background: #f4d88e;
+}
+
+.phase-bar[data-declaration] .phase-state strong { color: var(--brass-bright); }
+
+.phase-actions .primary-action:enabled {
+  box-shadow: 0 0.25rem 0.85rem #ddad3c36;
 }
 
 .priority-settings summary {
@@ -86,8 +98,11 @@
   min-block-size: 1.65rem;
   list-style: none;
   font-size: 1rem;
-  color: var(--parchment-dim);
+  color: var(--muted);
 }
+
+.priority-settings :is(summary:hover, summary:focus-visible),
+.priority-settings[open] summary { color: var(--parchment); }
 
 .priority-settings summary::-webkit-details-marker { display: none; }
 

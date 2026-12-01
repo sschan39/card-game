@@ -59,8 +59,8 @@
   border-radius: calc(var(--radius) + 3px);
   pointer-events: none;
   box-shadow:
-    0 0 0 2px #f3d37eaa,
-    0 0 24px 5px #e8b34145;
+    0 0 0 1px #f3d37e99,
+    0 0 0.75rem #e8b34132;
   opacity: 0;
   transition: opacity 320ms ease;
 }
@@ -77,27 +77,11 @@
   outline-offset: 2px;
 }
 
-.hand-card.is-actionable::after {
-  opacity: 1;
-  animation: hand-glow 2.4s ease-in-out infinite;
-}
+.hand-card.is-actionable::after { opacity: 1; }
 
-@keyframes hand-glow {
-  0%,
-  100% {
-    opacity: 0.5;
-  }
-
-  50% {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hand-card.is-actionable::after {
-    animation: none;
-    opacity: 0.51;
-  }
+.board-stage:has(.phase-bar[data-declaration], .targeting-banner)
+  .hand-card.is-actionable:not(.is-targeting-source, :hover, :focus-within)::after {
+  opacity: 0.25;
 }
 
 .hand-card .card {

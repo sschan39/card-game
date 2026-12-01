@@ -76,7 +76,8 @@ describe('navigation registry, routes and room authority', () => {
     const html = renderToStaticMarkup(createElement(StartScreen, { accountHasRoom: true, recoverableRoomId: 'room-1' }));
     expect(html).toContain('Your room is available to resume.');
     expect(html).toContain('>Resume room</button>');
-    expect(html).toMatch(/disabled=""[^>]*>Create New Room<\/button>/);
+    expect(html).not.toContain('Create New Room');
+    expect(html).not.toContain('Join Room');
     const connected = renderToStaticMarkup(createElement(StartScreen, { accountHasRoom: true }));
     expect(connected).not.toContain('>Resume room</button>');
   });

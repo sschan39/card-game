@@ -23,27 +23,29 @@ Each app has a CSS import index that shows its cascade order. Start with the [ga
 
 | Visible area | Component | Design and behavior |
 | --- | --- | --- |
-| Home hero, shortcuts, owned decks and Resume | [Home.tsx](../apps/game-client/features/home/Home.tsx) | [home.css](../apps/game-client/styles/home.css), [home hero](../apps/game-client/assets/home-hero.webp), and [Play hero](../apps/game-client/assets/play-hero.webp). [App.tsx](../apps/game-client/App.tsx) chooses Home, lobby, or match and checks whether the current room can resume. |
-| Lobby room creation, join, readiness and deck selection | [StartScreen.tsx](../apps/game-client/features/lobby/StartScreen.tsx) and [LobbyDeckPicker.tsx](../apps/game-client/features/lobby/LobbyDeckPicker.tsx) | [lobby.css](../apps/game-client/styles/lobby.css), [deck picker CSS](../apps/game-client/features/lobby/lobby-deck-picker.css), and [lobby loading styles](../apps/game-client/styles/lobby-loading.css). [lobby-readiness.ts](../apps/game-client/features/lobby/lobby-readiness.ts) owns readiness labels and gates. |
+| Home hero, shortcuts, owned decks and Resume | [Home.tsx](../apps/game-client/features/home/Home.tsx) | [home.css](../apps/game-client/styles/home.css) owns the [home artwork](../apps/game-client/assets/home-hero.webp) and saved-deck rows. [pregame.css](../apps/game-client/styles/pregame.css) owns the shared page grid, panel, and primary action. [App.tsx](../apps/game-client/App.tsx) chooses Home, lobby, or match and checks whether the current room can resume. |
+| Lobby room creation, join, readiness and deck selection | [StartScreen.tsx](../apps/game-client/features/lobby/StartScreen.tsx) and [LobbyDeckPicker.tsx](../apps/game-client/features/lobby/LobbyDeckPicker.tsx) | [lobby.css](../apps/game-client/styles/lobby.css) owns the [play artwork](../apps/game-client/assets/play-hero.webp) and room form. See [deck picker CSS](../apps/game-client/features/lobby/lobby-deck-picker.css), and [lobby loading styles](../apps/game-client/styles/lobby-loading.css). [lobby-readiness.ts](../apps/game-client/features/lobby/lobby-readiness.ts) owns readiness labels and gates. |
 | Player sign-in and account menu | [AccountControls.tsx](../apps/game-client/features/account/AccountControls.tsx) | [account.css](../apps/game-client/styles/account.css). The account surfaces in the builder and admin have their own wrappers. |
 | Opening rock-paper-scissors | [OpeningRound.tsx](../apps/game-client/features/lobby/OpeningRound.tsx), mounted from [Battlefield.tsx](../apps/game-client/features/match/board/Battlefield.tsx) | [battlefield.css](../apps/game-client/styles/battlefield.css). [RPS smoke checklist](smoke-test-rps.md) covers the opening flow. |
 
-[Signed-in lobby example from the earlier walkthrough](screenshots/lobby.jpg).
+[Signed-in lobby with a selected deck and room actions](screenshots/ui-guide/lobby-ready.jpg). The lobby surfaces sign-in, deck setup, or recovery as the next step. Room creation and code entry appear when there is a selected deck and the account is free to set up a room.
 
 The [navigation and session architecture](navigation-session-architecture.md) explains route and resume behavior. The [pregame UX audit](pregame-ux-audit-2026-11-18.md) records the earlier audit.
 
 ## Match board
 
-![Desktop match with lands on the left, creatures at center, a fanned hand below, and the phase dock on the right](screenshots/ui-guide/battlefield.jpg)
+![Annotated player view showing both life totals, creatures, the land lane, hand, spell stack, and phase dock](screenshots/ui-guide/battlefield-annotated.jpg)
 
-The match screenshot was captured in a local Scenario Lab game. The seat switcher and **Edit board** at the very top belong to the lab. The board beneath uses the normal match screen and the same presentation components as public play.
+The callouts use the same names as the source map below. This player view shows Fireball on the stack and its link to the opponent's life total. Lands can wrap into a separate row as the resource lane fills.
+
+[Unannotated battlefield](screenshots/showcase/battlefield.jpg) · [Combat and Fireball clip](../README.md#a-match-in-play)
 
 | Where to look in the screenshot | Structure | Size and appearance |
 | --- | --- | --- |
 | Whole table, Live/Retry status and result | [GameScreen.tsx](../apps/game-client/features/match/GameScreen.tsx) | [match-layout.css](../apps/game-client/styles/match-layout.css) owns board lanes and the [table background](../apps/game-client/assets/battle-table.webp). [match-result.css](../apps/game-client/styles/match-result.css) owns the end-of-match overlay. |
-| Lands and resources at left, creatures and other permanents around the center | [Battlefield.tsx](../apps/game-client/features/match/board/Battlefield.tsx) and [PermanentHalf.tsx](../apps/game-client/features/match/board/PermanentHalf.tsx) | [battlefield.css](../apps/game-client/styles/battlefield.css) owns row order, slot sizing, scrolling, and tapped tilt. Lands use the regular permanent width. Smaller support slots and crowded front rows use the corresponding size caps. |
-| Life totals, decks, graveyards, and available mana | [OpponentInfo.tsx](../apps/game-client/features/match/board/OpponentInfo.tsx), [PlayerInfo.tsx](../apps/game-client/features/match/board/PlayerInfo.tsx), and [Graveyards.tsx](../apps/game-client/features/match/cards/Graveyards.tsx) | [seats.css](../apps/game-client/styles/seats.css) places seat details and mana. [battlefield.css](../apps/game-client/styles/battlefield.css) styles the open pile viewer. |
-| Fanned hand along the bottom | [Hand.tsx](../apps/game-client/features/match/board/Hand.tsx) | [hand.css](../apps/game-client/styles/hand.css) owns overlap, fan, scroll and hover lift. The hand's width and reserved vertical space come from the board variables in [match-layout.css](../apps/game-client/styles/match-layout.css). |
+| Land lane, creatures, and other permanents | [Battlefield.tsx](../apps/game-client/features/match/board/Battlefield.tsx) and [PermanentHalf.tsx](../apps/game-client/features/match/board/PermanentHalf.tsx) | [battlefield.css](../apps/game-client/styles/battlefield.css) owns row order, slot sizing, scrolling, and tapped tilt. Lands use the regular permanent width. Smaller support slots and crowded front rows use the corresponding size caps. |
+| Opponent and player life totals, decks, graveyards, and available mana | [OpponentInfo.tsx](../apps/game-client/features/match/board/OpponentInfo.tsx), [PlayerInfo.tsx](../apps/game-client/features/match/board/PlayerInfo.tsx), and [Graveyards.tsx](../apps/game-client/features/match/cards/Graveyards.tsx) | [seats.css](../apps/game-client/styles/seats.css) places seat details and mana. [battlefield.css](../apps/game-client/styles/battlefield.css) styles the open pile viewer. |
+| Hand | [Hand.tsx](../apps/game-client/features/match/board/Hand.tsx) | [hand.css](../apps/game-client/styles/hand.css) owns overlap, fan, scroll and hover lift. The hand's width and reserved vertical space come from the board variables in [match-layout.css](../apps/game-client/styles/match-layout.css). |
 | Center turn marker and right-side phase dock | [Battlefield.tsx](../apps/game-client/features/match/board/Battlefield.tsx) renders the turn marker. [GameScreen.tsx](../apps/game-client/features/match/GameScreen.tsx) places [PhaseBar.tsx](../apps/game-client/features/match/decisions/PhaseBar.tsx). | [battlefield.css](../apps/game-client/styles/battlefield.css) styles the center line. [phase-controls.css](../apps/game-client/styles/phase-controls.css) styles the phase strip and button. [match-layout.css](../apps/game-client/styles/match-layout.css) owns the grid position. |
 
 ### Responsive layout
@@ -75,6 +77,8 @@ The game's card click, context menu, and keyboard behavior are in [CardComponent
 | ![Selected Fireball target, connection line, and confirmation buttons](screenshots/ui-guide/spell-targeting.jpg) | ![Fireball on the right-hand stack with Pass response beneath it](screenshots/ui-guide/spell-stack.jpg) |
 
 The targeting capture shows the caster. The stack capture shows the defending seat after priority passes to it.
+
+The current choice leads with a gold action. Eligible cards keep a steady edge, and selected participants get a stronger outline or link. During a declaration or targeting, unrelated playable cards get less emphasis. The collapsed Log and priority settings stay subdued until opened. The same action treatment is used for the phase dock, target confirmation, and choices with a Confirm button. [phase-controls.css](../apps/game-client/styles/phase-controls.css) · [hand.css](../apps/game-client/styles/hand.css) · [card-interaction.css](../apps/game-client/styles/card-interaction.css) · [match-decisions.css](../apps/game-client/styles/match-decisions.css)
 
 | I want to change | Open these files |
 | --- | --- |
@@ -142,6 +146,6 @@ The match renders the latest accepted seat view first. [SyncService](../apps/ser
 
 ## Refresh the guide
 
-The live captures in [ui-guide](screenshots/ui-guide) use local demo data. The battlefield and effects use the [six-color Scenario Lab setup](card-visuals-demo.md#shared-color-treatments). Desktop captures are 1280 × 720 and the narrow match is 390 × 844. The Fireball GIF is a short sequence of real frames. It illustrates the order of the visual beats. Use the config for actual durations.
+The live captures in [ui-guide](screenshots/ui-guide) use local demo data. The battlefield and effects use the [six-color Scenario Lab setup](card-visuals-demo.md#shared-color-treatments). Desktop captures start at 1280 × 720 and the narrow match is 390 × 844. The README clip and annotated board crop to the play surface. The clip adds captions below the board, and the still image adds callouts to the captured screen. The Fireball GIF is a short sequence of real frames. It illustrates the order of the visual beats. Use the config for actual durations.
 
 When a visible screen changes, update its source row and recapture the affected view. Use the [local lab setup](scenario-lab-architecture.md#start-the-local-lab) for match screenshots, normal game actions for resolution, and an anonymous or synthetic local account for public UI captures. For a short effect, capture the setup, one frame in flight or at contact, and the resolved state. Verify focus, narrow layout, and reduced motion where those behaviors are involved.
