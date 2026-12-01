@@ -5,24 +5,28 @@ type Location = { card: CardView; anchor: string; zone: 'hand' | 'battlefield' |
 export type BoardCue =
   | { kind: 'move'; card: CardView; from: string; to: string }
   | { kind: 'draw-hidden'; from: string; to: string; count: number }
-  | { kind: 'pulse'; at: string }
+  | { kind: 'pulse'; at: string; tone?: 'scorch' | 'status' }
   | { kind: 'token-appear'; at: string }
   | { kind: 'token-cease'; at: string }
   | { kind: 'number'; at: string; amount: number };
-export type ImpactCue = { at: string; from?: string; style: 'combat' | 'neutral' | ManaColor };
+export type ImpactCue = { at: string; from?: string; style: 'combat' | 'neutral' | ManaColor; reciprocal?: true };
 
 /** A mutual combat hit shows one collision. Both damage events still reached the engine. */
 export function deriveImpactCues(impacts: readonly DamageImpactView[]): ImpactCue[] {
-  const seen = new Set<string>();
-  return impacts.flatMap(({ source, target, combat, color }) => {
+  const seen = new Map<string, ImpactCue>();
+  for (const { source, target, combat, color } of impacts) {
     const at = impactAnchor(target);
     const from = source ? impactAnchor(source) : undefined;
     const pair = combat && source?.kind === 'permanent' && target.kind === 'permanent';
     const key = JSON.stringify(pair ? [from, at].sort() : [from, at, combat, color]);
-    if (seen.has(key)) return [];
-    seen.add(key);
-    return [{ at, from, style: combat ? 'combat' : color ?? 'neutral' }];
-  });
+    const earlier = seen.get(key);
+    if (earlier) {
+      if (pair && earlier.from === at && earlier.at === from) earlier.reciprocal = true;
+      continue;
+    }
+    seen.set(key, { at, from, style: combat ? 'combat' : color ?? 'neutral' });
+  }
+  return [...seen.values()];
 }
 
 function visibleCards(view: PlayerView) {
@@ -69,6 +73,14 @@ export function deriveBoardCues(before: PlayerView, after: PlayerView): BoardCue
     } else if (old && location.zone === 'battlefield' && old.anchor === location.anchor) {
       const damage = location.card.state.damageTaken - old.card.state.damageTaken;
       if (damage > 0) cues.push({ kind: 'number', at: location.anchor, amount: -damage });
+      const beforeCounters = old.card.state.counters;
+      const counters = location.card.state.counters;
+      const counterChanged = [...Object.keys(beforeCounters), ...Object.keys(counters)].some(name =>
+        (beforeCounters[name] ?? 0) !== (counters[name] ?? 0));
+      if (counterChanged || old.card.power !== location.card.power || old.card.toughness !== location.card.toughness) {
+        const scorchAdded = (counters.scorch ?? 0) > (beforeCounters.scorch ?? 0);
+        cues.push({ kind: 'pulse', at: location.anchor, tone: scorchAdded ? 'scorch' : 'status' });
+      }
     }
   }
 
@@ -80,7 +92,13 @@ export function deriveBoardCues(before: PlayerView, after: PlayerView): BoardCue
 
   const oldStack = new Set(before.stack.map(object => object.uuid));
   const newStack = new Set(after.stack.map(object => object.uuid));
-  for (const id of newStack) if (!oldStack.has(id)) cues.push({ kind: 'pulse', at: stackAnchor(id) });
+  for (const object of after.stack) {
+    if (oldStack.has(object.uuid)) continue;
+    cues.push({ kind: 'pulse', at: stackAnchor(object.uuid) });
+    if (object.type === 'spell' || !object.source) continue;
+    const anchor = cardAnchor('battlefield', object.source);
+    if (current.get(object.source.uuid)?.anchor === anchor) cues.push({ kind: 'pulse', at: anchor });
+  }
   if ([...oldStack].some(id => !newStack.has(id))) cues.push({ kind: 'pulse', at: STACK_LANE });
 
   for (const [id, player] of Object.entries(after.players)) {

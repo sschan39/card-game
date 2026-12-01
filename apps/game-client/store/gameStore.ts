@@ -15,10 +15,9 @@ import { setStoredRoomId, clearStoredRoomId } from '../session';
 import { type CombatSelection, EMPTY_COMBAT_SELECTION, reconcileCombatSelection } from './combatSelection';
 import { clientLogger } from '../logger';
 import { clientFlags as gameConfig } from '../config';
-import { declarationPlayer, PHASE_LABELS } from '@card-game/protocol';
-import { battlefieldCardLabel } from '../card-label';
-import { describeStackObject } from '../stack-description';
-import { readGameLog, writeGameLog, clearGameLogs, GAME_LOG_LIMIT } from '../game-log-storage';
+import { declarationPlayer } from '@card-game/protocol';
+import { createGameLogEntry } from '../game-log-entry';
+import { readGameLog, writeGameLog, clearGameLogs, GAME_LOG_LIMIT, type GameLogEntry } from '../game-log-storage';
 
 export interface ContextMenuState {
   choosePayment?: boolean;
@@ -34,6 +33,7 @@ export interface TargetingState {
   groupIndex?: number;
   completedGroups?: { id: string; targets: TargetPointer[] }[];
   data?: Record<string, unknown>;
+  choice?: { id: string; cancellable: boolean; options: { id: string; target: TargetPointer }[] };
   cardUuid: string;
   zone: 'hand' | 'battlefield';
   actionId: ActionIdOrAbility;
@@ -60,15 +60,17 @@ interface GameStore {
   targeting: TargetingState | null;
   pendingCard: { cardUuid: string; zone: 'hand' | 'battlefield'; position?: { x: number; y: number } } | null;
   error: string | null;
-  log: { seq: number; action?: string; playerId?: string; commandId?: string; summary?: string; changes: number }[];
+  log: GameLogEntry[];
+  logOpen: boolean;
   combatSelection: CombatSelection;
   combatNotification: string | null;
   autoPass: { enabled: boolean; passAt: number | null; untilTurn?: number };
   opponentConnected?: boolean;
 
   // Actions
-  applyDelta: (delta: ViewDelta) => 'applied' | 'ignored' | 'gap';
-  setRoom: (room: PlayerView, seq?: number, testContext?: SnapshotMessage['testContext'], lobbyRps?: SnapshotMessage['lobbyRps']) => void;
+  applyDelta: (delta: ViewDelta, persistLog?: boolean) => 'applied' | 'ignored' | 'gap';
+  setRoom: (room: PlayerView, seq?: number, testContext?: SnapshotMessage['testContext'], lobbyRps?: SnapshotMessage['lobbyRps'],
+    restoredLog?: GameLogEntry[]) => void;
   setRoomId: (id: string) => void;
   setMyPlayerId: (id: string) => void;
   clearSession: () => void;
@@ -102,50 +104,20 @@ export const useGameStore = create<GameStore>((set, get) => ({
   pendingCard: null,
   error: null,
   log: [],
+  logOpen: false,
   combatSelection: EMPTY_COMBAT_SELECTION,
   combatNotification: null,
   autoPass: { enabled: false, passAt: null },
 
-  applyDelta: (delta) => {
+  applyDelta: (delta, persistLog = true) => {
     const current = get().room;
     if (!current || delta.protocolVersion !== PROTOCOL_VERSION || delta.roomId !== current.roomId ||
         delta.viewerId !== current.viewerId || delta.seq <= get().lastSeq) return 'ignored';
     if (delta.seq !== get().lastSeq + 1) return 'gap';
 
     const nextRoom = applyDeltaChanges(current, delta.changes);
-    const summaries: string[] = delta.notifications?.map(notification => notification.summary) ?? [];
-    if (nextRoom.pendingChoice && nextRoom.pendingChoice.kind !== 'waiting' && nextRoom.pendingChoice.id !== (current.pendingChoice && current.pendingChoice.kind !== 'waiting' ? current.pendingChoice.id : undefined)) summaries.push('Choice: ' + nextRoom.pendingChoice.prompt);
-    if (current.pendingChoice && !nextRoom.pendingChoice) summaries.push('Choice closed');
-    const added = nextRoom.stack.filter(object => !current.stack.some(previous => previous.uuid === object.uuid));
-    if (added.length) summaries.push('On stack: ' + added.map(object => describeStackObject(nextRoom, object, get().myPlayerId)).join('; '));
-    const removed = current.stack.filter(object => !nextRoom.stack.some(after => after.uuid === object.uuid));
-    if (removed.length) summaries.push('Left stack: ' + removed.map(object => describeStackObject(current, object, get().myPlayerId)).join('; '));
-    if (nextRoom.stack.length < current.stack.length) summaries.push('Stack: ' + nextRoom.stack.length + ' remaining');
-    if (nextRoom.phase !== current.phase) summaries.push('Phase: ' + PHASE_LABELS[nextRoom.phase]);
-    if (nextRoom.activeTurnPlayerId !== current.activeTurnPlayerId) summaries.push('Turn: ' + (nextRoom.activeTurnPlayerId === get().myPlayerId ? 'you' : 'opponent'));
-    if (nextRoom.priorityPlayerId !== current.priorityPlayerId) summaries.push('Priority: ' + (nextRoom.priorityPlayerId === get().myPlayerId ? 'you' : nextRoom.priorityPlayerId ? 'opponent' : 'waiting'));
-    const entered = nextRoom.battlefield.filter(card => !current.battlefield.some(before => before.uuid === card.uuid && before.state.zoneRevision === card.state.zoneRevision));
-    if (entered.length) summaries.push('Entered: ' + entered.map(card => card.name).join(', '));
-    if (nextRoom.combatDeclarations?.attackers && !current.combatDeclarations?.attackers) summaries.push(nextRoom.combat.length
-      ? 'Attackers: ' + nextRoom.combat.map(decl => battlefieldCardLabel(nextRoom, decl.attacker)).join(', ') : 'No attackers');
-    if (nextRoom.combatDeclarations?.blockers && !current.combatDeclarations?.blockers) {
-      const blocks = nextRoom.combat.filter(decl => decl.blockers.length).map(decl => battlefieldCardLabel(nextRoom, decl.attacker) + ' blocked by ' + decl.blockers.map(card => battlefieldCardLabel(nextRoom, card)).join(', '));
-      summaries.push(blocks.length ? 'Blocks: ' + blocks.join('; ') : 'No blocks');
-    }
-    if (nextRoom.combatDamage?.completed && !current.combatDamage?.completed) summaries.push('Combat damage resolved');
-    const departed = current.battlefield.filter(card => !nextRoom.battlefield.some(after => after.uuid === card.uuid && after.state.zoneRevision === card.state.zoneRevision));
-    if (departed.length) summaries.push('Left battlefield: ' + departed.map(card => battlefieldCardLabel(current, card)).join(', '));
-    for (const [id, player] of Object.entries(nextRoom.players)) {
-      const owner = id === get().myPlayerId ? 'Your' : 'Opponent';
-      if (player.life !== current.players[id]?.life) summaries.push(owner + ' life: ' + player.life);
-      if (JSON.stringify(player.mana) !== JSON.stringify(current.players[id]?.mana)) summaries.push(owner + ' mana: ' + (Object.entries(player.mana).filter(([, value]) => value > 0).map(([color, value]) => `${color}:${value}`).join(' ') || 'none'));
-    }
-    if (nextRoom.outcome && !current.outcome) {
-      const conceded = nextRoom.outcome.losses.find(loss => loss.reason === 'concede');
-      summaries.push(conceded ? (conceded.playerId === get().myPlayerId ? 'You conceded' : 'Opponent conceded') : 'Game over');
-    }
-    const summary = summaries.join(' · ') || 'State updated';
-    if (gameConfig.logging.actions) clientLogger.info('delta:applied', summary, {
+    const entry = createGameLogEntry(current, nextRoom, delta);
+    if (gameConfig.logging.actions) clientLogger.info('delta:applied', entry.summary, {
       roomId: delta.roomId, commandId: delta.commandId, action: delta.action, seq: delta.seq,
       phase: nextRoom.phase, priorityPlayerId: nextRoom.priorityPlayerId, stack: nextRoom.stack.length,
       declarationPlayerId: declarationPlayer(nextRoom),
@@ -173,31 +145,21 @@ export const useGameStore = create<GameStore>((set, get) => ({
       lastImpacts: delta.impacts,
       targeting: refreshTargeting(get().targeting, nextRoom),
       combatSelection: reconciled,
-      log: [
-        ...state.log,
-        {
-          seq: delta.seq,
-          action: delta.action,
-          playerId: delta.playerId,
-          commandId: delta.commandId,
-          summary,
-          changes: delta.changes.length,
-        },
-      ].slice(-GAME_LOG_LIMIT),
+      log: [...state.log, entry].slice(-GAME_LOG_LIMIT),
     }));
-    writeGameLog(nextRoom.roomId, nextRoom.viewerId, get().log);
+    if (persistLog) writeGameLog(nextRoom.roomId, nextRoom.viewerId, get().log);
     return 'applied';
   },
 
-  setRoom: (room, seq = 0, testContext, lobbyRps) => {
+  setRoom: (room, seq = 0, testContext, lobbyRps, restoredLog) => {
     if (room.protocolVersion !== PROTOCOL_VERSION) return;
     if (gameConfig.logging.actions) clientLogger.info('snapshot:applied', 'Room restored', { roomId: room.roomId, phase: room.phase, stack: room.stack.length, choiceId: (room.pendingChoice && room.pendingChoice.kind !== 'waiting' ? room.pendingChoice.id : undefined) });
     // Full restoration owns the board; an unsent local declaration is not part
     // of the snapshot. Committed combat remains on room.combat.
-    const log = get().room?.roomId === room.roomId && get().room?.viewerId === room.viewerId && get().log.length
-      ? get().log.filter(entry => entry.seq <= seq) : readGameLog(room.roomId, room.viewerId, seq);
+    const log = restoredLog ?? (get().room?.roomId === room.roomId && get().room?.viewerId === room.viewerId && get().log.length
+      ? get().log.filter(entry => entry.seq <= seq) : readGameLog(room.roomId, room.viewerId, seq));
     set({ room, log, lastSeq: seq, roomSync: 'live', viewUpdate: 'snapshot', testContext, lobbyRps, openingResult: undefined, lastImpacts: undefined,
-      targeting: null, contextMenu: null, pendingCard: null, combatSelection: EMPTY_COMBAT_SELECTION, combatNotification: null });
+      targeting: refreshTargeting(null, room), contextMenu: null, pendingCard: null, combatSelection: EMPTY_COMBAT_SELECTION, combatNotification: null });
   },
 
   setRoomId: (id) => {
@@ -205,7 +167,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (id !== get().roomId) set({
       roomId: id, room: null, lastSeq: 0, roomSync: 'waiting', viewUpdate: 'snapshot', testContext: undefined, lobbyRps: undefined, openingResult: undefined,
       opponentConnected: undefined, matchPaused: false,
-      log: [], lastImpacts: undefined, autoPass: { enabled: false, passAt: null },
+      log: [], logOpen: false, lastImpacts: undefined, autoPass: { enabled: false, passAt: null },
     });
   },
   setMyPlayerId: (id) => set({ myPlayerId: id }),
@@ -228,6 +190,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       pendingCard: null,
       error: null,
       log: [],
+      logOpen: false,
       combatSelection: EMPTY_COMBAT_SELECTION,
       combatNotification: null,
       autoPass: { enabled: false, passAt: null },

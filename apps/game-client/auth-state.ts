@@ -16,6 +16,7 @@ interface AuthState {
   browserSession: SessionInfo | null;
   setSession(value: AuthResponse | null): void;
   authenticate(mode: 'register' | 'login', username: string, password: string): Promise<AuthResponse>;
+  recoverRoom(roomId: string): Promise<AuthResponse>;
   ensureGuest(preferBrowser?: boolean): Promise<AuthResponse>;
   logout(mode?: 'tab' | 'browser' | 'all'): Promise<void>;
 }
@@ -44,6 +45,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       get().setSession(session); return session;
     } catch (error) { set({ error: error instanceof Error ? error.message : 'Authentication request failed.' }); throw error; }
     finally { set({ busy: false }); }
+  },
+  recoverRoom: async roomId => {
+    const accountId = get().browserSession?.account?.id;
+    if (!accountId || get().busy) throw new Error('Sign in to resume your room.');
+    const currentGeneration = ++generation;
+    set({ busy: true });
+    try {
+      const prior = get().session;
+      const recovered = await publicSession.recoverRoom(roomId, prior?.account?.id === accountId ? prior : null);
+      if (currentGeneration !== generation || get().browserSession?.account?.id !== accountId) throw new Error('Room recovery was cancelled.');
+      if (recovered.roomId !== roomId || recovered.account?.id !== accountId) throw new Error('The server returned an incompatible room identity.');
+      get().setSession(recovered);
+      return recovered;
+    } finally {
+      if (currentGeneration === generation) set({ busy: false });
+    }
   },
   ensureGuest: async (preferBrowser = false) => {
     const existing = get().session;

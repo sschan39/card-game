@@ -58,6 +58,7 @@ export function createRoom(roomId: string, player1Id: PlayerId, cards?: readonly
     priorityPlayerId: null,
     lastPassedPlayerId: null,
     battlefield: [],
+    battlefieldSequence: 0,
     continuousEffectPool: [],
     stack: [],
     combat: [],

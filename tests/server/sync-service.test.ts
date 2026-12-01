@@ -411,7 +411,7 @@ describe('damage impact projection', () => {
   it('plays a lethal hit at the old target and skips a new incarnation of the same card', () => {
     const after = { ...before, battlefield: [] };
     expect(projectDamageImpact(hit, before, after, 'player1')).toEqual({
-      target: { kind: 'permanent', cardUuid: target.uuid, zoneRevision: 0 }, combat: false,
+      target: { kind: 'permanent', cardUuid: target.uuid, zoneRevision: 0 }, combat: false, amount: 2,
     });
     const reentered = { ...target, state: { ...target.state, zoneRevision: 2 } };
     expect(projectDamageImpact(hit, before, { ...after, battlefield: [reentered] }, 'player1')).toBeUndefined();
@@ -428,7 +428,7 @@ describe('damage impact projection', () => {
     const event = { ...hit, payload: { ...hit.payload, card: source, recipient: { playerId: 'player2' } } };
     expect(projectDamageImpact(event, undefined, { ...before, battlefield: [source, target] }, 'player1')).toEqual({
       source: { kind: 'permanent', cardUuid: source.uuid, zoneRevision: 0 },
-      target: { kind: 'player', playerId: 'player2' }, combat: false, color: 'red',
+      target: { kind: 'player', playerId: 'player2' }, combat: false, color: 'red', amount: 2,
     });
   });
 });

@@ -9,7 +9,7 @@ import { baseCardVisibleTo } from '@card-game/engine/shared/card-visibility';
 import type { TargetPointer } from '@card-game/engine/types/effect.types';
 import { battlefieldCardLabel } from '@card-game/engine/shared/card-label';
 import type { DamageRecipient } from '@card-game/engine/types/damage.types';
-import { canSeeChoice, choiceOptionLabel } from './reveal-policy';
+import { canSeeChoice, canSeeStackSource, choiceOptionLabel } from './reveal-policy';
 import { buildCardView } from './card-view';
 
 // Stable for reconnects within this process; rooms themselves are in-memory.
@@ -19,6 +19,25 @@ export function optionId(room: GameRoom, choiceId: string, playerId: string, id:
   return createHmac('sha256', choiceKey)
     .update(JSON.stringify([room.roomId, choiceId, playerId, id]))
     .digest('hex');
+}
+
+function visibleChoiceTarget(room: GameRoom, viewerId: string, value: unknown): TargetPointer | undefined {
+  const target = value as TargetPointer | undefined;
+  if (target?.targetType === 'player' && target.playerId && room.players[target.playerId]) {
+    return { targetType: 'player', playerId: target.playerId };
+  }
+  if ((target?.targetType === 'spell' || target?.targetType === 'stack') && target.stackUuid) {
+    const entry = room.stack.find(object => object.uuid === target.stackUuid);
+    if (entry && canSeeStackSource(room, viewerId, entry)) return { targetType: target.targetType, stackUuid: entry.uuid };
+  }
+  if ((target?.targetType === 'permanent' || target?.targetType === 'card') && target.cardUuid &&
+      (target.zone === undefined || target.zone === 'battlefield')) {
+    const card = room.battlefield.find(card => card.uuid === target.cardUuid &&
+      (target.zoneRevision === undefined || target.zoneRevision === (card.state.zoneRevision ?? 0)));
+    if (card && baseCardVisibleTo(card, viewerId)) return {
+      targetType: target.targetType, cardUuid: card.uuid, zone: 'battlefield', zoneRevision: card.state.zoneRevision ?? 0,
+    };
+  }
 }
 
 export function buildChoiceView(room: GameRoom, viewerId: string): ChoiceView | null {
@@ -39,7 +58,7 @@ export function buildChoiceView(room: GameRoom, viewerId: string): ChoiceView | 
   const base = {
     id: choice.id,
     playerId: choice.playerId,
-    prompt: choice.prompt,
+    prompt: choice.kind === 'targets' && choice.prompt.startsWith('Choose targets: ') ? 'Choose targets' : choice.prompt,
     cancellable: continuation.type === 'action' || 'paymentStage' in continuation,
     ...(source ? { sourceLabel: battlefieldCardLabel(room, source) } : {}),
     ...(numericBindings && typeof numericBindings === 'object'
@@ -75,8 +94,17 @@ export function buildChoiceView(room: GameRoom, viewerId: string): ChoiceView | 
     const { definitionId, name, cardTypes, rulesText, manaCost, power, toughness, isToken } = buildCardView(room, viewerId, card);
     return { definitionId, name, cardTypes, rulesText, manaCost, power, toughness, isToken };
   };
+  const boardTargets = choice.kind === 'targets' && choice.options.length > 0 &&
+    source && baseCardVisibleTo(source, viewerId) && (source.state.zone === 'hand' || source.state.zone === 'battlefield') &&
+    choice.weightGreaterThan === undefined && choice.options.every(option => option.distinctGroup === undefined)
+      ? choice.options.map(option => visibleChoiceTarget(room, viewerId, option.value))
+      : undefined;
+  const boardSource = boardTargets?.every(Boolean) && source &&
+    (source.state.zone === 'hand' || source.state.zone === 'battlefield')
+    ? { cardUuid: source.uuid, zone: source.state.zone } : undefined;
   return {
     ...base,
+    ...(boardSource ? { boardSource } : {}),
     kind: choice.kind,
     min: choice.min,
     max: choice.max,
@@ -84,18 +112,18 @@ export function buildChoiceView(room: GameRoom, viewerId: string): ChoiceView | 
     ...(choice.minimumPerOption !== undefined ? { minimumPerOption: choice.minimumPerOption } : {}),
     ...(choice.weightGreaterThan !== undefined ? { weightGreaterThan: choice.weightGreaterThan } : {}),
     options: choice.options
-      .map((option) => {
+      .map((option, index) => {
         const face = faceFor(option.value);
+        const boardTarget = boardSource ? boardTargets?.[index] : undefined;
         const recipient = continuation.type === 'combat' ? (option.value as DamageRecipient) : undefined;
-        const card =
-          recipient?.kind === 'permanent'
-            ? room.battlefield.find(
-                (card) => card.uuid === recipient.cardUuid && (card.state.zoneRevision ?? 0) === recipient.zoneRevision,
-              )
-            : undefined;
+        const target = choice.kind === 'targets' ? (option.value as TargetPointer) : undefined;
+        const permanent = recipient?.kind === 'permanent' ? recipient : target;
+        const card = permanent?.cardUuid ? room.battlefield.find(card => card.uuid === permanent.cardUuid &&
+          (permanent.zoneRevision === undefined || (card.state.zoneRevision ?? 0) === permanent.zoneRevision)) : undefined;
+        const seat = recipient?.kind === 'player' ? recipient.playerId : target?.playerId;
         const label =
-          recipient?.kind === 'player'
-            ? recipient.playerId === viewerId
+          seat
+            ? seat === viewerId
               ? 'You'
               : 'Opponent'
             : card
@@ -107,6 +135,7 @@ export function buildChoiceView(room: GameRoom, viewerId: string): ChoiceView | 
           id: optionId(room, choice.id, viewerId, option.id),
           label: face === null ? 'Hidden card' : label,
           ...(face ? { card: face } : {}),
+          ...(boardTarget ? { target: boardTarget } : {}),
           ...(option.limit !== undefined ? { limit: option.limit } : {}),
           ...(option.weight !== undefined ? { weight: option.weight } : {}),
           ...(option.distinctGroup !== undefined

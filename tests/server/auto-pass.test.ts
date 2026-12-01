@@ -5,7 +5,7 @@ import { InMemoryStore } from '@server/rooms/state-store';
 import { AutoPassRequestSchema } from '@card-game/protocol';
 import { createTestRoom, fillTestLibraries } from '../helpers/test-room-factory';
 import { parseCardDefinition } from '@library/card-parser';
-import { creature } from '../helpers/combat-fixture';
+import { combatRoom, creature } from '../helpers/combat-fixture';
 
 const disposables: { dispose(): void }[] = [];
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(100000); });
@@ -185,9 +185,30 @@ describe('authoritative auto-pass integration', () => {
     engine.disconnect('s1'); engine.connect('new-s1', 'player1', roomId);
     vi.advanceTimersByTime(5000); expect(published).toHaveBeenCalledTimes(1);
   });
-  it('never answers choices, required declarations or finished matches', () => {
+  it.each([false, true])('declares no blockers only when the defender has no legal candidate (has blocker %s)', hasBlocker => {
+    const { engine, roomId, store, published } = runtime();
+    const room = store.getRoom(roomId)!;
+    const attacker = creature('attacker', 'player1');
+    Object.assign(room, combatRoom(room, attacker, hasBlocker ? [creature('blocker', 'player2')] : []), {
+      phase: 'declareBlockersStep', priorityPlayerId: null, combatDeclarations: { attackers: true, blockers: false },
+    });
+    engine.setAutoPass('s2', roomId, true);
+    vi.advanceTimersByTime(5000);
+    if (hasBlocker) {
+      expect(published).not.toHaveBeenCalled();
+      expect(store.getRoom(roomId)?.combatDeclarations?.blockers).toBe(false);
+    } else {
+      expect(published).toHaveBeenCalledTimes(1);
+      expect(published.mock.calls[0][0]).toMatchObject({ playerId: 'player2', action: 'declare_blockers' });
+      expect(store.getRoom(roomId)?.combatDeclarations?.blockers).toBe(true);
+    }
+  });
+
+  it('never answers choices, declarations with eligible attackers or finished matches', () => {
     const { engine, roomId, store, published } = runtime(); const room = store.getRoom(roomId)!;
-    room.phase = 'declareAttackersStep'; engine.setAutoPass('s1', roomId, true);
+    room.phase = 'declareAttackersStep';
+    room.battlefield = [creature('attacker', 'player1')];
+    engine.setAutoPass('s1', roomId, true);
     vi.advanceTimersByTime(5000); expect(published).not.toHaveBeenCalled();
     room.phase = 'stateMainPhase'; room.pendingChoice = { id: 'n', playerId: 'player1', kind: 'number', prompt: 'X', range: { min: 0 },
       continuation: { type: 'action', actionId: 'cast_spell', field: 'numericBindings', data: {} } };

@@ -70,7 +70,7 @@ Rules engine:
 Platform and operations:
 
 - [Concede, room exit, refresh history and auto-pass assessment](docs/room-lifecycle-and-auto-pass.md)
-- [Client auto-pass toggle and five-second server countdown](docs/auto-pass-controls.md)
+- [Automatic priority and combat declarations](docs/auto-pass-controls.md)
 - [Durable match recovery](docs/match-recovery.md)
 - [Logging channels and where logs go](docs/logging.md)
 - [Accounts, sessions and admin access](docs/authentication-architecture.md)

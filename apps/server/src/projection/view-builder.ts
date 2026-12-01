@@ -5,7 +5,7 @@ import { collectCards } from '@card-game/engine/shared/card-query';
 import { baseCardVisibleTo } from '@card-game/engine/shared/card-visibility';
 import { discoverPlayerControls } from '@card-game/engine/engine/player-action-query';
 import { declarationPlayer } from '@card-game/engine/shared/turn-utils';
-import { describeStackObject } from '@card-game/engine/shared/action-description';
+import { formatStackDescription, stackDescription } from '@card-game/engine/shared/action-description';
 import { engineDiagnostics } from '@card-game/engine/shared/diagnostic-settings';
 import { landPlayLimit } from '@card-game/engine/shared/match-rules';
 import { PROTOCOL_VERSION, type PlayerView, type StackView } from '@card-game/protocol';
@@ -29,9 +29,14 @@ export function buildStackView(room: GameRoom, viewerId: string, object: StackOb
       (target.zoneRevision === undefined || (card.state.zoneRevision ?? 0) === target.zoneRevision) && baseCardVisibleTo(card, viewerId));
     return card ? [{ targetType: target.targetType, cardUuid: card.uuid, zoneRevision: card.state.zoneRevision ?? 0 }] : [];
   }) : undefined;
+  const details = visible ? stackDescription(room, object, viewerId) : undefined;
+  // A choice can use a placeholder effect as its continuation. Show the actual decision.
+  const presentation = details && { ...details, effects: object.effects.map((effect, index) =>
+    effect.choice?.prompt ?? details.effects[index]) };
   return { uuid: object.uuid, type: object.type, controllerId: object.controllerId,
     source: visible ? buildCardView(room, viewerId, source) : null,
-    description: visible ? describeStackObject(room, object, viewerId) : 'Hidden source · ' + object.type,
+    description: details ? formatStackDescription(details) : 'Hidden source · ' + object.type,
+    ...(presentation ? { presentation } : {}),
     countered: object.countered, ...(object.fizzled !== undefined ? { fizzled: object.fizzled } : {}),
     ...(targets?.length ? { targets } : {}),
     ...(visible && object.type !== 'spell' && object.ability?.id ? { abilityId: publicAbilityId(room.roomId, viewerId, object.ability.id) } : {}),

@@ -19,7 +19,7 @@ import { planSpellForStack } from './handlers/play-card-handler';
 import { isManaAbility } from './mana-abilities';
 import { captureSourceInformation } from './source-information';
 import { newTurnHistory } from './turn-history';
-import { moveCard, playerZoneKey } from './zone-transitions';
+import { addToBattlefield, moveCard, playerZoneKey } from './zone-transitions';
 
 type Zone = 'hand' | 'battlefield' | 'graveyard' | 'exile' | 'libraryTop' | 'libraryBottom' | 'hosted';
 type Instance = { cardUuid: string; zoneRevision: number };
@@ -167,7 +167,7 @@ export function applyPlaytestEdit(room: GameRoom, edit: Edit, context: EditConte
     }));
     const contents = edit.zone === 'libraryBottom' ? [...cards, ...existing] : [...existing, ...cards];
     const next = key ? { ...room, players: { ...room.players, [id]: { ...player, [key]: contents } } }
-      : { ...room, battlefield: contents, effectTimestamp: timestamp + cards.length - 1 };
+      : addToBattlefield({ ...room, effectTimestamp: timestamp + cards.length - 1 }, cards);
     const name = cards[0].blueprint.name;
     return { room: next, message: `Added ${edit.quantity} × ${name} to ${seatLabel(edit.seat)} ${zoneLabel(edit.zone)}.` };
   }

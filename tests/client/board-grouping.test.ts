@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardView } from '@card-game/protocol';
+import { cardAnchor } from '@client/presentation/board-anchors';
 import {
   CATEGORY_ORDER,
   groupPermanents,
@@ -108,6 +109,13 @@ describe('battlefield grouping', () => {
       const groups = groupIdenticalPermanents(tokens);
       expect(groups).toHaveLength(1);
       expect(groups[0].cards).toHaveLength(3);
+    });
+
+    it('keeps a combatant separate from otherwise identical permanents', () => {
+      const cards = ['a', 'b', 'c'].map(uuid => card({ uuid, name: 'Bear', power: 2, toughness: 2 }));
+      const separate = new Set([cardAnchor('battlefield', cards[1])]);
+      expect(groupIdenticalPermanents(cards, undefined, separate).map(group => group.cards.map(card => card.uuid)))
+        .toEqual([['a', 'c'], ['b']]);
     });
 
     it('groups matching printed cards separately from tokens', () => {

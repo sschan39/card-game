@@ -170,7 +170,8 @@ export function createGameApplication(options: ApplicationOptions = {}) {
   app.use('/api', (_request, response, next) => { response.setHeader('Cache-Control', 'no-store'); void ready.then(() => next()).catch(next); });
   const passwordLimiter = createPasswordLimiter(settings);
   app.use('/api/auth', createAuthRouter(auth, settings, passwordLimiter));
-  app.use('/api/browser', createBrowserRouter(auth, config, passwordLimiter));
+  app.use('/api/browser', createBrowserRouter(auth, config, (roomId, playerId) =>
+    !runtime.isTestRoom(roomId) && !runtime.isSeatConnected(roomId, playerId), passwordLimiter));
   app.get('/api/platform', (_request, response) => response.json(PlatformResponseSchema.parse({ protocolVersion: PROTOCOL_VERSION, navigation: config.navigation,
     capabilities: { scenarios: scenariosEnabled(config), ...(operatorTestRooms ? { operatorTestRooms: true } : {}),
       ...(authority ? { accountManagement: true } : {}) } })));
@@ -517,6 +518,13 @@ export function createGameApplication(options: ApplicationOptions = {}) {
       return;
     }
     const identity = socket.data.identity as SocketIdentity;
+    if (!auth.sessions.validateDigest(identity.session.digest)) { socket.disconnect(true); return; }
+    // Room ownership may change while the handshake awaits account authorization.
+    if (identity.roomId && store.auth.seatOwner(identity.roomId, identity.playerId) !== sessionOwner(identity.session)) {
+      identity.roomId = null;
+      identity.playerId = auth.playerId(identity.session);
+      identity.rejoinDenied = true;
+    }
     const playerId = identity.playerId;
     serverLogger.info('player:connected', 'Authenticated connection established', { playerId, socketId: socket.id });
     socket.emit('sessionReady', { ...auth.info(identity.session, identity.roomId ?? undefined), playerId });

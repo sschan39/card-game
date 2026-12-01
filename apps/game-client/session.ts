@@ -13,8 +13,32 @@ const ROOM_ID_KEY = 'cardgame.roomId';
 const AUTH_SESSION_KEY = 'cardgame.authSession';
 
 import { AuthResponseSchema, type AuthResponse } from '@card-game/protocol';
+import { clientUi } from './config';
+
+const PRIORITY_MODE_KEY = 'cardgame.priorityMode';
 let memoryAuth: AuthResponse | null = null;
 let memoryRoom: string | null = null;
+let memoryAutoPass: boolean | undefined;
+
+/** Keep the player's normal-match preference local to the browser tab. */
+export function getAutoPassPreference(): boolean {
+  if (memoryAutoPass !== undefined) return memoryAutoPass;
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      const mode = sessionStorage.getItem(PRIORITY_MODE_KEY);
+      if (mode === 'auto' || mode === 'full') return mode === 'auto';
+    }
+  } catch { /* Use the configured default if storage is unavailable. */ }
+  return clientUi.defaultAutoPass;
+}
+
+export function setAutoPassPreference(enabled: boolean): void {
+  memoryAutoPass = enabled;
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(PRIORITY_MODE_KEY, enabled ? 'auto' : 'full');
+  } catch { /* Keep the preference in memory for the current page. */ }
+}
+
 /** The browser ID below is only a placeholder. A session establishes the real seat identity. */
 export function getStoredAuth(): AuthResponse | null {
   if (typeof sessionStorage === 'undefined') return memoryAuth;

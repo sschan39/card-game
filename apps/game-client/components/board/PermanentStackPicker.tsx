@@ -1,15 +1,14 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { CardView } from '@card-game/protocol';
 import CardComponent from '../CardComponent';
 import { CardTray } from '../CardTray';
 
-export function PermanentStackPicker({ cards, eligible, label, onClose, renderAction, triggerKey }: {
+export function PermanentStackPicker({ cards, eligible, label, onClose, triggerKey }: {
   cards: CardView[];
   eligible: (card: CardView) => boolean;
   label: (card: CardView) => string;
   onClose: () => void;
-  renderAction: (card: CardView) => ReactNode;
   triggerKey: string;
 }) {
   const panel = useRef<HTMLElement>(null);
@@ -46,13 +45,12 @@ export function PermanentStackPicker({ cards, eligible, label, onClose, renderAc
       <CardTray label="Cards in stack" items={cards.map(card => ({
         id: card.uuid,
         content: <div className="permanent-stack-picker-card">
-          <CardComponent card={card} zone="battlefield" />
+          <CardComponent card={card} zone="battlefield" onSelection={onClose} />
           <div className="permanent-stack-picker-actions">
             {eligible(card) && <button type="button" aria-label={`Select ${label(card)} on battlefield`}
               onClick={event => event.currentTarget.closest('.permanent-stack-picker-card')?.querySelector<HTMLElement>('.card')?.click()}>
               Select
             </button>}
-            {renderAction(card)}
           </div>
         </div>,
       }))} />

@@ -37,7 +37,7 @@ export function buildCardView(room: GameRoom, viewerId: string, card: CardInstan
     action.actionId === 'activate_ability' ? action.actionId + ':' + action.data?.abilityId : action.actionId));
   return {
     uuid: card.uuid, definitionId: card.blueprint.id, name: effective.name,
-    label: onBoard ? battlefieldCardLabel(room, card) : effective.name,
+    label: onBoard || state.zone === 'graveyard' ? battlefieldCardLabel(room, card, effective.name) : effective.name,
     cardTypes: [...effective.cardTypes],
     subTypes: [...effective.subTypes], keywords: [...effective.keywords],
     rulesText: effective.rulesText, manaCost: symbols.join(''),

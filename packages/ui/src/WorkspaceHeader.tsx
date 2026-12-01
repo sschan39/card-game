@@ -109,7 +109,7 @@ export function WorkspaceHeader({ navigation, current, account, activeRoomId, br
       document.removeEventListener('keydown', closeOnEscape);
     };
   }, []);
-  return <header className="workspace-header">
+  return <header className="workspace-header" data-active-match={activeRoomId ? true : undefined}>
     <div className="workspace-brand"><strong>Card Game</strong><span className={'environment environment-' + (navigation?.purpose ?? 'unknown')}>{navigation ? navigation.label : 'Environment unavailable'}</span></div>
     <nav aria-label="Workspaces">{navigation && workspaceLinks(navigation, account?.role === 'admin').map(link => {
       const inMatch = !!activeRoomId && current === 'play';
@@ -123,7 +123,7 @@ export function WorkspaceHeader({ navigation, current, account, activeRoomId, br
       </a>;
     })}</nav>
     {!!navigation?.extraPages?.some(page => page.workspace === current && (!page.adminOnly || account?.role === 'admin')) && <nav className="workspace-pages" aria-label="Workspace pages">{navigation.extraPages.filter(page => page.workspace === current && (!page.adminOnly || account?.role === 'admin')).map(page => <a key={page.id} href={page.href} onClick={navigate(page.href)} {...(activeRoomId ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{page.label}</a>)}</nav>}
-    <div className="workspace-context"><span>{breadcrumb ?? current}</span>{activeRoomId && <CopyRoomId key={activeRoomId} roomId={activeRoomId} />}
+    <div className="workspace-context">{!activeRoomId && <span>{breadcrumb ?? current}</span>}
       <details className="workspace-account" ref={accountRef}>
         <summary>
           <span className="workspace-avatar" aria-hidden="true">
@@ -144,6 +144,7 @@ export function WorkspaceHeader({ navigation, current, account, activeRoomId, br
             </span>
             <p className="account-card-name">{account?.username ?? 'Guest'}</p>
           </div>
+          {activeRoomId && <CopyRoomId key={activeRoomId} roomId={activeRoomId} />}
           {accountMenu ?? <p>Use this workspace's account controls below.</p>}
         </div>
       </details>

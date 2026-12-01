@@ -5,10 +5,11 @@ import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { createHash, randomUUID } from 'node:crypto';
 import { io, type Socket } from 'socket.io-client';
-import type { OwnedChoiceView, PlayerActionReceipt, SnapshotMessage, ViewDelta } from '@card-game/protocol';
+import type { OwnedChoiceView, SnapshotMessage, ViewDelta } from '@card-game/protocol';
 import { createGameApplication } from '@server/application';
 import { SqliteStore } from '@server/stores/sqlite-store';
 import { SyncService } from '@server/rooms/sync-service';
+import { authenticateHandshake } from '@server/realtime/handshake';
 import { GameEngine } from '@engine/game-engine';
 import { instantiateCard } from '@library/card-factory';
 import { declarationPlayer } from '@rules/turn-utils';
@@ -35,13 +36,14 @@ describe('durable match restart', () => {
   let directory: string, databasePath: string, url: string;
   let app: ReturnType<typeof createGameApplication> | undefined;
 
-  async function start(autoPassDelayMs = 5000) {
+  async function start(autoPassDelayMs = 5000, reconnectGraceMs = 30_000, listen = true) {
     app = createGameApplication({
       databasePath, environment: { NODE_ENV: 'development', DELTA_LOG_PATH: '' },
-      configuration: { fixturesEnabled: true, debugMode: 'flow', rooms: { autoPassDelayMs } },
+      configuration: { fixturesEnabled: true, debugMode: 'flow', rooms: { autoPassDelayMs, reconnectGraceMs } },
       gameplay: () => ({ setup, debugMode: 'flow' }),
     });
     await app.ready;
+    if (!listen) return;
     await new Promise<void>(resolve => app!.server.listen(0, '127.0.0.1', resolve));
     url = 'http://127.0.0.1:' + (app.server.address() as { port: number }).port;
   }
@@ -98,6 +100,23 @@ describe('durable match restart', () => {
     return lobby;
   }
 
+  async function persistedAccountMatch() {
+    directory = mkdtempSync(join(tmpdir(), 'card-game-restart-'));
+    databasePath = join(directory, 'game.sqlite');
+    await start(5000, 30_000, false);
+    const { auth, runtime } = app!;
+    const account = await auth.register({ username: 'recovery-seat', password: 'maple tower cedar river' });
+    const parent = auth.sessions.issue({ kind: 'account', id: account.account!.id }, 'game', { kind: 'browser' });
+    const tab = auth.gameTab(parent.record), guest = auth.guest();
+    const { roomId } = runtime.createRoom('host', tab.playerId);
+    auth.claimSeat(auth.sessions.validate(tab.token)!, roomId, tab.playerId);
+    expect(runtime.joinRoom('opponent', guest.playerId, roomId).kind).toBe('joined');
+    auth.claimSeat(auth.sessions.validate(guest.token)!, roomId, guest.playerId);
+    expect(runtime.submitRps('host', roomId, 'rock').kind).toBe('pending');
+    expect(runtime.submitRps('opponent', roomId, 'scissors').kind).toBe('started');
+    return { roomId, tab, guest };
+  }
+
   function packet(roomId: string, actionId: string, data: Record<string, unknown> = {}) {
     return { ...version, roomId, actionId, commandId: randomUUID(), ...data };
   }
@@ -116,7 +135,46 @@ describe('durable match restart', () => {
 
   afterEach(async () => { vi.restoreAllMocks(); await stop(); if (directory) rmSync(directory, { recursive: true, force: true }); });
 
-  it('acknowledges No attacks after auto-passed combat entry with a tapped land', async () => {
+  it('lets a returning account discover, resume and leave its restored room from a fresh browser session', async () => {
+    const { roomId, tab, guest } = await persistedAccountMatch();
+    await stop();
+    await start(5000, 30_000, false);
+    const { auth, runtime } = app!;
+    const browser = await auth.login({ username: 'recovery-seat', password: 'maple tower cedar river' }, undefined, true);
+    const parent = auth.sessions.validate(browser.token)!;
+    const discovered = auth.accountRoom(browser.account!.id);
+    expect(discovered).toMatchObject({ roomId, playerId: tab.playerId });
+    const canRecover = (room: string, player: string) => !runtime.isSeatConnected(room, player);
+    expect(() => auth.recoverRoom(parent, undefined, 'unknown-room', canRecover)).toThrow('no longer available');
+    const recovered = auth.recoverRoom(parent, undefined, discovered!.roomId, canRecover);
+    expect(recovered).toMatchObject({ roomId, playerId: tab.playerId });
+    expect(auth.sessions.validate(tab.token)).toBeUndefined();
+
+    const returning = authenticateHandshake(auth, { ...version, token: recovered.token, roomId });
+    expect(runtime.connect('returning', returning.playerId, returning.roomId)).toMatchObject({ kind: 'rejoined', roomId });
+    expect(() => auth.recoverRoom(parent, undefined, roomId, canRecover)).toThrow('This room cannot be recovered');
+    expect(runtime.connect('opponent', guest.playerId, roomId).kind).toBe('rejoined');
+    const left = runtime.leaveRoom('returning', roomId);
+    expect(left?.playerId).toBe(tab.playerId);
+    auth.repository.deleteSeat(roomId, left!.playerId);
+    expect(auth.accountRoom(browser.account!.id)).toBeUndefined();
+    expect(runtime.currentRoom('opponent')).toBe(roomId);
+    expect(() => auth.assertRoomAvailable(returning.session)).not.toThrow();
+  });
+
+  it('expires restored matches with no connected seats and releases their durable reservations', async () => {
+    const { roomId, tab } = await persistedAccountMatch();
+    await stop();
+    await start(5000, 200, false);
+    expect(app!.store.getRoom(roomId)).toBeDefined();
+    await vi.waitFor(() => expect(app!.store.getRoom(roomId)).toBeUndefined());
+    expect(app!.store.auth.accountSeats(tab.account!.id)).toEqual([]);
+    await stop();
+    await start(5000, 30_000, false);
+    expect(app!.store.getRoom(roomId)).toBeUndefined();
+  });
+
+  it('commits and publishes forced No attacks after auto-passed combat entry with a tapped land', async () => {
     const lobby = await openLobby(25);
     const { roomId, one, two, a } = lobby;
     await pickStarter(lobby);
@@ -129,21 +187,17 @@ describe('durable match restart', () => {
     await send(one.socket, packet(roomId, 'tapForMana', { cardUuid: land.uuid }));
     one.socket.emit('setAutoPass', { ...version, roomId, enabled: true });
     two.socket.emit('setAutoPass', { ...version, roomId, enabled: true });
-    await send(one.socket, packet(roomId, 'enter_battle'));
-    await vi.waitFor(() => expect(room().phase).toBe('declareAttackersStep'));
-    expect(room().priorityPlayerId).toBeNull();
-    expect(room().battlefield[0].state.isTapped).toBe(true);
-
-    const command = packet(roomId, 'declare_attackers', { attackers: [] });
-    const committed = receive<ViewDelta>(two.socket, 'stateDelta', value => value.commandId === command.commandId);
+    const forcedNoAttacks = (delta: ViewDelta) => delta.changes.some(change =>
+      change.path === 'combatDeclarations' && (change.value as { attackers?: boolean })?.attackers === true);
+    const committed = receive<ViewDelta>(two.socket, 'stateDelta', forcedNoAttacks);
     const reachedEnd = (delta: ViewDelta) => delta.changes.some(change => change.path === 'phase' && change.value === 'endCombatStep');
     const reachedBoth = Promise.all([receive(one.socket, 'stateDelta', reachedEnd), receive(two.socket, 'stateDelta', reachedEnd)]);
-    const receipt: PlayerActionReceipt = await one.socket.timeout(2000).emitWithAck('playerAction', command);
-    expect(receipt).toEqual({ accepted: true });
+    await send(one.socket, packet(roomId, 'enter_battle'));
     expect((await committed).changes).toContainEqual(expect.objectContaining({
       path: 'combatDeclarations', value: { attackers: true, blockers: false },
     }));
     await reachedBoth;
+    expect(room().battlefield[0].state.isTapped).toBe(true);
 
     const offline = receive<{ connected: boolean }>(two.socket, 'opponentPresence', value => !value.connected);
     one.socket.disconnect();

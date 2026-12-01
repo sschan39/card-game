@@ -1,7 +1,7 @@
 /* Board links share the measured anchors and never capture clicks. */
 .board-targeting {
   position: absolute;
-  z-index: 6;
+  z-index: 0;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
@@ -9,7 +9,7 @@
 
 .board-targeting span {
   position: absolute;
-  height: 3px;
+  block-size: 0.14rem;
   color: #8edbff;
   background: currentColor;
   filter: drop-shadow(0 0 4px #081310);
@@ -30,7 +30,10 @@
 
 .board-targeting [data-kind="attack"] { color: #ffc574; }
 .board-targeting [data-kind="block"] { color: #ff9889; }
-.board-targeting .is-draft { background: repeating-linear-gradient(90deg, currentColor 0 7px, transparent 7px 12px); }
+.board-targeting .is-draft {
+  background: repeating-linear-gradient(90deg, currentColor 0 0.45rem, transparent 0.45rem 0.75rem);
+  opacity: 0.85;
+}
 
 .permanent-status {
   position: absolute;
@@ -146,7 +149,6 @@
 
 .permanent-attachment .card-top { padding: 0; }
 .permanent-attachment .card-name { color: #ffe3a2; font-size: 0.65rem; }
-.permanent-attachment .permanent-action { margin: 0; font-size: 0.55rem; padding-inline: 0.2rem; }
 .permanent-attachment:hover,
 .permanent-attachment:focus-visible {
   outline: 1px solid #ffe3a2;
@@ -173,15 +175,15 @@
 [data-impact="yellow"] { --impact: #ffcc42; --core: #fff9b6; }
 
 .board-projectile {
-  width: 90px;
-  height: 18px;
+  inline-size: clamp(3.25rem, 7cqi, 5.625rem);
+  block-size: clamp(0.75rem, 1.4cqi, 1.125rem);
   border-radius: 60% 45% 45% 60%;
   background: radial-gradient(ellipse at 84% 50%, var(--core) 4%, var(--impact) 24%, transparent 72%);
   filter: drop-shadow(0 0 8px var(--impact));
 }
 
 .board-burst {
-  width: 86px;
+  inline-size: clamp(3rem, 7cqi, 5.375rem);
   aspect-ratio: 1;
   border: 2px solid var(--core);
   border-radius: 50%;

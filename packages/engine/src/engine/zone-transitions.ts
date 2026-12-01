@@ -33,6 +33,17 @@ export function resetCardForZone(card: CardInstance, zone: CardZone, controllerI
   };
 }
 
+/** Allocate public numbers only when a previously unseen card first reaches the battlefield. */
+export function addToBattlefield(room: GameRoom, cards: readonly CardInstance[]): GameRoom {
+  if (room.battlefieldSequence === undefined) return { ...room, battlefield: [...room.battlefield, ...cards] };
+
+  let sequence = room.battlefieldSequence;
+  const entering = cards.map(card => card.battlefieldNumber === undefined
+    ? { ...card, battlefieldNumber: ++sequence }
+    : card);
+  return { ...room, battlefield: [...room.battlefield, ...entering], battlefieldSequence: sequence };
+}
+
 export function getCardInZone(room: GameRoom, uuid: string, playerId: string, zone: CardZone): CardInstance | undefined {
   if (zone === 'battlefield') return room.battlefield.find((card) => card.uuid === uuid);
   if (zone === 'stack') return room.stack.find((object) => object.type === 'spell' && object.source.uuid === uuid)?.source;
@@ -212,7 +223,7 @@ export function moveCard(room: GameRoom, move: Extract<GameMutation, { type: 'MO
   if (card.isToken) return next;
 
   // Insert the card into its destination zone.
-  if (move.to === 'battlefield') return { ...next, battlefield: [...next.battlefield, updated] };
+  if (move.to === 'battlefield') return addToBattlefield(next, [updated]);
   if (move.to === 'stack') return { ...next, stack: [...next.stack, { ...spell!, source: updated }] };
 
   const cards = [...next.players[destinationPlayer][destination!] ?? []];

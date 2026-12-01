@@ -23,16 +23,16 @@ export function center(rect: DOMRect) {
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
-/** A scrolled-out permanent has no visible endpoint. */
+/** A scrolled-out card has no visible endpoint. */
 export function measureAnchors(board: HTMLElement): Anchors {
   const anchors: Anchors = new Map();
   for (const element of board.querySelectorAll<HTMLElement>('[data-board-anchor]')) {
     const rect = element.getBoundingClientRect();
     if (!rect.width || !rect.height) continue;
     const { x, y } = center(rect);
-    const viewport = element.closest('.permanent-lane, .stack-display, .board-half')?.getBoundingClientRect();
-    const row = element.closest('.permanent-row.is-scroll')?.getBoundingClientRect();
-    if ((viewport && (y < viewport.top || y > viewport.bottom)) ||
+    const viewport = element.closest('.permanent-lane, .stack-display')?.getBoundingClientRect();
+    const row = element.closest('.permanent-line, .hand-cards')?.getBoundingClientRect();
+    if ((viewport && (x < viewport.left || x > viewport.right || y < viewport.top || y > viewport.bottom)) ||
         (row && (x < row.left || x > row.right))) continue;
     const key = element.dataset.boardAnchor!;
     const aliases = element.dataset.boardTokenMembers?.split(' ') ?? [];

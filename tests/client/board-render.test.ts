@@ -100,7 +100,7 @@ describe('battlefield board', () => {
     expect(html).toContain('permanent-band-land');
     expect(html).toContain('Creatures');
     expect(html).toContain('Lands');
-    expect(html).toMatch(/permanent-lands"><section class="permanent-band permanent-band-land"/);
+    expect(html).toMatch(/permanent-resources"><section class="permanent-band permanent-band-land"/);
     expect(html).toMatch(/permanent-front"><section class="permanent-band permanent-band-creature"/);
   });
 
@@ -128,12 +128,13 @@ describe('battlefield board', () => {
 
   it('overlaps matching lands into one slot and separates a tapped copy', () => {
     const lands = Array.from({ length: 8 }, (_, index) => permanent(`land-${index}`));
+    lands[0].state.summoningSickness = true;
     const stacked = renderBattlefield(lands);
     expect(stacked.match(/permanent-slot/g)).toHaveLength(1);
     expect(stacked.match(/permanent-stack-layer/g)).toHaveLength(2);
     expect(stacked.match(/class="card(?: |")/g)).toHaveLength(1);
     expect(stacked).toContain('×8');
-    expect(stacked).not.toContain('board-half-many-lands');
+    expect(stacked).not.toContain('board-half-many-resources');
 
     lands[0].state.isTapped = true;
     lands[1].state.isTapped = true;
@@ -244,7 +245,7 @@ describe('battlefield board', () => {
     expect(html).toContain('tabindex="0"');
   });
 
-  it('gives distinct permanents their own slots in a wrapping band', () => {
+  it('gives distinct permanents their own slots in a scrolling band', () => {
     const html = renderBattlefield(Array.from({ length: 12 }, (_, index) =>
       permanent(`distinct-${index}`, { cardTypes: ['Creature'], name: `Creature ${index}` })));
     expect(html.match(/permanent-line/g)).toHaveLength(1);

@@ -41,5 +41,5 @@ export function projectDamageImpact(event: Extract<AppliedGameEvent, { eventId: 
     }
   }
   const colors = source && !combat ? card?.lastKnownCharacteristics?.colors ?? card?.blueprint.colors : undefined;
-  return { target, combat, ...(source ? { source } : {}), ...(colors?.length === 1 ? { color: colors[0] } : {}) };
+  return { target, combat, amount, ...(source ? { source } : {}), ...(colors?.length === 1 ? { color: colors[0] } : {}) };
 }

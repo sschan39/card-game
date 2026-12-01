@@ -7,9 +7,8 @@ import { PermanentStatus } from './PermanentStatus';
 import { permanentBadges } from '../../presentation/permanent-statuses';
 import { useGameStore } from '../../store/gameStore';
 import { ACTION_IDS } from '@card-game/protocol';
-import { useGameActions } from '../../hooks/useGameActions';
 import { battlefieldCardLabel } from '../../card-label';
-import { isLegalTarget } from '../../targeting';
+import { battlefieldTarget } from '../../targeting';
 import { PermanentStackPicker } from './PermanentStackPicker';
 
 interface Slot {
@@ -22,22 +21,17 @@ interface PermanentHalfProps {
   side: 'you' | 'opponent';
   attachments?: ReadonlyMap<string, readonly CardView[]>;
   tucked?: ReadonlySet<string>;
+  separate?: ReadonlySet<string>;
 }
 
-export default function PermanentHalf({ cards, side, attachments, tucked }: PermanentHalfProps) {
-  const { getOptions, playerAction } = useGameActions();
+export default function PermanentHalf({ cards, side, attachments, tucked, separate }: PermanentHalfProps) {
   const [activeStack, setActiveStack] = useState<string | null>(null);
   const room = useGameStore(state => state.room);
-  const viewerId = useGameStore(state => state.myPlayerId);
   const targeting = useGameStore(state => state.targeting);
   const pendingBlocker = useGameStore(state => state.combatSelection.pendingBlocker);
   const declaration = room?.legalActions?.combat;
   const eligible = (card: CardView) => {
-    if (targeting) {
-      const type = targeting.targeting.type === 'any' ? 'permanent' : targeting.targeting.type;
-      return (type === 'card' || type === 'permanent') &&
-        isLegalTarget(targeting, { targetType: type, cardUuid: card.uuid });
-    }
+    if (targeting) return !!battlefieldTarget(targeting, card);
     if (declaration?.actionId === ACTION_IDS.declareAttackers) return declaration.attackerUuids.includes(card.uuid);
     if (declaration?.actionId === ACTION_IDS.declareBlockers) {
       return declaration.blockerUuids.includes(card.uuid) ||
@@ -47,14 +41,12 @@ export default function PermanentHalf({ cards, side, attachments, tucked }: Perm
   };
 
   const bands = useMemo(() => groupPermanents(cards.filter(card => !tucked?.has(cardAnchor('battlefield', card)))), [cards, tucked]);
-  const frontBands = bands.filter(band => band.category !== 'land');
-  const landBand = bands.find(band => band.category === 'land');
   const toggleStack = (key: string) => {
     setActiveStack(previous => previous === key ? null : key);
   };
 
   const slotsFor = (bandCards: CardView[]): Slot[] =>
-    groupIdenticalPermanents(bandCards, attachments).map(group => ({
+    groupIdenticalPermanents(bandCards, attachments, separate).map(group => ({
       cards: group.cards,
       stackKey: group.cards.length > 1 ? cardAnchor('battlefield', group.cards[0]) : undefined,
     }));
@@ -73,28 +65,10 @@ export default function PermanentHalf({ cards, side, attachments, tucked }: Perm
     </button>
   );
 
-  const renderAction = (card: CardView, manaOnly = false) => {
-    if (card.state.controllerId !== viewerId || targeting || room?.legalActions?.combat) return null;
-    const options = card.actions.filter(option => !option.hidden && !option.disabled);
-    if (options.length === 0) return null;
-    const mana = options.length === 1 && options[0].actionId === ACTION_IDS.tapForMana ? options[0] : undefined;
-    if (manaOnly && !mana) return null;
-    return <button className="permanent-action" type="button"
-      aria-label={`${mana ? mana.label : 'Actions'} for ${card.name}`}
-      title={mana?.label ?? 'Card abilities'}
-      onClick={event => {
-        if (mana) { playerAction(mana.actionId, card.uuid, undefined, mana.data); return; }
-        const { left, top } = event.currentTarget.getBoundingClientRect();
-        getOptions(card.uuid, 'battlefield', { x: left, y: top });
-      }}>
-      {mana ? 'Mana' : 'Abilities'}
-    </button>;
-  };
-
   const renderStackPicker = (slot: Slot) => slot.stackKey && slot.stackKey === activeStack && (
     <PermanentStackPicker cards={slot.cards} eligible={eligible} triggerKey={slot.stackKey}
       label={card => room ? battlefieldCardLabel(room, card) : card.name}
-      onClose={() => setActiveStack(null)} renderAction={renderAction} />
+      onClose={() => setActiveStack(null)} />
   );
 
   const renderAttachments = (host: CardView, anchor: string) => {
@@ -115,7 +89,6 @@ export default function PermanentHalf({ cards, side, attachments, tucked }: Perm
           aria-label={`Attached ${label}`}>
           <CardComponent card={source} zone="battlefield" onOpenStack={stackKey ? () => toggleStack(stackKey) : undefined} />
           {stackKey && renderStackToggle(stackKey, slot.cards.length, 'attachments')}
-          {!stacked && renderAction(source)}
           {renderStackPicker(slot)}
         </div>;
       })}
@@ -150,7 +123,6 @@ export default function PermanentHalf({ cards, side, attachments, tucked }: Perm
                     style={{ '--layer': index + 1 } as React.CSSProperties} />
                 ))}
                 <PermanentStatus badges={permanentBadges(card)} />
-                {renderAction(card, stacked)}
                 {renderAttachments(card, anchor)}
                 {stackKey && renderStackToggle(stackKey, slot.cards.length, 'permanents')}
                 {renderStackPicker(slot)}
@@ -162,31 +134,29 @@ export default function PermanentHalf({ cards, side, attachments, tucked }: Perm
     );
   };
 
-  const landSlots = landBand ? slotsFor(landBand.cards) : [];
-  const frontRows = frontBands.map(band => ({ band, slots: slotsFor(band.cards) }));
-  const crowded = frontRows.reduce((total, { slots }) => total + slots.length, 0) > 6;
-  const creatures = frontRows.find(({ band }) => band.category === 'creature');
-  const support = frontRows.filter(({ band }) => band.category !== 'creature');
-  const creatureRow = creatures && renderBand(creatures.band, creatures.slots);
-  const supportRow = support.length > 0 && (
-    <div className="permanent-support">
-      {support.map(({ band, slots }) => renderBand(band, slots))}
+  const rows = bands.map(band => ({ band, slots: slotsFor(band.cards) }));
+  const creatures = rows.find(({ band }) => band.category === 'creature');
+  const crowded = (creatures?.slots.length ?? 0) > 6;
+  const resources = rows.filter(({ band }) => band.category !== 'creature');
+  const resourceCount = resources.reduce((total, { slots }) => total + slots.length, 0);
+  const resourceRow = resources.length > 0 && (
+    <div className="permanent-lane permanent-resources">
+      {resources.map(({ band, slots }) => renderBand(band, slots))}
     </div>
   );
+
   return (
-    <div className={`board-half board-half-${side}${landSlots.length > 2 ? ' board-half-many-lands' : ''}`}>
-      <div className="permanent-lane permanent-lands">
-        {landBand && renderBand(landBand, landSlots)}
-      </div>
+    <div className={`board-half board-half-${side}${resourceCount > 2 ? ' board-half-many-resources' : ''}`}>
+      {side === 'opponent' && resourceRow}
       <div className="permanent-lane permanent-front" data-crowded={crowded || undefined}>
         {bands.length === 0 && (
-          <p className="board-half-empty">
+          <p className="sr-only">
             {side === 'you' ? 'Your Permanents' : "Opponent's Permanents"} — empty
           </p>
         )}
-        {side === 'opponent' ? supportRow : creatureRow}
-        {side === 'opponent' ? creatureRow : supportRow}
+        {creatures && renderBand(creatures.band, creatures.slots)}
       </div>
+      {side === 'you' && resourceRow}
     </div>
   );
 }

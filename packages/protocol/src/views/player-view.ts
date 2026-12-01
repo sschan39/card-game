@@ -43,6 +43,7 @@ export interface StackView {
   uuid: string; type: 'spell' | 'activated' | 'triggered'; controllerId: string;
   source: CardView | null; description: string; countered?: boolean; fizzled?: boolean;
   abilityId?: string;
+  presentation?: { sourceName: string; timing: string; effects: string[] };
   /** Explicit targets with visible board endpoints for this viewer. */
   targets?: TargetPointer[];
 }
@@ -54,7 +55,9 @@ export type CardFaceView = Pick<CardView, 'definitionId' | 'name' | 'cardTypes' 
   & Partial<Pick<CardView, 'manaCost'>>;
 export interface ListedChoiceView extends ChoiceBase {
   kind: 'modes' | 'targets' | 'selection' | 'options' | 'discard' | 'payment' | 'optional' | 'search' | 'distribution' | 'ordering';
-  options: { id: string; label: string; card?: CardFaceView; limit?: number; weight?: number; distinctGroup?: string }[]; min: number; max: number;
+  options: { id: string; label: string; card?: CardFaceView; limit?: number; weight?: number; distinctGroup?: string; target?: TargetPointer }[]; min: number; max: number;
+  /** Present when this owned step can be completed with visible board controls. */
+  boardSource?: { cardUuid: string; zone: 'hand' | 'battlefield' };
   total?: number; minimumPerOption?: number; weightGreaterThan?: number;
 }
 export interface NumericChoiceView extends ChoiceBase { kind: 'number'; range: { min: number; max?: number } }

@@ -27,7 +27,7 @@ const GUEST = 'demo-guest';
 /* Kept beside the database, not in tem/: tem/ is scratch space that gets cleaned,
    and losing this file strands the previous room under an account the script can
    no longer name. See docs/reports/ORPHANED_ROOM_BUG_REPORT.md. */
-const STATE_FILE = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'demo-room.json');
+const STATE_FILE = process.env.DEMO_STATE_FILE ?? resolve(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'demo-room.json');
 
 const log = (...parts) => console.log(...parts);
 const fail = message => {
@@ -137,7 +137,9 @@ async function openRoom(hostName, guestName) {
   const host = await signIn(hostName);
   const guest = await signIn(guestName);
   const hostDeck = (await api('/api/decks?offset=0&limit=10', { token: host.token })).decks[0];
-  const guestDeck = (await api('/api/decks?offset=0&limit=10', { token: guest.token })).decks[0];
+  const guestDecks = (await api('/api/decks?offset=0&limit=10', { token: guest.token })).decks;
+  // The scripted opponent needs a starter deck it can play without guessing modal payments.
+  const guestDeck = guestDecks.find(deck => deck.name === 'Aurora Guardians') ?? guestDecks[0];
   if (!hostDeck || !guestDeck) fail('The demo accounts have no saved deck. Delete data/card-game.sqlite and retry.');
 
   /* The scripted opponent opens the room, so the human's account stays free to
@@ -156,6 +158,7 @@ async function openRoom(hostName, guestName) {
     opponentSocket.disconnect();
     throw error;
   });
+  opponentSocket.auth = { ...opponentSocket.auth, roomId };
   saveRoom(roomId);
   return { roomId, hostSocket, opponentSocket, opponentId: guest.playerId, hostName, guestName };
 }
@@ -236,9 +239,28 @@ async function main() {
     if (room.declarationPlayerId === opponentId) {
       busy = true;
       const attacking = room.phase === 'declareAttackersStep';
-      setTimeout(() => {
-        act(attacking ? 'declare_attackers' : 'declare_blockers', attacking ? { attackers: [] } : { assignments: [] });
-        busy = false;
+      const draft = room.legalActions?.combat;
+      const action = attacking ? 'declare_attackers' : 'declare_blockers';
+      const attackerUuid = draft?.attackerUuids[0];
+      const blockerUuid = draft?.blockerUuids?.[0];
+      const empty = attacking ? { attackers: [] } : { assignments: [] };
+      const selection = attacking && attackerUuid ? { attackers: [{ cardUuid: attackerUuid }] }
+        : !attacking && attackerUuid && blockerUuid ? { assignments: [{ attackerUuid, blockerUuids: [blockerUuid] }] }
+        : empty;
+
+      setTimeout(async () => {
+        try {
+          const receipt = await opponentSocket.timeout(2500).emitWithAck('playerAction', {
+            protocolVersion: PROTOCOL_VERSION, roomId, actionId: action,
+            commandId: crypto.randomUUID(), ...selection,
+          });
+          if (receipt?.accepted === false && selection !== empty) act(action, empty);
+        } catch {
+          // Read the current draft again if the receipt times out.
+        } finally {
+          busy = false;
+          opponentSocket.emit('requestRoomSnapshot', { protocolVersion: PROTOCOL_VERSION, roomId });
+        }
       }, 600);
       return;
     }

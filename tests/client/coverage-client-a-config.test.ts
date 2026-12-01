@@ -7,7 +7,7 @@ function mockDiagnostics(actions: unknown) {
   vi.doMock(DIAGNOSTICS, () => ({ default: { logging: { actions } } }));
 }
 function mockUi(overrides: Record<string, unknown>) {
-  vi.doMock(UI, () => ({ default: { savedDeckPageSize: 100, gameLogMaxEntries: 100, gameLogSummaryMaxLength: 8000, ...overrides } }));
+  vi.doMock(UI, () => ({ default: { savedDeckPageSize: 100, defaultAutoPass: true, gameLogMaxEntries: 100, gameLogSummaryMaxLength: 8000, ...overrides } }));
 }
 
 afterEach(() => {
@@ -21,7 +21,9 @@ describe('client interface configuration', () => {
     vi.resetModules();
     const config = await import('@client/config');
     expect(config.clientFlags).toEqual({ logging: { actions: true } });
-    expect(config.clientUi).toEqual({ savedDeckPageSize: 100, gameLogMaxEntries: 100, gameLogSummaryMaxLength: 8000 });
+    expect(config.clientUi).toMatchObject({ savedDeckPageSize: 100, defaultAutoPass: true, gameLogMaxEntries: 100, gameLogSummaryMaxLength: 8000,
+      boardMotion: { spellTravelMs: expect.any(Number), combatContactMs: expect.any(Number) } });
+    expect(Object.isFrozen(config.clientUi.boardMotion)).toBe(true);
     expect(Object.isFrozen(config.clientUi)).toBe(true);
     expect(Object.isFrozen(config.clientFlags)).toBe(false);
   });

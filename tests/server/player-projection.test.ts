@@ -14,6 +14,70 @@ import { buildStackEffects } from '@engine/effect-resolver';
 import type { StackObject } from '@shared/effect.types';
 
 describe('player projection boundary', () => {
+  it('preserves an individual card number through departure, recovery and re-entry', () => {
+    const initial = createTestRoom();
+    initial.battlefieldSequence = 0;
+    const first = creature('first-copy', 'player1');
+    const second = creature('second-copy', 'player1');
+    initial.players.player1.hand = [first, second].map(card => ({
+      ...card, blueprint: { ...card.blueprint, name: 'Replica' }, state: { ...card.state, zone: 'hand' },
+    }));
+    const enter = (room: typeof initial, uuid: string, from: 'hand' | 'graveyard') => gameReducer(room, {
+      type: 'MOVE_CARD', playerId: 'player1', cardUuid: uuid, from, to: 'battlefield',
+    });
+    const both = enter(enter(initial, first.uuid, 'hand'), second.uuid, 'hand');
+    expect(buildPlayerView(both, 'player2').battlefield.map(card => card.label)).toEqual(['Replica #1', 'Replica #2']);
+    const after = gameReducer(both, {
+      type: 'MOVE_CARD', playerId: 'player1', cardUuid: first.uuid, from: 'battlefield', to: 'graveyard',
+    });
+    const restored = JSON.parse(JSON.stringify(after)) as typeof initial;
+    expect(buildPlayerView(restored, 'player2').battlefield.map(card => card.label)).toEqual(['Replica #2']);
+    expect(buildPlayerView(restored, 'player2').players.player1.graveyard[0].label).toBe('Replica #1');
+    const returned = enter(restored, first.uuid, 'graveyard');
+    expect(returned.battlefieldSequence).toBe(2);
+    expect(buildPlayerView(returned, 'player2').battlefield.map(card => card.label)).toEqual(['Replica #2', 'Replica #1']);
+  });
+
+  it('shows the actual decision on a visible trigger without exposing a private copy to the opponent', () => {
+    const room = createTestRoom();
+    const source = creature('private-decision', 'player1');
+    source.state.zone = 'hand';
+    room.players.player1.hand.push(source);
+    room.stack = [{
+      uuid: 'decision', type: 'triggered', controllerId: 'player1', source, countered: false,
+      effects: [{ action: 'DRAW', params: { amount: 0 }, targets: [], tags: [],
+        choice: { kind: 'optional', prompt: 'Reveal the top three cards?' } }],
+    }];
+    const owner = buildPlayerView(room, 'player1').stack[0];
+    expect(owner.presentation?.effects).toEqual(['Reveal the top three cards?']);
+    expect(owner.description).toContain('draw 0');
+    const publicView = buildPlayerView(room, 'player2').stack[0];
+    expect(publicView.source).toBeNull();
+    expect(publicView.presentation).toBeUndefined();
+    expect(publicView.description).toMatch(/^Hidden source/);
+  });
+  it('shows both graveyard faces to either seat without revealing the libraries', () => {
+    const room = createTestRoom();
+    const ids = ['player1', 'player2'] as const;
+    for (const id of ids) {
+      const card = creature(`discarded-${id}`, id);
+      card.state.zone = 'graveyard';
+      room.players[id].graveyard.push(card);
+      const hidden = creature(`hidden-${id}`, id);
+      hidden.state.zone = 'library';
+      room.players[id].deck.push(hidden);
+    }
+    for (const viewer of ids) {
+      const view = buildPlayerView(room, viewer);
+      for (const id of ids) {
+        const discarded = room.players[id].graveyard[0];
+        expect(view.players[id].graveyard).toEqual([expect.objectContaining({ uuid: discarded.uuid, name: discarded.blueprint.name })]);
+        expect(view.players[id].deckCount).toBe(1);
+        expect(JSON.stringify(view)).not.toContain(`hidden-${id}`);
+      }
+    }
+  });
+
   it('projects stack arrows only to currently visible endpoints', () => {
     const room = createTestRoom();
     const source = creature('source', 'player1'), target = creature('target', 'player2');
@@ -201,6 +265,27 @@ describe('player projection boundary', () => {
     for (const card of before.players.player2.deck) expect(wire).not.toContain(card.uuid);
     expect(delta.changes.some(change => change.path === 'players')).toBe(true);
     expect(delta.protocolVersion).toBe(PROTOCOL_VERSION);
+  });
+
+  it('projects board endpoints on a visible target continuation and keeps its answer opaque', () => {
+    const room = createTestRoom();
+    const source = room.players.player1.hand[0];
+    const target = creature('public-victim', 'player2');
+    room.battlefield = [target];
+    const pointer = { targetType: 'permanent' as const, cardUuid: target.uuid, zoneRevision: 0 };
+    room.pendingChoice = { id: 'follow-up-target', playerId: 'player1', kind: 'targets', prompt: 'Choose targets: effect-0', min: 1, max: 1,
+      options: [{ id: 'raw-option', label: target.blueprint.name, value: pointer }],
+      continuation: { type: 'action', actionId: 'cast_spell', field: 'targetGroups', groupId: 'effect-0', data: { cardUuid: source.uuid } } };
+    const own = buildPlayerView(room, 'player1').pendingChoice;
+    if (own?.kind !== 'targets') throw Error('Expected target choice');
+    expect(own.prompt).toBe('Choose targets');
+    expect(own.boardSource).toEqual({ cardUuid: source.uuid, zone: 'hand' });
+    expect(own.options[0]).toEqual({ id: expect.any(String), label: target.blueprint.name, target: { ...pointer, zone: 'battlefield' } });
+    expect(decodeChoiceAnswer(room, 'player1', { choiceId: own.id, choices: [own.options[0].id] }).choices).toEqual(['raw-option']);
+    expect(buildPlayerView(room, 'player2').pendingChoice).toEqual({ kind: 'waiting', playerId: 'player1' });
+    room.pendingChoice.options[0].value = { ...pointer, zoneRevision: 7 };
+    expect(buildPlayerView(room, 'player1').pendingChoice).not.toHaveProperty('boardSource');
+    expect(buildPlayerView(room, 'player1').pendingChoice).not.toHaveProperty('options.0.target');
   });
 
   it('reveals only the owner choice labels and opaque options, preserving answer decoding', () => {

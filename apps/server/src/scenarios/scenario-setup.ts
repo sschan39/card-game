@@ -1,5 +1,6 @@
 import { shuffle } from '@card-game/engine/shared/random';
 import { createCardState } from '@card-game/engine/shared/card-state';
+import { addToBattlefield } from '@card-game/engine/engine/zone-transitions';
 import { defaultCardVisibility } from '@card-game/engine/shared/card-visibility';
 import { createRoom, joinRoom } from '../rooms/room-factory';
 import { instantiateCard } from '../catalog/card-factory';
@@ -54,7 +55,7 @@ export function buildScenarioRoom(roomId: string, players: readonly [
         developmentDeck: [], shuffleDevelopmentDeck: false, playerDecks: { [players[0]]: [], [players[1]]: [] } };
     const lobby = createRoom(roomId, players[0], [], { setup, debugMode: 'off' });
     joinRoom(lobby, players[1], []);
-    const { room } = lobby;
+    let { room } = lobby;
     room.status = 'playing';
     room.engineState = 'waiting_for_player';
     room.phase = 'stateMainPhase';
@@ -86,7 +87,8 @@ export function buildScenarioRoom(roomId: string, players: readonly [
             card.state = createCardState(card.blueprint, id, id, 'hand');
             p.hand.push(card);
         }
-        room.battlefield.push(...cards(expand(spec.battlefield), 'battlefield'));
+        const permanents = cards(expand(spec.battlefield), 'battlefield');
+        if (permanents.length) room = addToBattlefield(room, permanents);
     });
     return room;
 }

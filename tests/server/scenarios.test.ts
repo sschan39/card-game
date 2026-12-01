@@ -302,7 +302,11 @@ describe('short real lab HTTP/socket acceptance', () => {
         const life = route.options.find((option: any) => option.label.startsWith('Pay life'));
         expect(await inspect(a, 'choose', { choiceId: route.id, choices: ['alternative:life'] })).toMatchObject({ kind: 'unavailable' });
         const target = choiceFrom(await submit('choose', { choiceId: route.id, choices: [life.id] }));
-        expect(target.options).toEqual([{ id: expect.any(String), label: 'Opponent' }]);
+        expect(target.options).toEqual([{
+            id: expect.any(String),
+            label: 'Opponent',
+            target: { targetType: 'player', playerId: b.snapshot.room.viewerId },
+        }]);
         const discard = choiceFrom(await submit('choose', { choiceId: target.id, choices: [target.options[0].id] }));
         expect(discard.kind).toBe('discard');
         const answer = { choiceId: discard.id, choices: [discard.options[0].id] };

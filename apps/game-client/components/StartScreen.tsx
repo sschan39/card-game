@@ -7,11 +7,14 @@ import { useAuthStore } from '../auth-state';
 import { loadSavedDecks } from '../decks';
 import { useGameActions } from '../hooks/useGameActions';
 import { useGameStore } from '../store/gameStore';
+import { setStoredRoomId } from '../session';
 import { consumeDeckHandoff, ownedHandoffDeck, readDeckHandoff, type DeckHandoff } from '../deck-handoff';
 import LobbyDeckPicker from './LobbyDeckPicker';
 import playHero from '../assets/play-hero.webp';
 
-export default function StartScreen({ decksUrl, leaving = false, accountHasRoom = false }: { decksUrl?: string; leaving?: boolean; accountHasRoom?: boolean } = {}) {
+export default function StartScreen({ decksUrl, leaving = false, accountHasRoom = false, recoverableRoomId }: {
+  decksUrl?: string; leaving?: boolean; accountHasRoom?: boolean; recoverableRoomId?: string;
+} = {}) {
   const { createRoom, joinRoom } = useGameActions();
   /* Marks the lobby so the stylesheet can give this page the same full-bleed artwork the
      home page wears. The live board keeps its own dark furniture and sets nothing. */
@@ -24,6 +27,7 @@ export default function StartScreen({ decksUrl, leaving = false, accountHasRoom 
   const roomId = useGameStore((s) => s.roomId);
   const [joinId, setJoinId] = useState('');
   const session = useAuthStore(state => state.session);
+  const authBusy = useAuthStore(state => state.busy);
   const [connected, setConnected] = useState(!!socket.connected);
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
@@ -80,7 +84,7 @@ export default function StartScreen({ decksUrl, leaving = false, accountHasRoom 
   }, [session?.token, session?.account?.id, refresh]);
 
   const selected = decks.find(deck => deck.id === deckId);
-  const blockReason = accountHasRoom ? 'An active room is open in another tab.' : lobbyBlockReason({ signedIn: !!session?.account, loading, failed: deckError, hasDecks: !!decks.length,
+  const blockReason = accountHasRoom ? recoverableRoomId ? 'Your room is available to resume.' : 'Your account already has an active room.' : lobbyBlockReason({ signedIn: !!session?.account, loading, failed: deckError, hasDecks: !!decks.length,
     selectedDeck: !!selected, handoffPending: handoff.kind !== 'none', connected, pending });
   const showHandoff = !deckError && !accountHasRoom && handoff.kind !== 'none';
   const status = !showHandoff ? blockReason : handoff.kind === 'invalid' ? 'This deck link is invalid.'
@@ -90,6 +94,18 @@ export default function StartScreen({ decksUrl, leaving = false, accountHasRoom 
   const retryConnection = session?.account && !!selected && !loading && !deckError && !connected &&
     handoff.kind === 'none' && !accountHasRoom;
   const refreshDecks = () => setRefresh(value => value + 1);
+  const resumeRoom = async () => {
+    if (!recoverableRoomId || roomId) return;
+    try {
+      await useAuthStore.getState().recoverRoom(recoverableRoomId);
+      socket.disconnect();
+      setStoredRoomId(recoverableRoomId);
+      useGameStore.getState().setError(null);
+      socket.connect();
+    } catch (error) {
+      useGameStore.getState().setError(error instanceof Error ? error.message : 'Unable to resume your room.');
+    }
+  };
   const submitRoom = (mode: 'create' | 'join') => {
     if (blockReason || pendingRef.current || roomId || (mode === 'join' && !joinId.trim())) return;
     pendingRef.current = true; setPending(true);
@@ -125,8 +141,9 @@ export default function StartScreen({ decksUrl, leaving = false, accountHasRoom 
         {status && <div className="lobby-status">
           <p id="room-setup-reason" role={deckError ? 'alert' : 'status'}>{status}</p>
           <div className="lobby-status-actions">
-            {!session?.account && <button type="button" onClick={openAccountMenu}>Sign in / Create account</button>}
-            {(deckError || needsDeck) && <button type="button" onClick={refreshDecks}>{deckError ? 'Retry decks' : 'Refresh decks'}</button>}
+            {recoverableRoomId && <button type="button" disabled={authBusy || !!roomId} onClick={() => void resumeRoom()}>Resume room</button>}
+            {!session?.account && !accountHasRoom && <button type="button" onClick={openAccountMenu}>Sign in / Create account</button>}
+            {!accountHasRoom && (deckError || needsDeck) && <button type="button" onClick={refreshDecks}>{deckError ? 'Retry decks' : 'Refresh decks'}</button>}
             {retryConnection && <button type="button" disabled={pending} onClick={() => void connectWithSession().catch(() => useGameStore.getState().setError('Unable to connect. Try again.'))}>Retry connection</button>}
             {handoff.kind !== 'none' && <button type="button" onClick={() => { setHandoff({ kind: 'none' }); consumeDeckHandoff(); }}>Dismiss deck link</button>}
           </div>

@@ -1,6 +1,16 @@
 # Orphaned room bug report: an account can be locked out of its own room
 
-Reported November 26, 2026. Not fixed.
+Reported November 26, 2026. Fix implemented in source. The original reproduction and observations below describe the behavior before the fix.
+
+## Resolution
+
+The account had a durable seat reservation, but a returning browser could lose the tab credential and room ID needed to use it. Separately, runtime cleanup scheduled disposal when one seat disconnected and never scheduled it for restored rooms.
+
+- **Discover and resume.** Play shows **Resume room** when the signed-in account owns a disconnected seat. The browser identity response supplies that room ID, and the explicit recovery request transfers the seat to the returning game tab. The transfer preserves the engine player ID and existing match state. A connected seat stays with its current tab.
+- **Release the reservation.** After resuming, the player can use the existing Leave room flow, including concession during an active match. A recovered match with no connected seats expires after the configured grace period (30 seconds by default), clearing its durable match and seat records. Rejoining in time cancels disposal.
+- **Keep the opponent's game available.** One seat disconnecting leaves the room available while the other stays connected. The countdown starts once the last connected seat leaves.
+
+The focused checks passed for a new browser session recovering a seat after reopening the SQLite database, rejection while the seat is connected, release after an explicit leave, durable cleanup when nobody returns, and a connected opponent surviving the grace window. The client checks verify the recovery button and request. The HTTP/Socket.IO acceptance cases also cover account isolation and recovery with all tab slots in use. This run could not verify them because loopback connections were denied. See [match recovery](../match-recovery.md) for the resulting lifecycle.
 
 ## Summary
 

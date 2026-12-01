@@ -209,6 +209,8 @@ export interface CardState {
 
 export interface CardInstance {
     readonly isToken?: boolean;
+    /** Display number assigned on first battlefield entry and retained across zones. */
+    readonly battlefieldNumber?: number;
     /** Present only on retained declaration/departure snapshots. */
     lastKnownCharacteristics?: import('./continuous-effect.types').CardCharacteristics;
     lastKnownCopiableCharacteristics?: import('./continuous-effect.types').CardCharacteristics;

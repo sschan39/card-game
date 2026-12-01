@@ -29,8 +29,8 @@ it('keeps both public combat endpoints when the same delta removes both creature
   const impacts = service.filterForPlayer(delta, 'player2', engine.roomState).impacts;
   expect(impacts).toHaveLength(2);
   expect(impacts).toEqual(expect.arrayContaining([
-    { source: endpoint('attacker'), target: endpoint('blocker'), combat: true },
-    { source: endpoint('blocker'), target: endpoint('attacker'), combat: true },
+    { source: endpoint('attacker'), target: endpoint('blocker'), combat: true, amount: 2 },
+    { source: endpoint('blocker'), target: endpoint('attacker'), combat: true, amount: 2 },
   ]));
 });
 
@@ -50,7 +50,7 @@ it.each([true, false])('colors a public spell hit and hides a private source (pu
   const service = new SyncService({} as never);
   const delta = service.buildDelta(room, mutations, { action: 'pass_priority', playerId: 'player1', batches: engine.drainEventBatches() });
   const view = service.filterForPlayer(delta, 'player2', engine.roomState);
-  expect(view.impacts).toEqual([{ target, combat: false,
+  expect(view.impacts).toEqual([{ target, combat: false, amount: 2,
     ...(publicSpell ? { source: { kind: 'stack', stackUuid: 'cast' }, color: 'red' } : {}) }]);
   if (!publicSpell) expect(JSON.stringify(view)).not.toContain(spell.uuid);
 });

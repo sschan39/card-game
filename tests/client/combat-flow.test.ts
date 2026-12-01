@@ -38,7 +38,7 @@ describe('ordinary combat controls', () => {
     capture(() => CardComponent({ card, zone: 'battlefield' })).props.onClick({});
     expect(useGameStore.getState().combatSelection.attackers).toEqual([card.uuid]);
     vi.mocked(socket.emitWithAck).mockResolvedValueOnce({ accepted: false, message: 'candidate has summoning sickness' });
-    button(capture(PhaseBar), 'Confirm Attackers')!.props.onClick();
+    button(capture(PhaseBar), 'Attack with')!.props.onClick();
     expect(socket.emitWithAck).toHaveBeenCalledWith('playerAction', expect.objectContaining({ actionId: 'declare_attackers', attackers: [{ cardUuid: card.uuid }] }));
     await Promise.resolve();
     expect(useGameStore.getState().combatSelection.attackers).toEqual([card.uuid]);
@@ -50,9 +50,9 @@ describe('ordinary combat controls', () => {
     room.phase = 'declareBlockersStep'; room.declarationPlayerId = 'player2'; room.combatDeclarations = { attackers: true, blockers: false }; room.battlefield = [attacker, blocker]; room.combat = [{ uuid: attacker.uuid, attacker, attackerPower: 1, blockers: [] }];
     room.legalActions = { actions: ['concede'], combat: { actionId: 'declare_blockers', attackerUuids: [attacker.uuid], blockerUuids: [blocker.uuid] } };
     useGameStore.setState({ myPlayerId: 'player2', combatSelection: { attackers: [], blockerPairs: [{ attackerUuid: attacker.uuid, blockerUuid: blocker.uuid }], pendingBlocker: null } });
-    button(capture(PhaseBar), 'Confirm Blockers')!.props.onClick();
+    button(capture(PhaseBar), 'Block with')!.props.onClick();
     expect(useGameStore.getState().combatSelection.blockerPairs).toHaveLength(1);
-    button(capture(PhaseBar), 'Clear Selection')!.props.onClick();
+    button(capture(PhaseBar), 'Clear')!.props.onClick();
     expect(useGameStore.getState().combatSelection.blockerPairs).toEqual([]);
     useGameStore.getState().selectBlocker(blocker.uuid); useGameStore.getState().assignBlocker(attacker.uuid);
     useGameStore.getState().applyDelta({ protocolVersion: 1, viewerId: 'player1', roomId: 'room', seq: 1, timestamp: 0, action: 'declare_blockers', changes: [{ op: 'update', path: 'combatDeclarations', value: { attackers: true, blockers: true } }] });
@@ -77,7 +77,7 @@ describe('ordinary combat controls', () => {
     room.legalActions = { actions: ['concede'], combat: { actionId: 'declare_blockers', attackerUuids: [a.uuid, c.uuid], blockerUuids: [b.uuid] } };
     useGameStore.setState({ myPlayerId: 'player2' });
     for (const attacker of [a, c]) { useGameStore.getState().selectBlocker(b.uuid); useGameStore.getState().assignBlocker(attacker.uuid); }
-    button(capture(PhaseBar), 'Confirm Blockers')!.props.onClick(); useGameStore.getState().setError('Blocker b is already assigned to another attacker');
+    button(capture(PhaseBar), 'Block with')!.props.onClick(); useGameStore.getState().setError('Blocker b is already assigned to another attacker');
     expect(useGameStore.getState().combatSelection.blockerPairs).toHaveLength(2);
     useGameStore.getState().selectBlocker(b.uuid);
     capture(() => CardComponent({ card: c, zone: 'battlefield' })).props.onClick({});
@@ -119,7 +119,7 @@ describe('ordinary combat controls', () => {
     const original = structuredClone(room.pendingChoice);
     renderToStaticMarkup(createElement(ChoicePanel)); expect(room.pendingChoice).toEqual(original);
     room.pendingChoice.options = [{ id: 'player:player2', label: 'Opponent',  }];
-    expect(renderToStaticMarkup(createElement(ChoicePanel))).toContain('aria-label="Opponent"');
+    expect(renderToStaticMarkup(createElement(ChoicePanel))).toContain('Assign 1 to Opponent');
   });
   it('summarizes accepted declarations, damage and departures', () => {
     const room = useGameStore.getState().room!, card = creature('fighter', 'player1'); room.battlefield = [card];

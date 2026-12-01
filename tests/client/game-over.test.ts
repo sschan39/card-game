@@ -28,8 +28,10 @@ describe('game over screen', () => {
     useGameStore.setState({ room, myPlayerId: playerId });
     const html = renderToStaticMarkup(createElement(GameScreen));
     expect(html).toContain(message);
+    expect(html).toContain('Return to lobby');
+    expect(html).toContain('Review board');
     expect(html).toContain('life');
-    expect(html).toContain('Your Hand');
+    expect(html).toContain('Your hand');
     expect(html).toContain('Permanents');
     expect(html).not.toContain('End Turn');
     expect(html).not.toContain('Enter Battle');
@@ -43,7 +45,7 @@ describe('game over screen', () => {
     expect(renderToStaticMarkup(createElement(GameScreen))).toContain('Draw');
   });
 
-  it('puts the newest spell and priority controls in the side rail', () => {
+  it('shows the newest spell in the side rail and priority beside the hand', () => {
     const room = createTestRoom();
     const source = room.players.player1.hand[0];
     room.stack = [
@@ -56,6 +58,7 @@ describe('game over screen', () => {
     expect(rail).toContain('data-board-anchor="stack:newer"');
     expect(rail.indexOf('stack:newer')).toBeLessThan(rail.indexOf('stack:older'));
     expect(rail.match(/stack-card-face/g)).toHaveLength(1);
-    expect(rail).toContain('class="phase-bar"');
+    expect(rail).not.toContain('class="phase-bar"');
+    expect(html).toMatch(/class="board-command"[^>]*><div class="phase-bar"/);
   });
 });

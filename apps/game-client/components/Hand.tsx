@@ -1,50 +1,54 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useGameStore, selectHasPriority, selectMyHand } from '../store/gameStore';
+import { useGameStore, selectMyHand } from '../store/gameStore';
 import CardComponent from './CardComponent';
 import { cardAnchor } from '../presentation/board-anchors';
 
-/**
- * Cards fan out from the centre; the arc tightens as the hand grows and the
- * overlap deepens, so a twelve-card hand still fits the bottom edge without
- * shrinking the cards themselves.
- */
 function fanStyle(index: number, count: number) {
-  const middle = (count - 1) / 2;
-  const offset = index - middle;
-  const spread = count > 1 ? Math.min(6, 34 / count) : 0;
-  const overlap = count > 9 ? '-4.2rem' : count > 7 ? '-3.2rem' : count > 5 ? '-1.8rem' : '-0.5rem';
+  const offset = count > 1 ? (2 * index) / (count - 1) - 1 : 0;
   return {
-    '--rot': `${offset * spread}deg`,
-    '--pivot': offset < 0 ? '0%' : '100%',
-    '--lift': `${Math.min(8, Math.max(0, middle - Math.abs(offset)) * 3)}px`,
-    '--overlap': overlap,
-    zIndex: index + 1,
+    '--rot': `${offset * Math.min(count - 1, 8)}deg`,
+    '--lift': 1 - Math.abs(offset),
+    '--hand-order': index + 1,
   } as React.CSSProperties;
 }
 
 export default function Hand() {
   const hand = useGameStore(useShallow(selectMyHand));
-  const hasPriority = useGameStore(selectHasPriority);
-  const [glowOff, setGlowOff] = useState(false);
+  const targeting = useGameStore(state => state.targeting);
+  const row = useRef<HTMLDivElement>(null);
+  const previousHand = useRef(hand);
 
-  /* The halo means "the table is waiting on you". It switches off the moment a card
-     is picked and only re-arms when priority comes back around. */
-  useEffect(() => {
-    if (!hasPriority) setGlowOff(false);
-  }, [hasPriority]);
+  useLayoutEffect(() => {
+    const before = previousHand.current;
+    previousHand.current = hand;
+    const tray = row.current;
+    if (!tray || tray.scrollWidth <= tray.clientWidth || useGameStore.getState().viewUpdate !== 'delta') return;
+
+    const previous = new Set(before.map(card => cardAnchor('hand', card)));
+    for (let index = hand.length - 1; index >= 0; index--) {
+      if (previous.has(cardAnchor('hand', hand[index]))) continue;
+      const card = tray.children[index]?.getBoundingClientRect();
+      if (!card) break;
+      const viewport = tray.getBoundingClientRect();
+      // Scroll only this row so the active turn controls stay in place.
+      if (card.right > viewport.right) tray.scrollLeft += card.right - viewport.right;
+      else if (card.left < viewport.left) tray.scrollLeft -= viewport.left - card.left;
+      break;
+    }
+  }, [hand]);
+
   return (
     <div className="hand">
-      <h3>Your Hand ({hand.length})</h3>
-      <div className="hand-cards">
+      <h3 className="sr-only">Your hand ({hand.length})</h3>
+      <div className="hand-cards" ref={row} style={{ '--hand-intervals': Math.max(1, hand.length - 1) } as React.CSSProperties}>
         {hand.map((card, index) => {
-          const option = card.actions.find(action => action.actionId === card.defaultActionId);
-          const reason = option?.disabled ? option.disabledReason : undefined;
+          const playable = !targeting && card.actions.some(action => !action.disabled && !action.hidden);
+          const source = targeting?.zone === 'hand' && targeting.cardUuid === card.uuid;
           return (
-          <div className={'hand-card' + (hasPriority && !glowOff ? ' is-actionable' : '')} key={card.uuid} style={fanStyle(index, hand.length)}
+          <div className={'hand-card' + (playable ? ' is-actionable' : '') + (source ? ' is-targeting-source' : '')} key={card.uuid} style={fanStyle(index, hand.length)}
             data-board-anchor={cardAnchor('hand', card)}>
-            <CardComponent card={card} zone="hand" onPlayIntent={() => setGlowOff(true)} />
-            {reason && <span className="hand-action-reason">{reason}</span>}
+            <CardComponent card={card} zone="hand" />
           </div>
         ); })}
       </div>

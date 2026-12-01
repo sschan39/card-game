@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DamageImpactView, PlayerView } from '@card-game/protocol';
-import { cardAnchor, measureAnchors, seatAnchor } from '@client/presentation/board-anchors';
+import { cardAnchor, measureAnchors, seatAnchor, stackAnchor } from '@client/presentation/board-anchors';
 import { playImpact } from '@client/presentation/impact-motion';
+import { clientUi } from '@client/config';
+
+const timing = clientUi.boardMotion;
 import { createTestRoom, creature } from '../helpers/client-view-fixture';
 
 type LayoutEffect = () => void | (() => void);
@@ -65,7 +68,7 @@ class Element {
   getBoundingClientRect() { return this.box; }
   querySelector() { return this.card; }
   querySelectorAll() { return this.anchors; }
-  closest(selector: string) { return selector === '.permanent-row.is-scroll' ? this.scrollRow : this.viewport; }
+  closest(selector: string) { return selector === '.permanent-line, .hand-cards' ? this.scrollRow : this.viewport; }
   cloneNode() {
     const clone = new Element(this.box);
     clone.textContent = this.textContent;
@@ -136,16 +139,17 @@ function publish(room: PlayerView, seq: number, viewUpdate: 'delta' | 'snapshot'
 function mount(room: PlayerView) {
   const stageRef = { current: dom(board) as HTMLDivElement | null };
   const layerRef = { current: dom(layer) as HTMLDivElement | null };
+  const impactSound = vi.fn();
   const commit = () => {
     refIndex = 0;
     layout = [];
-    useBoardMotion(stageRef, layerRef, useGameStore.getState().room);
+    useBoardMotion(stageRef, layerRef, useGameStore.getState().room, impactSound);
     cleanup ??= layout[0]();
     layout[1]();
   };
   publish(room, 1, 'snapshot');
   commit();
-  return { commit, stageRef, layerRef };
+  return { commit, stageRef, layerRef, impactSound };
 }
 
 function withLife(room: PlayerView, seat: string, delta: number) {
@@ -164,9 +168,11 @@ it('measures visible anchors and maps grouped tokens to a single visible card', 
   const below = anchor('below', rect(15, 90));
   const left = anchor('left', rect(-40, 10));
   const right = anchor('right', rect(80, 10));
-  above.viewport = below.viewport = grouped.viewport;
+  const scrolledResource = anchor('scrolled-resource', rect(80, 10));
+  scrolledResource.scrollRow = new Element(rect(0, 0, 180, 90));
+  above.viewport = below.viewport = scrolledResource.viewport = grouped.viewport;
   left.scrollRow = right.scrollRow = grouped.scrollRow;
-  board.anchors = [grouped, empty, zeroHeight, above, below, left, right];
+  board.anchors = [grouped, empty, zeroHeight, above, below, left, right, scrolledResource];
   const measured = measureAnchors(dom(board));
   expect([...measured.keys()]).toEqual(['first', 'second', 'third']);
   expect(measured.get('second')).toBe(measured.get('first'));
@@ -181,7 +187,7 @@ describe('board damage motion', () => {
     const before = measureAnchors(dom(board));
     board.anchors = [attacker];
     const after = measureAnchors(dom(board));
-    const animations = playImpact({ from: 'attacker', at: 'defeated', style: 'combat' }, before, after, dom(layer)) as unknown as Motion[];
+    const animations = playImpact({ from: 'attacker', at: 'defeated', style: 'combat' }, before, after, dom(layer))?.animations as unknown as Motion[];
     expect(layer.children).toHaveLength(3);
     const lunges = layer.children.filter(element => hasClass(element, 'board-lunge'));
     expect(lunges).toHaveLength(2);
@@ -189,7 +195,7 @@ describe('board damage motion', () => {
     const transforms = lunges.map(element => element.motions[0].frames[1].transform);
     expect(transforms[0]).toContain('translate3d(70px, 80px, 0)');
     expect(new Set(transforms).size).toBe(1);
-    expect(layer.children.find(element => hasClass(element, 'board-burst'))?.motions[0].options.delay).toBe(150);
+    expect(layer.children.find(element => hasClass(element, 'board-burst'))?.motions[0].options.delay).toBe(timing.combatContactMs);
     for (const animation of animations) animation.finish();
     await Promise.all(animations.map(animation => animation.finished));
     expect(layer.children).toEqual([]);
@@ -203,18 +209,18 @@ describe('board damage motion', () => {
     const before = measureAnchors(dom(board));
     board.anchors = [spell, target];
     const after = measureAnchors(dom(board));
-    expect(playImpact({ from: 'spell', at: 'hidden', style: 'red' }, before, after, dom(layer))).toHaveLength(0);
-    expect(playImpact({ from: 'spell', at: 'target', style: 'red' }, before, after, dom(layer))).toHaveLength(2);
+    expect(playImpact({ from: 'spell', at: 'hidden', style: 'red' }, before, after, dom(layer))).toBeUndefined();
+    expect(playImpact({ from: 'spell', at: 'target', style: 'red' }, before, after, dom(layer))?.animations).toHaveLength(2);
     const projectile = layer.children.find(element => hasClass(element, 'board-projectile'));
     const burst = layer.children.find(element => hasClass(element, 'board-burst'));
     expect(projectile?.dataset.impact).toBe('red');
     expect(projectile?.motions[0].frames[1].transform).toContain('translate3d(120px, 40px, 0)');
-    expect(burst?.motions[0].options.delay).toBe(205);
+    expect(burst?.motions[0].options.delay).toBe(timing.spellTravelMs);
 
-    const selfHit = playImpact({ from: 'target', at: 'target', style: 'neutral' }, before, after, dom(layer)) as unknown as Motion[];
+    const selfHit = playImpact({ from: 'target', at: 'target', style: 'neutral' }, before, after, dom(layer))?.animations as unknown as Motion[];
     expect(selfHit.map(motion => motion.options.delay)).toEqual([0]);
-    const combatHit = playImpact({ from: 'spell', at: 'target', style: 'combat' }, before, after, dom(layer)) as unknown as Motion[];
-    expect(combatHit.map(motion => motion.options.delay)).toEqual([150]);
+    const combatHit = playImpact({ from: 'spell', at: 'target', style: 'combat' }, before, after, dom(layer))?.animations as unknown as Motion[];
+    expect(combatHit.map(motion => motion.options.delay)).toEqual([0]);
   });
 
   it('coalesces live updates and plays one life total change alongside the hit after render', async () => {
@@ -235,8 +241,8 @@ describe('board damage motion', () => {
     commit();
     expect(layer.children).toHaveLength(4);
     expect(layer.children.map(element => [element.className, element.textContent, element.motions[0].options.delay])).toEqual(expect.arrayContaining([
-      ['board-flight board-lunge', '', undefined], ['board-burst', '', 150],
-      ['board-number is-gain', '+2', 0], ['board-number is-damage', '-3', 220],
+      ['board-flight board-lunge', '', 0], ['board-burst', '', timing.combatContactMs],
+      ['board-number is-gain', '+2', 0], ['board-number is-damage', '-3', timing.combatContactMs],
     ]));
     expect(layer.children.find(element => hasClass(element, 'board-lunge'))?.style.width).toBe('76px');
     for (const element of [...layer.children]) element.motions[0].finish();
@@ -244,6 +250,58 @@ describe('board damage motion', () => {
     publish(current, 4);
     commit();
     expect(layer.children).toHaveLength(0);
+  });
+
+  it('shows both numbers together when creatures trade damage', () => {
+    const first = creature('first', 'player1');
+    const second = creature('second', 'player2');
+    const initial = { ...createTestRoom(), battlefield: [first, second] };
+    board.anchors = [anchor(cardAnchor('battlefield', first), rect(0, 0), true),
+      anchor(cardAnchor('battlefield', second), rect(200, 180), true)];
+    const { commit } = mount(initial);
+    const a = { kind: 'permanent' as const, cardUuid: first.uuid, zoneRevision: first.state.zoneRevision ?? 0 };
+    const b = { kind: 'permanent' as const, cardUuid: second.uuid, zoneRevision: second.state.zoneRevision ?? 0 };
+    publish({ ...initial, battlefield: [] }, 2, 'delta', [
+      { source: a, target: b, amount: 2, combat: true },
+      { source: b, target: a, amount: 3, combat: true },
+    ]);
+    board.anchors = [];
+    commit();
+    expect(layer.children.filter(element => hasClass(element, 'board-number')).map(element =>
+      [element.textContent, element.motions[0].options.delay])).toEqual([
+        ['-2', timing.combatContactMs], ['-3', timing.combatContactMs],
+      ]);
+    expect(layer.children.filter(element => hasClass(element, 'board-burst'))).toHaveLength(1);
+  });
+
+  it('launches from the old stack, shows life change on contact, then moves the spell away', () => {
+    const base = createTestRoom();
+    const source = creature('burn-spell', 'player1');
+    const initial = { ...base, stack: [{ uuid: 'burn', type: 'spell' as const, controllerId: 'player1', source, description: 'Burn' }] };
+    const stack = anchor(stackAnchor('burn'), rect(240, 100), true);
+    const seat = anchor(seatAnchor('life', 'player2'), rect(20, 40));
+    const grave = anchor(seatAnchor('graveyard', 'player1'), rect(50, 320));
+    board.anchors = [stack, seat, grave];
+    const { commit, impactSound } = mount(initial);
+
+    const current = withLife({ ...initial, stack: [] }, 'player2', -3);
+    current.players.player1 = { ...current.players.player1, graveyard: [source] };
+    board.anchors = [stack, seat, grave];
+    publish(current, 2, 'delta', [{ source: { kind: 'stack', stackUuid: 'burn' },
+      target: { kind: 'player', playerId: 'player2' }, combat: false, amount: 5, color: 'red' }]);
+    board.anchors = [seat, grave];
+    commit();
+
+    const projectile = layer.children.find(element => hasClass(element, 'board-projectile'));
+    const number = layer.children.find(element => hasClass(element, 'board-number'));
+    const departure = layer.children.find(element => hasClass(element, 'board-flight'));
+    expect(projectile?.motions[0].options.duration).toBe(timing.spellTravelMs);
+    expect(number?.textContent).toBe('-3');
+    expect(number?.motions[0].options.delay).toBe(timing.spellTravelMs);
+    expect(impactSound).toHaveBeenCalledExactlyOnceWith(timing.spellTravelMs);
+    expect(departure?.motions[0].options).toMatchObject({
+      delay: timing.spellTravelMs + timing.departureAfterContactMs, fill: 'backwards',
+    });
   });
 
   it('cancels old motion on a fresh snapshot or offline state and honors reduced motion', () => {
@@ -329,7 +387,7 @@ it('moves a card between visible zones and falls back to a pulse when its origin
   board.anchors = [handAnchor];
   commit();
   const arriving = layer.children.find(element => element.children.some(face => face.textContent === hand));
-  expect(arriving?.style.width).toBe('72px');
+  expect(arriving?.style.width).toBe(`${handAnchor.getBoundingClientRect().width}px`);
   expect(handAnchor.card?.motions[0].frames).toEqual([
     { opacity: 0 }, { opacity: 0, offset: .72 }, { opacity: 1 },
   ]);

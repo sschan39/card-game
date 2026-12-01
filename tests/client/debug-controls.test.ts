@@ -52,7 +52,7 @@ describe('PhaseBar debug integration', () => {
     useGameStore.setState({ room: createTestRoom({ phase: 'declareAttackersStep', priorityPlayerId: 'player1',
       combatDeclarations: { attackers: true, blockers: false }, debugMode: 'off' }) });
     html = renderToStaticMarkup(createElement(PhaseBar));
-    expect(html).not.toContain('No attacks'); expect(html).toContain('Pass priority'); expect(html).toContain('No attackers declared.');
+    expect(html).not.toContain('No attacks'); expect(html).toContain('Pass priority');
   });
   it('offers blocker choices to the defender independently of priority', () => {
     useGameStore.setState({ lastSeq: 0, room: createTestRoom({ phase: 'declareBlockersStep', priorityPlayerId: null }, 'player2'), myPlayerId: 'player2' });
@@ -117,7 +117,7 @@ describe('PhaseBar debug integration', () => {
     const html = renderToStaticMarkup(createElement(PhaseBar));
     expect(html).not.toContain('primary-action');
     expect(html).not.toContain('Play cards or continue toward combat');
-    expect(html).toContain('Waiting for opponent to act');
+    expect(html).toContain('Opponent’s priority');
     expect(html).toContain('End Turn');
   });
 
@@ -143,7 +143,7 @@ describe('PhaseBar debug integration', () => {
     expect((html.match(/class="primary-action"/g) ?? [])).toHaveLength(1);
     useGameStore.setState({ lastSeq: 0, room: createTestRoom(), myPlayerId: 'player1', targeting: { actionId: 'cast_spell', cardUuid: 'card', zone: 'hand', targeting: { type: 'player', required: true }, collected: [] } });
     const targeting = renderToStaticMarkup(createElement(PhaseBar));
-    expect(targeting).toContain('Choose targets on the board'); expect(targeting).not.toContain('primary-action'); expect(targeting).not.toContain('Debug actions');
+    expect(targeting).not.toContain('Choose targets on the board'); expect(targeting).not.toContain('primary-action'); expect(targeting).not.toContain('Debug actions');
   });
 
   it('explains a pending choice instead of reporting board resolution', () => {
@@ -151,7 +151,7 @@ describe('PhaseBar debug integration', () => {
     room.pendingChoice = { id: 'choice', playerId: 'player1', kind: 'targets', prompt: 'Choose a target', min: 1, max: 1, options: [], cancellable: false };
     useGameStore.setState({ room, targeting: null });
     const html = renderToStaticMarkup(createElement(PhaseBar));
-    expect(html).toContain('Choose below to continue'); expect(html).not.toContain('Updating the board'); expect(html).not.toContain('primary-action');
+    expect(html).not.toContain('Updating…'); expect(html).not.toContain('primary-action');
   });
 });
 

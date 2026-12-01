@@ -39,6 +39,7 @@
   --font-display: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --font-ui: ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-data: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --card-height-ratio: 1.412;
 
   --radius-sm: 3px;
   --radius: 6px;
@@ -61,8 +62,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  width: 132px;
-  aspect-ratio: 5 / 7.06;
+  width: 8.25rem;
+  aspect-ratio: 1 / var(--card-height-ratio);
   padding: 4px;
   gap: 2.5px;
   border-radius: 6px;
@@ -623,8 +624,9 @@
 }
 
 .card-detail-panel {
+  --detail-art-width: clamp(10rem, 24vi, 15rem);
   display: grid;
-  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, var(--detail-art-width)) minmax(0, 1fr);
   gap: 1.4rem;
   width: min(56rem, 100%);
   max-height: min(38rem, calc(100dvh - 3rem));
@@ -640,7 +642,7 @@
 
 .card-detail-art .card {
   width: 100%;
-  max-width: 240px;
+  max-width: var(--detail-art-width);
 }
 
 .card-detail-info {
@@ -650,12 +652,21 @@
   min-width: 0;
 }
 
+.card-detail-heading {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.45rem;
+}
+
 .card-detail-info h2 {
   margin: 0;
   font-size: 1.35rem;
+  overflow-wrap: anywhere;
 }
 
 .card-detail-id {
+  grid-column: 1 / -1;
   margin: 0.15rem 0 0;
   font-family: var(--font-data);
   font-size: 0.72rem;
@@ -711,8 +722,9 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 780px) {
+@media (max-width: 48.75rem) {
   .card-detail-panel {
+    --detail-art-width: clamp(8rem, 19dvh, 11rem);
     grid-template-columns: minmax(0, 1fr);
   }
 

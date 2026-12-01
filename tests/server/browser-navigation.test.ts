@@ -88,6 +88,11 @@ describe('Milestone 6 public browser families and tab ownership', () => {
     const saved = await web.client.request('/api/decks', { method: 'POST', body: { protocolVersion: 1, deck } }) as { deck: { id: string } };
     socket.emit('createRoom', { protocolVersion: 1, deckId: saved.deck.id }); const roomId = (await created).roomId;
     expect((await web.client.me()).accountHasRoom).toBe(true);
+    expect((await web.client.me()).recoverableRoomId).toBeUndefined();
+    await expect(web.client.recoverRoom(roomId, b)).rejects.toMatchObject({ status: 409 });
+    const stranger = browser(); await stranger.client.authenticate('register', 'stranger', password);
+    expect((await stranger.client.me()).recoverableRoomId).toBeUndefined();
+    await expect(stranger.client.recoverRoom(roomId)).rejects.toMatchObject({ status: 404 });
     expect((await verifyRoomResume(roomId, a, undefined, (input, init) => fetch(url + input, init))).playerId).toBe(a.playerId);
     await expect(verifyRoomResume(roomId, b, undefined, (input, init) => fetch(url + input, init))).rejects.toThrow('unavailable');
     await expect(web.client.tab(b, roomId)).rejects.toMatchObject({ status: 403 });
@@ -98,6 +103,24 @@ describe('Milestone 6 public browser families and tab ownership', () => {
     socket.emit('leaveRoom', { protocolVersion: 1, roomId });
     await left;
     expect((await web.client.me()).accountHasRoom).toBeUndefined();
+  });
+
+  it('recovers an offline seat even when the browser already used all its tab slots', async () => {
+    const web = browser(); await web.client.authenticate('register', 'alice', password);
+    const original = await web.client.tab(), sibling = await web.client.tab();
+    const socket = await socketFor(original);
+    const saved = await new BuilderApi(web.client).save(deck);
+    const created = once<{ roomId: string }>(socket, 'roomCreated');
+    socket.emit('createRoom', { protocolVersion: 1, deckId: saved.id });
+    const { roomId } = await created;
+    socket.disconnect();
+    await vi.waitFor(async () => expect((await web.client.me()).recoverableRoomId).toBe(roomId));
+
+    const recovered = await web.client.recoverRoom(roomId);
+    expect(recovered).toMatchObject({ roomId, playerId: original.playerId });
+    expect(application.auth.sessions.validate(original.token)).toBeUndefined();
+    expect(application.auth.sessions.validate(sibling.token)).toBeDefined();
+    expect((await web.client.recoverRoom(roomId, recovered)).token).toBe(recovered.token);
   });
 
   it('supports local tab logout, browser-family logout and fixed parent expiry', async () => {

@@ -15,6 +15,7 @@
 import type { CardView } from '@card-game/protocol';
 import { cardAnchor } from '../presentation/board-anchors';
 import { permanentBadges } from '../presentation/permanent-statuses';
+import { showsSummoningSickness } from '../presentation/card-status';
 
 export type PermanentCategory = 'creature' | 'planeswalker' | 'artifact' | 'enchantment' | 'land' | 'other';
 
@@ -92,7 +93,7 @@ export function permanentSignature(card: CardView): string {
     card.power,
     card.toughness,
     !!state.isTapped,
-    !!state.summoningSickness,
+    showsSummoningSickness(card),
     !!state.attackedThisTurn,
     state.controllerId,
     state.attachedTo,
@@ -107,11 +108,12 @@ export function permanentSignature(card: CardView): string {
  * Stack matching permanents. Hosts remain separate so their attachments
  * stay beside the correct card.
  */
-export function groupIdenticalPermanents(cards: readonly CardView[], attachments?: ReadonlyMap<string, readonly CardView[]>): PermanentStack[] {
+export function groupIdenticalPermanents(cards: readonly CardView[], attachments?: ReadonlyMap<string, readonly CardView[]>, separate?: ReadonlySet<string>): PermanentStack[] {
   const groups: PermanentStack[] = [];
   const bySignature = new Map<string, PermanentStack>();
   for (const card of cards) {
-    if (attachments?.has(cardAnchor('battlefield', card))) {
+    const anchor = cardAnchor('battlefield', card);
+    if (attachments?.has(anchor) || separate?.has(anchor)) {
       groups.push({ key: card.uuid, cards: [card] });
       continue;
     }

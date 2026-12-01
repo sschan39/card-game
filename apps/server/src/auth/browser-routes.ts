@@ -26,7 +26,8 @@ export function browserWrite(request: Request, config: ServerConfig, token?: str
     if (typeof actual !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(actual) || !timingSafeEqual(Buffer.from(actual), Buffer.from(expected))) throw new AuthError(403, 'Refresh sign-in before retrying.');
   }
 }
-export function createBrowserRouter(auth: AuthService, config: ServerConfig, limited: RequestHandler = createPasswordLimiter(config.auth)): Router {
+export function createBrowserRouter(auth: AuthService, config: ServerConfig, canRecover: (roomId: string, playerId: string) => boolean,
+  limited: RequestHandler = createPasswordLimiter(config.auth)): Router {
   const router = Router();
   const identity = async (request: Request) => {
     const token = browserToken(request, config), session = token ? auth.sessions.validate(token) : undefined;
@@ -44,9 +45,11 @@ export function createBrowserRouter(auth: AuthService, config: ServerConfig, lim
         } else throw error;
       }
     }
-    const hasRoom = browser?.subject.kind === 'account' && auth.accountHasRoom(browser.subject.id);
+    const seat = browser?.subject.kind === 'account' ? auth.accountRoom(browser.subject.id) : undefined;
+    const recoverable = seat && !authorityUnavailable && canRecover(seat.roomId, seat.playerId);
     return BrowserIdentitySchema.parse({ protocolVersion: PROTOCOL_VERSION, session: browser ? auth.info(browser) : null,
-      csrf: browser ? csrfFor(token!) : null, ...(hasRoom ? { accountHasRoom: true } : {}), ...(labOperator ? { labOperator: true } : {}),
+      csrf: browser ? csrfFor(token!) : null, ...(seat ? { accountHasRoom: true } : {}),
+      ...(recoverable ? { recoverableRoomId: seat.roomId } : {}), ...(labOperator ? { labOperator: true } : {}),
       ...(authorityUnavailable ? { authorityUnavailable: true } : {}) });
   };
   const cookie = (response: Response, value: string, expiresAt: number) => response.cookie(browserCookieName(config), value, { httpOnly: true, sameSite: 'strict', secure: config.profile === 'production', path: '/', expires: new Date(expiresAt) });
@@ -72,6 +75,16 @@ export function createBrowserRouter(auth: AuthService, config: ServerConfig, lim
       const parsed = BrowserTabRequestSchema.safeParse(request.body); if (!parsed.success) throw new AuthError(400, 'Invalid game-tab request.');
       await auth.authorize(parent);
       response.json(AuthResponseSchema.parse(auth.gameTab(parent, bearerToken(request), parsed.data.roomId)));
+    } catch (error) { next(error); }
+  });
+  router.post('/recover-room', async (request, response, next) => {
+    try {
+      const parent = browserSession(auth, request, config);
+      browserWrite(request, config, browserToken(request, config));
+      const parsed = BrowserTabRequestSchema.safeParse(request.body);
+      if (!parsed.success || !parsed.data.roomId || !/^[A-Za-z0-9_-]{1,128}$/.test(parsed.data.roomId)) throw new AuthError(400, 'Invalid room reference.');
+      await auth.authorize(parent);
+      response.json(AuthResponseSchema.parse(auth.recoverRoom(parent, bearerToken(request), parsed.data.roomId, canRecover)));
     } catch (error) { next(error); }
   });
   for (const all of [false, true]) router.post(all ? '/logout-all' : '/logout', async (request, response, next) => {

@@ -11,6 +11,7 @@ export interface DamageImpactView {
   source?: ImpactAnchor;
   target: ImpactAnchor;
   combat: boolean;
+  amount?: number;
   color?: ManaColor;
 }
 export interface ViewDelta extends Versioned {

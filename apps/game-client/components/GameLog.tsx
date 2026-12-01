@@ -12,9 +12,9 @@ export default function GameLog() {
     <div className="game-log" id="match-log">
       <h3>Game Log</h3>
       <div className="log-entries" tabIndex={0} role="region" aria-label="Game events">
-        {log.length === 0 && <p>No events yet.</p>}
-        {log.map((entry, i) => (
-          <div key={i} className="log-entry" title={entry.commandId ? 'Command: ' + entry.commandId : undefined}>
+        {room && log.length === 0 && <p>No events yet.</p>}
+        {[...log].reverse().map(entry => (
+          <div key={entry.seq} className="log-entry" title={entry.commandId ? 'Command: ' + entry.commandId : undefined}>
             <span className="log-seq">#{entry.seq}</span>
             <span className="log-action">
               {entry.action ? ACTION_ID_LABELS[entry.action as keyof typeof ACTION_ID_LABELS] ?? entry.action : 'snapshot'}

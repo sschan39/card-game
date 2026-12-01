@@ -70,8 +70,8 @@ export default function DeckLibrary({ decks, catalog, catalogReady, signedIn, lo
     return <div className="library-empty">
       {loading ? <p role="status">Loading your decks…</p>
         : loadError ? <><h2>Couldn’t load your decks</h2><p role="alert">{loadError}</p><button onClick={onRefresh}>Retry</button></>
-        : signedIn ? <><h2>No saved decks yet</h2><p>Create or import a deck, then save it to your library.</p></>
-        : <><h2>Sign in to see your decks</h2><p>You can build or import a draft before signing in.</p><button onClick={onSignIn}>Sign in / Create account</button></>}
+        : signedIn ? <h2>No saved decks yet</h2>
+        : <><h2>Your decks</h2><button onClick={onSignIn}>Sign in / Create account</button></>}
     </div>;
   }
 
@@ -109,6 +109,7 @@ export default function DeckLibrary({ decks, catalog, catalogReady, signedIn, lo
     </section>
     {selected && <aside className="library-selection" aria-label="Selected deck">
       <div className="library-selection-heading">
+        {selected.art && <img className="library-selection-art" src={selected.art} alt="" decoding="async" />}
         <p className="eyebrow">{selected.deck.format}</p>
         <h2>{selected.deck.name}</h2>
         <div className="library-tile-meta"><span>{selected.count} cards · <time dateTime={new Date(selected.deck.updatedAt).toISOString()}>

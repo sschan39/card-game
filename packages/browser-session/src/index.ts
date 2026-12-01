@@ -45,6 +45,11 @@ export class PublicSessionClient {
   async tab(prior?: AuthResponse | null, roomId?: string | null): Promise<AuthResponse> {
     return AuthResponseSchema.parse(await this.request('/api/browser/tab', { method: 'POST', token: prior?.token, body: { protocolVersion: PROTOCOL_VERSION, ...(roomId ? { roomId } : {}) } }));
   }
+  async recoverRoom(roomId: string, prior?: AuthResponse | null): Promise<AuthResponse> {
+    return AuthResponseSchema.parse(await this.request('/api/browser/recover-room', {
+      method: 'POST', token: prior?.token, body: { protocolVersion: PROTOCOL_VERSION, roomId },
+    }));
+  }
   async logout(all = false): Promise<void> {
     try { await this.request(all ? '/api/browser/logout-all' : '/api/browser/logout', { method: 'POST' }); }
     finally { this.invalidate(); }

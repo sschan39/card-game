@@ -14,6 +14,7 @@
 
 :root {
   color-scheme: dark;
+  --setup-max-inline-size: 65rem;
 }
 
 body {
@@ -23,7 +24,7 @@ body {
     var(--ink-900);
   color: var(--parchment-dim);
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: 93.75%;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
@@ -145,14 +146,14 @@ label {
   align-items: center;
   gap: 3rem;
   width: 100%;
-  max-width: 1040px;
+  max-inline-size: var(--setup-max-inline-size);
   margin: 0 auto;
   padding: 4rem 1.5rem 4rem;
 }
 
 .home-hero h1 {
   margin-bottom: 0.6rem;
-  font-size: clamp(1.9rem, 3.4vw, 2.6rem);
+  font-size: clamp(2.55rem, 6vw, 4.7rem);
   line-height: 1.12;
   text-wrap: balance;
 }
@@ -160,31 +161,6 @@ label {
 .home-hero > p {
   max-width: 40ch;
   color: var(--parchment-dim);
-}
-
-/* The targeting layer had no rule at all, so its absolutely-positioned spans resolved
-   against whatever ancestor happened to be positioned last — which put the arrows off
-   from the anchors they were measured against. It is now its own positioning context,
-   and it sits below the hand so the cards paint over the first stretch of every line. */
-.board-targeting {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.board-targeting > span {
-  position: absolute;
-  height: 0;
-  border-top: 2px dashed var(--brass-bright);
-  transform-origin: 0 50%;
-  opacity: 0.75;
-  filter: drop-shadow(0 0 6px #e8cb7d66);
-}
-
-.board-targeting > span.is-selected {
-  border-top-style: solid;
-  opacity: 1;
 }
 
 /* The sticky bar carries the header controls. `data-route` lives on <html>, not
@@ -225,8 +201,8 @@ html[data-route='home'] .workspace-header {
   padding: 0.5rem 1rem;
   border: 1px solid var(--brass);
   border-radius: 999px;
-  background: linear-gradient(180deg, #d8b45c, #b08c33);
-  color: #1a1408;
+  background: #0d1813e8;
+  color: var(--parchment);
   font-size: 0.86rem;
   font-weight: 650;
   text-decoration: none;
@@ -326,6 +302,17 @@ html[data-route='play'] .workspace-header {
 }
 
 /* “name · 120 [card]” on the left, a round play button pinned to the right. */
+.home-deck-cover {
+  flex: none;
+  width: 3.25rem;
+  height: 2.5rem;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  object-position: 50% 35%;
+}
+
+.home-deck-copy { display: grid; min-width: 0; }
+
 .home-deck-meta {
   display: inline-flex;
   align-items: center;
@@ -419,7 +406,7 @@ html[data-route='play'] .workspace-header {
 
 .home-decks ul {
   display: grid;
-  gap: 0.1rem;
+  gap: 0.45rem;
   margin-bottom: 0;
   list-style: none;
 }
@@ -512,7 +499,7 @@ html[data-route='play'] .workspace-header {
   align-items: center;
   gap: 2.5rem;
   width: 100%;
-  max-width: 1040px;
+  max-inline-size: var(--setup-max-inline-size);
   margin: 0 auto;
   padding: 3rem 1.5rem 4rem;
 }
@@ -543,7 +530,7 @@ html[data-route='play'] .workspace-header {
 
 .lobby-hero h1 {
   margin-bottom: 0.7rem;
-  font-size: clamp(1.9rem, 3.4vw, 2.6rem);
+  font-size: clamp(2.55rem, 6vw, 4.7rem);
   line-height: 1.12;
   text-wrap: balance;
 }
@@ -679,7 +666,13 @@ html[data-route='play'] .workspace-header {
 .game-screen {
   position: relative;
   flex: 1;
-  display: grid; min-height: min-content; grid-auto-rows: minmax(min-content, 1fr);
+  display: grid;
+  min-height: min-content;
+  grid-auto-rows: minmax(min-content, 1fr);
+  container: match / inline-size;
+  --table-inset: clamp(0.5rem, 1.3cqi, 1.25rem);
+  --table-inset-top: 0.4rem;
+  --table-padding: 0.35rem 0.65rem 0;
 }
 
 /* The board's geometry while the snapshot is in flight: same banner row, both seat
@@ -687,11 +680,11 @@ html[data-route='play'] .workspace-header {
    first snapshot never reflows the page. */
 .board-skeleton {
   position: absolute;
-  inset: 0.4rem clamp(0.5rem, 1.3vw, 1.25rem) 0;
+  inset: var(--table-inset-top) var(--table-inset) 0;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto auto;
   gap: 0.4rem;
-  padding: 0.35rem 0.65rem 0;
+  padding: var(--table-padding);
   z-index: 1;
 }
 
@@ -721,19 +714,27 @@ html[data-route='play'] .workspace-header {
 }
 
 .board-stage {
-  --board-side: clamp(5rem, 16vw, 18rem);
-  /* One number scales the whole hand: the dock, the card face, and the tuck that keeps
-     the lower edge on the table's rim. Change this to resize the fan in one place. */
-  --hand-scale: 1.15;
-  --hand-tuck: clamp(calc(2.4rem * var(--hand-scale)), calc(8vh * var(--hand-scale)), calc(4rem * var(--hand-scale)));
+  /* Match proportions. Width follows the match container, height follows the viewport.
+     The hand shelf follows the same aspect ratio as the card it holds. */
+  --board-side: clamp(6rem, 14cqi, 14rem);
+  --board-field-min: clamp(9rem, 28dvh, 20rem);
+  --permanent-width: clamp(6.25rem, 20dvh, 10.375rem);
+  --crowded-width: clamp(5.125rem, 14dvh, 6.875rem);
+  --support-width: clamp(4.5rem, 12dvh, 6.5rem);
+  --land-width: min(var(--support-width), 5.875rem);
+  --hand-card-width: clamp(4.75rem, min(8.5cqi, 13.5dvh), 8.5rem);
+  --hand-rise: calc(var(--hand-card-width) * 0.13);
+  --hand-edge: calc(var(--hand-card-width) * 0.23);
+  --hand-room: 1.25rem;
+  --hand-shelf: calc(var(--hand-card-width) * var(--card-height-ratio) + var(--hand-rise) + var(--hand-room));
   position: relative;
   display: grid;
   grid-template-columns: var(--board-side) minmax(0, 1fr) var(--board-side);
-  grid-template-rows: [controls] auto [opponent] auto [field] minmax(min-content, 1fr) [player] auto [hand] auto [end];
+  grid-template-rows: [controls] auto [opponent] auto [field] minmax(min-content, 1fr) [player] auto [decision] auto [hand] auto [end];
   min-height: 0;
   row-gap: 0.25rem;
-  margin: 0.4rem clamp(0.5rem, 1.3vw, 1.25rem) 0;
-  padding: 0.35rem 0.65rem 0;
+  margin: var(--table-inset-top) var(--table-inset) 0;
+  padding: var(--table-padding);
   border: 1px solid #37483a;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   /* The artwork is 1672×941; `cover` fills the table without stretching it, so the
@@ -792,36 +793,71 @@ html[data-route='play'] .workspace-header {
   color: #eea394;
 }
 
-.game-outcome {
-  position: absolute;
-  z-index: 25;
-  top: 40%;
-  left: 50%;
-  display: grid;
-  gap: 0.15rem;
-  width: max-content;
-  max-width: 90%;
-  padding: 0.8rem 1.8rem;
-  transform: translate(-50%, -50%);
-  border: 1px solid var(--brass-dim);
-  border-radius: var(--radius-lg);
-  background: #0d1813f5;
-  box-shadow: var(--shadow-panel);
-  text-align: center;
-  font-size: 0.84rem;
-  color: var(--parchment-dim);
-  pointer-events: none;
+.game-outcome[data-result="defeat"] { --result-accent: #e9a394; }
+.game-outcome[data-result="draw"] { --result-accent: var(--parchment); }
+
+.game-outcome::backdrop {
+  background: radial-gradient(ellipse at center, #0a151177, #050b08d9 75%);
+  animation: match-result-veil 360ms 220ms both;
 }
 
-.game-outcome strong {
-  font-family: var(--font-display);
-  font-size: 1.55rem;
+.game-outcome {
+  --result-accent: var(--brass-bright);
+  margin: auto;
+  inline-size: min(30rem, calc(100% - 2rem));
+  max-block-size: calc(100% - 2rem);
+  padding: clamp(1.1rem, 4cqi, 2.3rem);
+  border: 0;
+  border-block: 1px solid var(--result-accent);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--result-accent) 19%, transparent), transparent 72%),
+    #0d1813f5;
+  box-shadow: var(--shadow-panel);
+  text-align: center;
+  color: var(--parchment-dim);
+}
+
+.game-outcome[open] {
+  display: grid;
+  gap: 0.65rem;
+  animation: match-result-enter 400ms 250ms both;
+}
+
+.game-outcome h2 {
+  font-size: clamp(2.1rem, 7cqi, 4.75rem);
   font-weight: 600;
-  color: var(--brass-bright);
+  color: var(--result-accent);
+}
+
+.game-outcome h2:focus { outline: none; }
+
+.game-outcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-block-start: 0.6rem;
+}
+
+.game-outcome-actions button { min-block-size: 2.5rem; }
+
+@keyframes match-result-veil {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes match-result-enter {
+  from { opacity: 0; transform: translateY(0.85rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-outcome[open], .game-outcome::backdrop { animation: none; }
 }
 
 .board-rail {
-  grid-area: field / 3 / end / 4;
+  grid-area: field / 3 / hand / 4;
   position: relative;
   z-index: 2;
   display: grid;
@@ -847,12 +883,94 @@ html[data-route='play'] .workspace-header {
   scrollbar-width: none;
 }
 
-.board-pill .phase-actions:empty {
-  display: none;
+.board-command {
+  grid-area: decision / 2 / hand / 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  min-width: 0;
+  position: relative;
+  z-index: 3;
 }
 
-.board-pill .phase-actions .primary-action {
-  margin-left: auto;
+.match-card-preview {
+  --preview-inset: clamp(0.75rem, 3vi, 2.5rem);
+  position: fixed;
+  inset-block-start: clamp(4.5rem, 15dvh, 9rem);
+  inset-inline-start: var(--preview-inset);
+  inline-size: clamp(13rem, 23vi, 18rem);
+  z-index: 92;
+  pointer-events: none;
+  animation: match-card-preview-in 160ms 180ms both;
+}
+
+.match-card-preview[data-side="right"] { inset-inline: auto var(--preview-inset); }
+.match-card-preview .card {
+  inline-size: 100%;
+  aspect-ratio: auto;
+  padding: 0.45rem;
+  gap: 0.3rem;
+  border-radius: var(--radius);
+}
+.match-card-preview .card-top {
+  block-size: auto;
+  padding: 0.4rem;
+}
+.match-card-preview .card-name {
+  font-size: 0.95rem;
+  line-height: 1.22;
+  white-space: normal;
+}
+.match-card-preview .card .mana-icon {
+  inline-size: 1rem;
+  block-size: 1rem;
+  font-size: 0.62rem;
+}
+.match-card-preview .card .mana-count { font-size: 0.68rem; }
+.match-card-preview .card-status {
+  position: static;
+  align-self: start;
+  margin-inline-start: 0.15rem;
+  font-size: 0.57rem;
+}
+.match-card-preview .card-art-frame {
+  flex: none;
+  block-size: clamp(4rem, 20dvh, 10rem);
+}
+.match-card-preview .card-text {
+  height: auto;
+  max-block-size: 23dvh;
+  padding: 0.45rem;
+}
+.match-card-preview .card .card-rules {
+  padding: 0;
+  font-size: 0.88rem;
+  white-space: pre-line;
+  -webkit-line-clamp: 7;
+}
+.match-card-preview .card-stats {
+  position: static;
+  align-self: end;
+  font-size: 0.77rem;
+}
+
+@media (max-width: 44rem) {
+  .match-card-preview { display: none; }
+}
+
+@keyframes match-card-preview-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .match-card-preview { animation: none; }
+}
+
+.board-seat[data-active-turn="true"] .life-seal {
+  outline: 2px solid #d7bb76;
+  outline-offset: 3px;
+  box-shadow: 0 0 20px #c5aa5950;
 }
 
 .sr-only {
@@ -987,6 +1105,20 @@ html[data-route='play'] .workspace-header {
   background: #0b1511;
 }
 
+.seat-graveyard { position: relative; }
+.seat-graveyard button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brass-bright);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+.seat-graveyard button::after { content: ''; position: absolute; inset: 0; }
+.seat-graveyard:focus-within { outline: 1px solid var(--brass-bright); }
+
 .seat-zone:is([data-board-anchor^="deck-"], [data-board-anchor^="graveyard-"], [data-board-anchor^="exile-"]) {
   box-shadow: 1px 1px 0 #527063, 2px 2px 0 #101c18;
 }
@@ -1046,95 +1178,88 @@ html[data-route='play'] .workspace-header {
    never cover a permanent. */
 
 .phase-bar {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.3rem 0.6rem;
-  padding: 0.3rem 0.55rem;
-  border: 1px solid var(--line);
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.65rem;
+  width: max-content;
+  max-width: 100%;
+  padding: 0.3rem 0.45rem 0.3rem 0.7rem;
+  border: 1px solid #776443;
   border-radius: var(--radius);
-  background: linear-gradient(180deg, #14231c, #0d1813);
+  background: #101a16f5;
+  box-shadow: 0 5px 18px #030807ad;
 }
 
-.phase-bar > p:first-child {
-  display: flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  font-size: 0.58rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.phase-bar > p:first-child strong {
+.phase-state {
+  display: grid;
+  gap: 0.12rem;
   font-family: var(--font-display);
-  font-size: 0.86rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
+  font-size: 0.84rem;
   color: var(--parchment);
 }
 
-.action-owner {
-  flex: 1 1 12rem;
-  padding: 0.15rem 0.45rem;
-  border-left: 2px solid var(--brass);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  background: #1a2413;
-  font-size: 0.72rem;
-  line-height: 1.35;
-  color: var(--parchment-dim);
+.phase-state span {
+  font-family: var(--font-ui);
+  font-size: 0.65rem;
+  color: var(--muted);
 }
-
 
 .phase-actions {
   display: flex;
-  flex: 1 1 100%;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  align-items: center;
+  gap: 0.3rem;
 }
+
+.phase-actions:empty { display: none; }
 
 .phase-actions button {
-  max-width: 100%;
-  padding: 0.32rem 0.7rem;
+  min-height: 2.2rem;
+  padding: 0.35rem 0.75rem;
   font-size: 0.76rem;
-  white-space: normal;
 }
 
-.phase-actions .primary-action {
+:is(.phase-actions, .game-outcome-actions) .primary-action {
   border-color: var(--brass);
-  background: linear-gradient(180deg, #d8b45c, #b08c33);
+  background: linear-gradient(180deg, #f2d382, #bb913c);
   color: #1a1408;
-  font-weight: 650;
+  font-weight: 700;
 }
 
-.phase-actions .primary-action:hover:not(:disabled) {
+:is(.phase-actions, .game-outcome-actions) .primary-action:hover:not(:disabled) {
   border-color: var(--brass-bright);
-  background: linear-gradient(180deg, #e8cb7d, #c19a3c);
-  color: #1a1408;
+  background: #f4d88e;
 }
 
-.phase-actions .secondary-action {
-  border-color: var(--line);
-  background: transparent;
+.priority-settings summary {
+  cursor: pointer;
+  padding: 0.3rem;
+  font-size: 0.7rem;
   color: var(--parchment-dim);
 }
 
-.pass-hint {
-  flex: 1 1 13rem;
-  font-size: 0.68rem;
-  line-height: 1.4;
-  color: var(--muted);
+.priority-settings .auto-pass-control {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + 0.35rem);
+  right: 0;
+  width: max-content;
+  max-width: 100%;
+  padding: 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #101a16;
+  box-shadow: var(--shadow-panel);
 }
 
-.combat-instructions {
+.declaration-error {
   flex-basis: 100%;
-  font-size: 0.68rem;
-  line-height: 1.45;
-  color: var(--muted);
+  color: #ffc4ae;
+  font-size: 0.75rem;
 }
-
 .debug-controls {
   flex-basis: 100%;
   font-size: 0.68rem;
@@ -1158,9 +1283,11 @@ html[data-route='play'] .workspace-header {
    instead of shrinking the cards to fit a fixed grid. */
 
 .board-field {
+  position: relative;
+  z-index: 1;
   grid-area: field / 1 / player / -2;
   display: flex;
-  min-height: 20rem;
+  min-height: var(--board-field-min);
   min-width: 0;
   padding-inline-end: 0.75rem;
 }
@@ -1189,32 +1316,27 @@ html[data-route='play'] .workspace-header {
   padding: 0.4rem 0.55rem;
 }
 
-.permanent-lands { grid-area: 1 / 1; }
 .permanent-front {
   grid-area: 1 / 2 / 2 / -1;
   justify-content: end;
-  gap: 0.35rem;
 }
-.board-half:not(:has(.permanent-band-land)) .permanent-front { grid-area: 1 / 1 / 2 / -1; }
+.board-half:not(:has(.permanent-resources)) .permanent-front { grid-column: 1 / -1; }
 .board-half-you .permanent-front { justify-content: start; }
-.permanent-support {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: safe center;
-  align-items: start;
-  gap: 0.35rem 0.75rem;
-}
-.permanent-front .permanent-band { max-width: 100%; }
-.board-half-many-lands {
-  grid-template-columns: minmax(0, 1fr);
-}
-.board-half-many-lands .permanent-lands { grid-area: 2 / 1; }
-.board-half-many-lands .permanent-front { grid-area: 1 / 1; }
-.board-half-opponent.board-half-many-lands .permanent-lands { grid-area: 1 / 1; }
-.board-half-opponent.board-half-many-lands .permanent-front { grid-area: 2 / 1; }
-.board-half-many-lands .permanent-lands .permanent-line { justify-content: safe center; }
-.board-half-you .permanent-lands > .permanent-band:first-child { margin-top: auto; }
 
+.permanent-resources {
+  grid-area: 1 / 1;
+  align-self: start;
+  flex-direction: row;
+  gap: 0.65rem;
+}
+.board-half-you .permanent-resources { align-self: end; }
+
+.board-half-many-resources { grid-template-columns: minmax(0, 1fr); }
+.board-half-many-resources .permanent-resources { grid-area: 2 / 1; }
+.board-half-many-resources .permanent-front { grid-area: 1 / 1; }
+.board-half-opponent.board-half-many-resources .permanent-resources { grid-area: 1 / 1; }
+.board-half-opponent.board-half-many-resources .permanent-front { grid-area: 2 / 1; }
+.board-half-many-resources .permanent-resources,
 .permanent-front .permanent-band-caption,
 .permanent-front .permanent-line { justify-content: safe center; }
 
@@ -1256,23 +1378,29 @@ html[data-route='play'] .workspace-header {
 
 .permanent-line {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 8px 5px;
+  gap: 0.35rem;
   min-height: 0;
+  padding: 0.5rem 0.45rem 0.25rem;
+}
+
+.permanent-front .permanent-line,
+.permanent-resources {
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass-dim) transparent;
 }
 
 .permanent-slot {
-  --permanent-width: clamp(96px, 18dvh, 146px);
   position: relative;
   flex: none;
   width: var(--permanent-width);
   transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
-.permanent-lands .permanent-slot { width: min(var(--permanent-width), 94px); }
-.permanent-front[data-crowded] .permanent-slot { width: min(var(--permanent-width), clamp(82px, 14dvh, 110px)); }
-.permanent-support .permanent-slot { max-width: clamp(72px, 12dvh, 104px); }
+.permanent-resources .permanent-slot { width: min(var(--permanent-width), var(--support-width)); }
+.permanent-resources .permanent-band-land .permanent-slot { width: min(var(--permanent-width), var(--land-width)); }
+.permanent-front[data-crowded] .permanent-slot { width: min(var(--permanent-width), var(--crowded-width)); }
 
 .permanent-slot .card {
   width: 100%;
@@ -1292,8 +1420,8 @@ html[data-route='play'] .workspace-header {
 
 .permanent-slot.is-stack {
   isolation: isolate;
-  margin-inline-end: 10px;
-  padding-bottom: 5px;
+  margin-inline-end: 0.625rem;
+  padding-block-end: 0.3125rem;
 }
 
 .permanent-stack-layer {
@@ -1424,43 +1552,42 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
 }
 .card-tray-panel.card-choice { z-index: 95; }
 .card-tray-panel.observation-tray { z-index: 96; }
+.card-tray-panel.graveyard-panel {
+  z-index: 97;
+  overscroll-behavior: contain;
+}
+.graveyard-panel .card-tray-scroll { scrollbar-width: thin; }
 .permanent-stack-picker-actions { margin-top: 0.35rem; }
 .permanent-stack-picker-card .card-art-frame { min-height: 1.5rem; }
 .permanent-stack-picker-actions:empty { display: none; }
-.permanent-stack-picker-actions .permanent-action { margin: 0; }
-
-.permanent-action {
-  display: block;
-  margin: 2px auto 0;
-  padding: 0.15rem 0.42rem;
-  border: 1px solid var(--brass-dim);
-  border-radius: 0.25rem;
-  background: #14251e;
-  color: var(--brass-bright);
-  font: 650 0.6rem/1.35 var(--font-ui);
+.match-card-face[data-permanent-action] {
+  border-color: var(--brass);
   cursor: pointer;
 }
 
-.permanent-action:focus-visible { outline: 2px solid var(--brass-bright); }
-
-.hand-action-reason {
-  display: none;
+.card.match-card-face[data-permanent-action]::after {
+  content: '↻';
   position: absolute;
-  bottom: calc(100% + 4px);
-  inset-inline-start: 0;
-  width: max-content;
-  max-width: 12rem;
-  padding: 0.25rem 0.45rem;
+  inset: auto;
+  inset-inline-start: 0.2rem;
+  inset-block-end: 0.2rem;
+  display: grid;
+  place-items: center;
+  inline-size: 1.05rem;
+  aspect-ratio: 1;
   border: 1px solid var(--brass-dim);
-  border-radius: var(--radius-sm);
+  border-radius: 50%;
   background: #14251e;
-  color: var(--parchment);
-  font-size: 0.72rem;
+  color: var(--brass-bright);
+  font: 700 0.8rem/1 var(--font-ui);
+  opacity: 1;
+  transform: none;
+  mix-blend-mode: normal;
+  transition: none;
   pointer-events: none;
 }
 
-.hand-card:hover .hand-action-reason,
-.hand-card:focus-within .hand-action-reason { display: block; }
+.card.match-card-face[data-permanent-action='abilities']::after { content: '⋯'; }
 
 /* Combat sits between the two halves of the table. */
 .battlefield-center {
@@ -1496,7 +1623,7 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
 }
 
 .match-card-face .card-art-frame { margin-block-start: 2px; }
-.match-card-face .card-status { top: 24px; }
+.match-card-face .card-status { inset-block-start: 1.5rem; }
 .match-card-face:focus-visible { outline: 2px solid var(--brass-bright); outline-offset: 2px; }
 .card-detail-info .card-detail-notes { margin: 0; padding-inline-start: 1.15rem; color: var(--parchment-dim); }
 /* ── Hand ───────────────────────────────────────────────────────────────────
@@ -1504,6 +1631,8 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
    hand grows; the overlap deepens instead. */
 
 .hand-dock {
+  position: relative;
+  z-index: 1;
   grid-area: hand / 2 / end / 3;
   display: flex;
   justify-content: center;
@@ -1520,66 +1649,60 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
   min-width: 0;
 }
 
-.hand h3 {
-  position: absolute;
-  top: 0.5rem;
-  left: 0.15rem;
-  font-family: var(--font-ui);
-  font-size: 0.6rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #a1b1a1;
-}
-
 .hand-cards {
+  /* Keep more than half of each card exposed before allowing horizontal overflow. */
+  --hand-step: clamp(calc(var(--hand-card-width) * 0.6),
+    calc((100% - var(--hand-card-width)) / var(--hand-intervals, 1)), calc(var(--hand-card-width) * 0.9));
   display: flex;
   align-items: flex-end;
-  justify-content: center;
+  justify-content: safe center;
   min-height: 0;
-  /* The dock and the face scale together, so the fan keeps its geometry while every
-     card gets 15% bigger. */
-  height: clamp(calc(4.6rem * var(--hand-scale)), calc(13.5vh * var(--hand-scale)), calc(8.25rem * var(--hand-scale)));
-  padding: calc(0.8rem * var(--hand-scale)) 0.5rem calc(0.4rem * var(--hand-scale));
-  overflow: visible;
+  block-size: var(--hand-shelf);
+  padding: 0.35rem var(--hand-edge) 0.5rem;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass-dim) transparent;
 }
 
 .hand-cards:empty {
-  height: 1.45rem;
+  block-size: 1.45rem;
   padding-block: 0;
 }
 
 /* One bold move: the hand is a real fan, and a card is picked up on hover. */
 .hand-card {
   position: relative;
+  z-index: var(--hand-order, 1);
   flex: none;
-  transform: translateY(calc(var(--hand-tuck) - var(--lift, 0px))) rotate(var(--rot, 0deg));
-  /* The lower outside corner stays above the dock edge as the card rotates. */
-  transform-origin: var(--pivot, 50%) 100%;
+  transform: translateY(calc(-0.55 * var(--hand-rise) * var(--lift, 0))) rotate(var(--rot, 0deg));
+  transform-origin: center bottom;
   transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
-/* The hand glows while the table is waiting on you: a white halo that breathes
-   gently. It lives on its own layer so switching it off fades instead of blinking. */
+/* Highlight each available play, with a solid edge visible without motion. */
 .hand-card::after {
   content: '';
   position: absolute;
   inset: -3px;
   border-radius: calc(var(--radius) + 3px);
   pointer-events: none;
-  /* Soft gradient bloom only — no hard white ring. Alphas are another 25% lower than the
-     previous pass (0.52 → 0.39 and 0.24 → 0.18), so it reads as a faint warm halo. */
   box-shadow:
-    0 0 22px 6px #ffffff64,
-    0 0 46px 16px #ffffff2f;
+    0 0 0 2px #f3d37eaa,
+    0 0 24px 5px #e8b34145;
   opacity: 0;
   transition: opacity 320ms ease;
 }
 
-/* Lift the actionable cards above their neighbours so the halo is not clipped away by the
-   card fanned on top of it. */
-.hand-card.is-actionable {
-  z-index: 60;
+.hand-card.is-targeting-source { z-index: 20; }
+
+.hand-card.is-targeting-source::after {
+  box-shadow: 0 0 0 2px #8edbffb0, 0 0 20px #8edbff35;
+  opacity: 1;
+}
+
+.battlefield .card[data-targeting-source="true"] {
+  outline: 2px solid #8edbffb0;
+  outline-offset: 2px;
 }
 
 .hand-card.is-actionable::after {
@@ -1606,19 +1729,19 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
 }
 
 .hand-card .card {
-  width: clamp(calc(84px * var(--hand-scale)), min(calc(8vw * var(--hand-scale)), calc(13.5vh * var(--hand-scale))), calc(132px * var(--hand-scale)));
+  inline-size: var(--hand-card-width);
   cursor: pointer;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .hand-card + .hand-card {
-  margin-left: var(--overlap, -0.5rem);
+  margin-inline-start: calc(var(--hand-step) - var(--hand-card-width));
 }
 
 .hand-card:hover,
 .hand-card:focus-within {
   z-index: 30;
-  transform: rotate(0deg) translateY(-0.7rem) scale(1.08);
+  transform: translateY(calc(-1 * var(--hand-rise))) scale(1.025);
 }
 
 .hand-card:hover .card,
@@ -1659,15 +1782,38 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
 .stack-display ol {
   display: grid;
   gap: 0.25rem;
-  padding-left: 1.3rem;
+  padding-left: 0;
+  list-style: none;
   font-size: 0.8rem;
   color: var(--parchment-dim);
 }
 
 .stack-display li {
-  padding: 0.15rem 0;
+  padding: 0.35rem 0.4rem;
+  border: 1px solid var(--line);
+  border-inline-start: 2px solid #877759;
+  border-radius: var(--radius-sm);
+  background: #101914;
   overflow-wrap: anywhere;
 }
+
+.stack-display li[data-stack-top="true"] { border-color: var(--brass-dim); }
+.stack-display li[data-stack-kind="triggered"][data-stack-top="true"] { border-color: #77a9b4; }
+.stack-entry-copy { display: grid; gap: 0.15rem; }
+.stack-entry-copy strong, .stack-entry-target { color: var(--parchment); font-size: 0.82rem; }
+.stack-entry-kind { color: var(--brass-bright); font-size: 0.64rem; font-weight: 650; }
+.stack-entry-effect { color: var(--parchment-dim); font-size: 0.73rem; line-height: 1.3; }
+.stack-entry-target { justify-self: stretch; padding: 0.2rem; text-align: left; }
+
+.match-sound {
+  min-width: 1.9rem;
+  min-height: 1.8rem;
+  padding: 0.1rem;
+  color: var(--muted);
+  font: 700 0.93rem var(--font-ui);
+}
+
+.match-sound[aria-pressed="true"] { color: var(--brass-bright); border-color: var(--brass-dim); }
 
 .stack-display .stack-card-face {
   width: min(100%, 6.5rem);
@@ -1700,22 +1846,16 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
   min-height: 0;
 }
 
-.board-rail-history:has(.log-drawer[data-open="true"]) {
-  grid-template-rows: minmax(0, 1fr) minmax(6rem, 2fr);
-}
-
 .log-drawer {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
+  position: relative;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: #101d17;
 }
 
 .log-drawer > button {
-  flex: none;
+  display: block;
+  width: 100%;
   padding: 0.35rem 0.5rem;
   background: transparent;
   border: 0;
@@ -1725,22 +1865,19 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
 }
 
 .log-drawer .game-log {
-  flex: 1;
-  min-height: 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-  box-shadow: none;
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: 0;
+  inset-block-end: calc(100% + 0.35rem);
+  inline-size: min(22rem, 90cqi);
 }
 
 
 .game-log {
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  max-height: 100%;
-  /* The scrollbar itself is hidden product-wide now, so the only room the entries need
-     on the right is the 2px breathing space, not the 10px the old track reserved. */
-  padding: 0.7rem calc(0.8rem + 2px) 0.7rem 0.8rem;
+  max-block-size: min(19rem, 40dvh);
+  padding: 0.7rem 0.8rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: linear-gradient(180deg, #14231c, #0d1813);
@@ -1748,6 +1885,7 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
 }
 
 .game-log h3 {
+  flex: none;
   margin-bottom: 0.45rem;
   padding-bottom: 0.4rem;
   border-bottom: 1px solid var(--line-soft);
@@ -1765,8 +1903,9 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
   gap: 0.1rem;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   font-size: 0.74rem;
-  scrollbar-width: none;
+  scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
 
@@ -1777,6 +1916,7 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
 
 .log-entry {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.35rem;
@@ -1900,20 +2040,29 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
 /* ── Targeting banner ─────────────────────────────────────────────────────── */
 
 .targeting-banner {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 200;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.8rem 1.2rem;
-  padding: 0.7rem 1.4rem;
-  border-top: 2px solid var(--brass);
-  background: linear-gradient(180deg, #16261f, #0b1511);
-  box-shadow: 0 -18px 40px -24px #000;
+  justify-content: center;
+  gap: 0.35rem 0.6rem;
+  max-width: 100%;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--brass-dim);
+  border-radius: var(--radius);
+  background: #101a16f5;
+  box-shadow: var(--shadow-panel);
+}
+
+.board-command-choice {
+  max-inline-size: min(100%, 26rem);
+  text-align: center;
+}
+
+.board-command-choice:empty { display: none; }
+.board-command-choice > .choice-panel {
+  max-block-size: 34dvh;
+  overflow-y: auto;
+  padding: 0.55rem 0.75rem;
 }
 
 .targeting-banner label {
@@ -1929,8 +2078,8 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
 }
 
 .targeting-banner-text {
-  flex: 1;
-  min-width: 12rem;
+  min-width: 0;
+  order: -1;
   font-family: var(--font-display);
   font-size: 1rem;
   color: var(--parchment);
@@ -2013,6 +2162,18 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
   text-align: left;
 }
 
+.choice-options-direct {
+  flex-flow: row wrap;
+  margin-bottom: 0;
+}
+
+.choice-options-direct button {
+  flex: 1 1 auto;
+  text-align: center;
+}
+
+.choice-options-direct + button { margin-top: 0.45rem; }
+
 .choice-options button[aria-pressed="true"] {
   border-color: var(--brass);
   background: #2a3a2c;
@@ -2065,9 +2226,28 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
   animation: none;
 }
 
-.card.combat-selected {
-  border-color: var(--info);
-  box-shadow: 0 0 0 2px #6ea6c466, 0 14px 26px -16px #000;
+.card.combat-candidate {
+  border-color: #e8cb7d;
+  outline: 1px solid #e8cb7d;
+  outline-offset: 2px;
+}
+
+.card.out-of-target { filter: saturate(.55) brightness(.66); }
+.card.out-of-target:hover, .card.out-of-target:focus-visible { filter: saturate(.85) brightness(.85); }
+
+.card:is(.combat-selected, .is-attacking, .is-blocking) {
+  border-color: #a7d9d9;
+  outline: 2px solid #97d4d4;
+  outline-offset: 2px;
+  box-shadow: 0 0 15px #7ed4d450;
+}
+
+.board-half-you .card:is(.combat-selected, .is-attacking, .is-blocking):not(.tapped) {
+  transform: translateY(-0.45rem);
+}
+
+.board-half-opponent .card:is(.is-attacking, .is-blocking):not(.tapped) {
+  transform: translateY(0.45rem);
 }
 
 .card.pending-blocker {
@@ -2133,15 +2313,30 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
   }
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 73.75rem) {
   .seat-stats {
     gap: 0.15rem 0.25rem;
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 44rem) {
+  .workspace-header[data-active-match] { gap: 0.2rem 0.5rem; padding: 0.35rem 0.55rem; }
+  .workspace-header[data-active-match] a { padding-inline: 0.38rem; }
+  .playtest-header .playtest-toolbar { gap: 0.25rem 0.5rem; }
+  .playtest-header .playtest-toolbar label { gap: 0.3rem; font-size: 0.8rem; }
+}
+
+@container match (max-width: 44rem) {
   .board-stage {
-    grid-template-rows: [controls] auto [opponent] auto [field] minmax(min-content, 1fr) [player] auto [hand] auto [rail] auto [end];
+    --board-field-min: clamp(7.5rem, 24dvh, 11.5rem);
+    --permanent-width: clamp(4.375rem, 14cqi, 5.5rem);
+    --land-width: min(var(--permanent-width), 4.5rem);
+    --crowded-width: clamp(3.875rem, 12cqi, 4.875rem);
+    --hand-card-width: clamp(4rem, 14cqi, 5.25rem);
+    --hand-rise: 0rem;
+    --hand-edge: 0.5rem;
+    --hand-room: 1.25rem;
+    grid-template-rows: [controls] auto [opponent] auto [field] minmax(min-content, 1fr) [player] auto [decision] auto [hand] auto [rail] auto [end];
     row-gap: 0.1rem;
   }
   .board-rail {
@@ -2151,13 +2346,25 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
     padding: 0 0.25rem 0.25rem;
   }
   .board-field { grid-column-end: -1; padding-inline-end: 0; }
+  .board-half { grid-template-columns: minmax(0, 1fr); }
+  .board-half .permanent-front { grid-area: 1 / 1; }
+  .board-half .permanent-resources { grid-area: 2 / 1; justify-content: safe center; }
+  .board-half-opponent:has(.permanent-resources) .permanent-front { grid-area: 2 / 1; }
+  .board-half-opponent .permanent-resources { grid-area: 1 / 1; }
   .hand-dock { grid-row: hand / rail; grid-column: 1 / -1; }
-  .permanent-slot { --permanent-width: clamp(70px, 14vw, 88px); }
-  .permanent-lands .permanent-slot { width: min(var(--permanent-width), 72px); }
-  .permanent-front[data-crowded] .permanent-slot { width: min(var(--permanent-width), 78px); }
-  .board-rail-history:not(:has(.log-drawer[data-open="true"])) {
+  .hand-cards { gap: 0.35rem; }
+  .hand-card, .hand-card:hover, .hand-card:focus-within { transform: none; }
+  .hand-card + .hand-card { margin-inline-start: 0; }
+  .board-rail-history {
     display: flex;
     align-items: start;
+  }
+  .log-drawer .game-log {
+    position: fixed;
+    inset-block: max(4.5rem, 12dvh) auto;
+    inset-inline: 0;
+    inline-size: min(22rem, calc(100dvw - 2rem));
+    margin-inline: auto;
   }
   .board-rail .board-stack { flex: 1; }
   .board-rail .stack-display {
@@ -2166,17 +2373,14 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
   }
   .board-rail .stack-display h3 { margin-bottom: 0.1rem; }
   .board-rail .stack-display ol { font-size: 0.7rem; line-height: 1.2; }
-  .board-rail .phase-bar { gap: 0.15rem 0.35rem; padding: 0.2rem 0.35rem; }
-  .board-rail:not(:has(.stack-display, .log-drawer[data-open="true"])) {
+  .board-command { grid-column: 1 / -1; }
+  .phase-bar { justify-content: center; }
+  .board-rail:not(:has(.stack-display)) {
     grid-template-columns: max-content minmax(0, 1fr);
   }
-  .board-rail .phase-actions .primary-action { width: auto; margin-left: 0; }
-  .board-rail .pass-hint { flex: 1 1 9rem; }
-  .playtest-header .playtest-toolbar { gap: 0.25rem 0.5rem; }
-  .playtest-header .playtest-toolbar label { gap: 0.3rem; font-size: 0.8rem; }
 }
 
-@media (max-height: 760px) {
+@media (max-height: 47.5rem) {
   .playtest-header:has(.playtest-toolbar) { padding-block: 0.25rem; }
   .board-stage { row-gap: 0.1rem; }
   .board-banner button { padding-block: 0.25rem; }
@@ -2190,18 +2394,15 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .board-field { min-height: 17rem; }
-  .board-stage .permanent-attachment > .card { min-height: 19px; }
-  .board-stage .hand-cards:not(:empty) { height: 4.2rem; }
+  .board-stage .permanent-attachment > .card { min-height: 1.1875rem; }
   .stack-display .stack-card-face { width: min(100%, 5rem); }
 }
 
-@media (max-height: 650px) {
-  .permanent-front { gap: 0.2rem; }
-  .permanent-support .permanent-slot { max-width: 64px; }
+@media (max-height: 40.625rem) {
+  .board-stage { --support-width: 4rem; }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 56.25rem) {
   .start-screen,
   .home-screen {
     grid-template-columns: minmax(0, 1fr);
@@ -2239,11 +2440,26 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
 }
 
 /* Match controls stay usable while the board is waiting on a choice. */
+.match-menu { position: relative; z-index: 6; }
+.match-menu summary {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #16261f;
+  color: var(--parchment-dim);
+  cursor: pointer;
+}
 .room-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  position: absolute;
+  inset: calc(100% + 0.35rem) 0 auto auto;
+  display: grid;
+  gap: 0.25rem;
+  width: max-content;
+  padding: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #101a16;
+  box-shadow: var(--shadow-panel);
 }
 .auto-pass-control {
   display: grid;
@@ -2268,7 +2484,7 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
 }
 
 /* Exit buttons carry a stroke icon that inherits the button's colour. */
-.room-controls button {
+.board-banner > div > button, .room-controls button {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;

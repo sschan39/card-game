@@ -7,6 +7,7 @@ import { tokenPolicy } from '../shared/token-policy';
 import { createCardState } from '../shared/card-state';
 import { roomCards } from './continuous-effect-state';
 import { nextEffectTimestamp } from './continuous-effects';
+import { addToBattlefield } from './zone-transitions';
 
 type TokenCreation = Extract<GameMutation, { type: 'CREATE_TOKEN' }>;
 
@@ -82,5 +83,5 @@ export function createToken(room: GameRoom, creation: TokenCreation): GameRoom {
       zoneRevision: 0, summonKind: 'effect' as const, characteristicTimestamp: nextEffectTimestamp(room),
     },
   };
-  return { ...room, tokenSequence: creation.sequence, battlefield: [...room.battlefield, token] };
+  return addToBattlefield({ ...room, tokenSequence: creation.sequence }, [token]);
 }

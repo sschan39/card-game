@@ -1,8 +1,9 @@
 import { isLegalTarget } from '../targeting';
 import { useGameStore, selectOpponentId, selectOpponentHandCount, selectTargeting } from '../store/gameStore';
 import { seatAnchor } from '../presentation/board-anchors';
+import { GraveyardButton, type GraveyardSelection } from './Graveyards';
 
-export default function OpponentInfo() {
+export default function OpponentInfo({ targetingEnabled = true, openGraveyard }: { targetingEnabled?: boolean; openGraveyard?: (selection: GraveyardSelection) => void } = {}) {
   const opponentId = useGameStore(selectOpponentId);
   const handCount = useGameStore(selectOpponentHandCount);
   const targeting = useGameStore(selectTargeting);
@@ -12,7 +13,7 @@ export default function OpponentInfo() {
   const matchActive = useGameStore(s => s.room?.status !== 'gameOver');
 
   // Spell targeting: the opponent is a legal player target unless restricted to self.
-  const isTargetable = isLegalTarget(targeting, { targetType: 'player', playerId: opponentId ?? undefined });
+  const isTargetable = targetingEnabled && isLegalTarget(targeting, { targetType: 'player', playerId: opponentId ?? undefined });
 
   const isSelected =
     isTargetable &&
@@ -29,10 +30,17 @@ export default function OpponentInfo() {
   return (
     <div
       className={`opponent-info ${isTargetable ? 'targetable' : ''} ${isSelected ? 'selected' : ''}`}
-      onClick={handleClick}
     >
       <div className="seat-head">
-        <div className="life-seal" data-board-anchor={seatAnchor('life', opponent.id)}>
+        <div className="life-seal" data-board-anchor={seatAnchor('life', opponent.id)}
+          role={isTargetable ? 'button' : undefined} tabIndex={isTargetable ? 0 : undefined}
+          aria-pressed={isTargetable ? isSelected : undefined} aria-label={isTargetable ? 'Target opponent' : undefined}
+          onClick={handleClick} onKeyDown={event => {
+            if (isTargetable && (event.key === 'Enter' || event.key === ' ')) {
+              event.preventDefault();
+              handleClick();
+            }
+          }}>
           <span className="life-value">{opponent.life}<span className="sr-only"> life</span></span>
           <h3 className="life-label">Opponent</h3>
         </div>
@@ -51,10 +59,7 @@ export default function OpponentInfo() {
             <dt>Deck</dt>
             <dd>{opponent.deckCount}</dd>
           </div>
-          <div className="seat-zone" data-board-anchor={seatAnchor('graveyard', opponent.id)}>
-            <dt>Graveyard</dt>
-            <dd>{opponent.graveyard.length}</dd>
-          </div>
+          <GraveyardButton player={opponent} label="Opponent’s graveyard" onOpen={openGraveyard} />
           {opponent.exile.length > 0 && <div className="seat-zone" data-board-anchor={seatAnchor('exile', opponent.id)}>
             <dt>Exile</dt>
             <dd>{opponent.exile.length}</dd>

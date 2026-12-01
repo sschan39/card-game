@@ -10,7 +10,10 @@ import ContextMenu from '@client/components/ContextMenu';
 import TargetSelector from '@client/components/TargetSelector';
 import socket from '@client/socket';
 
-vi.mock('@client/socket', () => ({ default: { emit: vi.fn(), on: vi.fn(), off: vi.fn() } }));
+vi.mock('@client/socket', () => {
+  const emitWithAck = vi.fn().mockResolvedValue({ accepted: true });
+  return { default: { emit: vi.fn(), on: vi.fn(), off: vi.fn(), timeout: vi.fn(() => ({ emitWithAck })) } };
+});
 vi.mock('@client/store/gameStore', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@client/store/gameStore')>();
   return { ...actual, useGameStore: Object.assign((selector: (state: ReturnType<typeof actual.useGameStore.getState>) => unknown) => selector(actual.useGameStore.getState()), actual.useGameStore) };
@@ -20,6 +23,21 @@ const choice: PendingChoice = { id: 'request', playerId: 'player1', kind: 'optio
   cancellable: true };
 
 describe('pending choice controls', () => {
+  it('submits the forced damage amount without asking the player to type it', () => {
+    const options = [{ id: 'life', label: 'Opponent', limit: 3 }];
+    const distribution = { ...choice, kind: 'distribution' as const, total: 3, options };
+    const onAnswer = vi.fn();
+    const props = { choice: distribution, selected: [], allocations: {}, onSelection: vi.fn(), onAllocation: vi.fn(), onAnswer };
+    const html = renderToStaticMarkup(createElement(ChoiceForm, props));
+    expect(html).toContain('Assign 3 to Opponent');
+    expect(html).not.toContain('type="number"');
+    const element = ChoiceForm(props) as ReactElement<{ children: ReactElement[] }>;
+    const confirm = element.props.children.find(child => child?.props?.['data-action'] === 'confirm') as ReactElement<{ onClick: () => void }>;
+    confirm.props.onClick();
+    expect(onAnswer).toHaveBeenCalledWith({ choiceId: 'request', allocations: { life: 3 } });
+    const split = { ...distribution, options: [...options, { id: 'blocker', label: 'Blocker', limit: 3 }] };
+    expect(renderToStaticMarkup(createElement(ChoiceForm, { ...props, choice: split }))).toContain('type="number"');
+  });
   it('shows the declared range without needing to inspect input attributes', () => {
     const numeric = { id: 'range', playerId: 'player1', kind: 'number' as const, prompt: 'Choose X', range: { min: 0, max: 4 },
       cancellable: true };
@@ -43,16 +61,37 @@ describe('pending choice controls', () => {
     actions.props.children.find((child: ReactElement) => child?.type === 'button' && child.props.children === 'Confirm').props.onClick();
     expect(socket.emit).toHaveBeenCalledWith('playerAction', expect.objectContaining({ choosePayment: true }));
   });
-  it('renders payment routes through the existing list form and submits the selected ID', () => {
+  it('restores a target continuation and submits the board selection as an opaque choice', () => {
+    const room = createTestRoom();
+    const source = room.players.player1.hand[0];
+    const target = { targetType: 'player' as const, playerId: 'player2' };
+    room.pendingChoice = { ...choice, kind: 'targets', prompt: 'Choose targets',
+      boardSource: { cardUuid: source.uuid, zone: 'hand' }, options: [{ id: 'opaque-answer', label: 'Opponent', target }] };
+    useGameStore.setState({ roomId: room.roomId, myPlayerId: room.viewerId });
+    useGameStore.getState().setRoom(room);
+    expect(renderToStaticMarkup(createElement(TargetSelector))).toContain('disabled');
+    useGameStore.getState().toggleTarget({ targetType: 'player', playerId: 'player1' });
+    expect(useGameStore.getState().targeting?.collected).toEqual([]);
+    useGameStore.getState().toggleTarget(target);
+    let tree!: ReactElement<any>;
+    renderToStaticMarkup(createElement(() => { tree = TargetSelector()!; return null; }));
+    const actions = tree.props.children.find((child: ReactElement) => child?.props?.className === 'targeting-banner-actions');
+    actions.props.children.find((child: ReactElement) => child?.props?.children === 'Confirm').props.onClick();
+    expect(socket.timeout(5000).emitWithAck).toHaveBeenCalledWith('playerAction',
+      expect.objectContaining({ actionId: 'choose', choiceId: choice.id, choices: ['opaque-answer'] }));
+    expect(useGameStore.getState().targeting?.collected).toEqual([target]);
+  });
+  it('submits the named payment route from its option button', () => {
     const routes = { ...choice, kind: 'options' as const, prompt: 'Choose how to pay', options: [
       { id: 'base', label: 'Pay base cost', value: { kind: 'base' } },
       { id: 'alternative:life', label: 'Pay two life', value: { kind: 'alternative', id: 'life' } },
     ], cancellable: true };
-    const onAnswer = vi.fn(); const props = { choice: routes, selected: ['alternative:life'], allocations: {}, onSelection: vi.fn(), onAllocation: vi.fn(), onAnswer };
+    const onAnswer = vi.fn(); const props = { choice: routes, selected: [], allocations: {}, onSelection: vi.fn(), onAllocation: vi.fn(), onAnswer };
     const html = renderToStaticMarkup(createElement(ChoiceForm, props)); expect(html).toContain('Pay two life'); expect(html).toContain('Pay base cost');
     const element = ChoiceForm(props) as ReactElement<{ children: ReactElement[] }>;
-    const confirm = element.props.children.find(child => child?.props?.['data-action'] === 'confirm') as ReactElement<{ onClick: () => void }>;
-    confirm.props.onClick(); expect(onAnswer).toHaveBeenCalledWith({ choiceId: 'request', choices: ['alternative:life'] });
+    const actions = element.props.children.find(child => child?.props?.className === 'choice-options choice-options-direct')!;
+    const payLife = (actions.props as { children: ReactElement<{ onClick: () => void }>[] }).children[1];
+    payLife.props.onClick(); expect(onAnswer).toHaveBeenCalledWith({ choiceId: 'request', choices: ['alternative:life'] });
   });
   it('labels authored generic mana without displaying an expression object', () => {
     const room = createTestRoom(); const card = room.players.player1.hand[0];
@@ -129,11 +168,19 @@ describe('pending choice controls', () => {
     const opponent = renderToStaticMarkup(createElement(ChoicePanel));
     expect(opponent).toContain('Waiting for'); expect(opponent).not.toContain('Gain life?'); expect(opponent).not.toContain('button');
   });
-  it('submits selected IDs with the current request ID', () => {
+  it.each(['optional', 'modes'] as const)('submits an exact single %s choice without a confirm button', kind => {
     const onAnswer = vi.fn();
-    const element = ChoiceForm({ choice, selected: ['yes'], allocations: {}, onSelection: vi.fn(), onAllocation: vi.fn(), onAnswer }) as ReactElement<{ children: ReactElement[] }>;
-    const confirm = element.props.children.find(child => child?.props?.['data-action'] === 'confirm') as ReactElement<{ onClick: () => void }>;
-    confirm.props.onClick(); expect(onAnswer).toHaveBeenCalledWith({ choiceId: 'request', choices: ['yes'] });
+    const props = { choice: { ...choice, kind }, selected: [], allocations: {}, onSelection: vi.fn(), onAllocation: vi.fn(), onAnswer };
+    const markup = renderToStaticMarkup(createElement(ChoiceForm, props));
+    expect(markup).not.toContain('data-action="confirm"');
+    expect(markup).not.toContain('aria-pressed');
+    const element = ChoiceForm(props) as ReactElement<{ children: ReactElement[] }>;
+    const options = element.props.children.find(child => child?.props?.className === 'choice-options choice-options-direct') as ReactElement<{ children: ReactElement<{ onClick: () => void }>[] }>;
+    options.props.children[1].props.onClick();
+    expect(onAnswer).toHaveBeenCalledExactlyOnceWith({ choiceId: 'request', choices: ['no'] });
+    expect(renderToStaticMarkup(createElement(ChoiceForm, { ...props, busy: true }))).toContain('disabled');
+    const multiMode = { ...props, choice: { ...props.choice, kind: 'modes' as const, max: 2 } };
+    expect(renderToStaticMarkup(createElement(ChoiceForm, multiMode))).toContain('data-action="confirm" disabled');
   });
   it('submits exact allocations and disables incorrect totals', () => {
     const distribution = { ...choice, kind: 'distribution' as const, total: 3, min: 0, max: 2 };

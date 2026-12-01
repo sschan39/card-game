@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ACTION_IDS, targetKey } from '@card-game/protocol';
 import { useGameStore, selectTargeting } from '../store/gameStore';
 import { useGameActions } from '../hooks/useGameActions';
 
@@ -14,6 +16,7 @@ export default function TargetSelector() {
   const beginTargeting = useGameStore((s) => s.beginTargeting);
   const room = useGameStore((s) => s.room);
   const { playerAction } = useGameActions();
+  const [submittingChoice, setSubmittingChoice] = useState<string>();
 
   if (!targeting) return null;
 
@@ -34,7 +37,24 @@ export default function TargetSelector() {
 
   const canConfirm = collected.length >= (def.minTargets ?? (def.required ? 1 : 0)) && collected.length <= (def.maxTargets ?? Infinity);
 
+  const choice = targeting.choice;
+  const submitting = !!choice && submittingChoice === choice.id;
+  const answerChoice = (cancel = false) => {
+    if (!choice || submitting) return;
+    const answers = collected.flatMap(target => {
+      const option = choice.options.find(option => targetKey(target) === targetKey(option.target));
+      return option ? [option.id] : [];
+    });
+    setSubmittingChoice(choice.id);
+    const command = playerAction(ACTION_IDS.choose, undefined, undefined,
+      { choiceId: choice.id, ...(cancel ? { cancel: true } : { choices: answers }) },
+      receipt => {
+        if (!receipt?.accepted) setSubmittingChoice(current => current === choice.id ? undefined : current);
+      });
+    if (!command) setSubmittingChoice(undefined);
+  };
   const handleConfirm = () => {
+    if (choice) { answerChoice(); return; }
     // Dispatch with the collected targets BEFORE clearing targeting state,
     // so the targets are never lost to a re-render.
     if (targeting.groups) {
@@ -50,19 +70,18 @@ export default function TargetSelector() {
   };
 
   return (
-    <div className="targeting-banner">
-      <label><input type="checkbox" checked={targeting.data?.choosePayment === true}
-        onChange={event => useGameStore.setState({ targeting: { ...targeting, data: { ...targeting.data, choosePayment: event.target.checked } } })} />Choose mana payment</label>
+    <div className="targeting-banner" role="group" aria-label="Choose targets">
+      {!choice && <label><input type="checkbox" checked={targeting.data?.choosePayment === true}
+        onChange={event => useGameStore.setState({ targeting: { ...targeting, data: { ...targeting.data, choosePayment: event.target.checked } } })} />Choose payment</label>}
       <span className="targeting-banner-text">
-        Choose target{def.maxTargets && def.maxTargets > 1 ? 's' : ''} — {cardName}
-        {targeting.groups && ` (${(targeting.groupIndex ?? 0) + 1}/${targeting.groups.length}: ${targeting.groups[targeting.groupIndex ?? 0].id})`}
-        {collected.length > 0 && ` (${collected.length} selected)`}
-        {(def.minTargets ?? (def.required ? 1 : 0)) === 0 && ' (optional)'}
+        {cardName}
+        {(targeting.groups?.length ?? 0) > 1 && ` · ${(targeting.groupIndex ?? 0) + 1}/${targeting.groups!.length}`}
+        {collected.length > 0 && ` · ${collected.length} selected`}
       </span>
       <div className="targeting-banner-actions">
-        <button onClick={cancelTargeting}>Cancel</button>
-        <button onClick={handleConfirm} disabled={!canConfirm}>
-          Confirm
+        {(!choice || choice.cancellable) && <button disabled={submitting} onClick={choice ? () => answerChoice(true) : cancelTargeting}>Cancel</button>}
+        <button onClick={handleConfirm} disabled={!canConfirm || submitting}>
+          {submitting ? 'Submitting…' : 'Confirm'}
         </button>
       </div>
     </div>

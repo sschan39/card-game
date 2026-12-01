@@ -32,6 +32,8 @@ One disposable Test Room used the shared match screen, with both seats controlle
 
 **Observed:** The casting seat showed **Log 2** before switching. The other seat showed **Log 0** on arrival. After resolving a draw and returning to the caster, the log again showed **Log 0** and **No events yet**, while the board retained the land, creature and drawn cards.
 
+**Status:** Fixed for the active Test Room tab. Both seat projections contribute to their own histories, and the open log follows the selected seat. The browser run confirmed the same resolved death trigger appeared with the correct draw recipient from both perspectives.
+
 **Expected:** Each seat retains or restores its own permitted log history while the Test Room operator switches seats.
 
 ### MOTION UI 03 — Target choice hides which identical card will be selected

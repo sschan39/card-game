@@ -1,17 +1,17 @@
 import { isLegalTarget } from '../targeting';
-import { useGameStore, selectMyPlayerId, selectIsMyTurn, selectTargeting } from '../store/gameStore';
+import { useGameStore, selectMyPlayerId, selectTargeting } from '../store/gameStore';
 import { seatAnchor } from '../presentation/board-anchors';
+import { GraveyardButton, type GraveyardSelection } from './Graveyards';
 
-export default function PlayerInfo() {
+export default function PlayerInfo({ targetingEnabled = true, openGraveyard }: { targetingEnabled?: boolean; openGraveyard?: (selection: GraveyardSelection) => void } = {}) {
   const myPlayerId = useGameStore(selectMyPlayerId);
-  const isMyTurn = useGameStore(selectIsMyTurn);
   const targeting = useGameStore(selectTargeting);
   const toggleTarget = useGameStore((s) => s.toggleTarget);
   const player = useGameStore((s) => (s.room && myPlayerId ? s.room.players[myPlayerId] : null));
   const room = useGameStore((s) => s.room);
 
   // Targeting mode: is this player a legal target?
-  const isTargetable = isLegalTarget(targeting, { targetType: 'player', playerId: myPlayerId ?? undefined });
+  const isTargetable = targetingEnabled && isLegalTarget(targeting, { targetType: 'player', playerId: myPlayerId ?? undefined });
 
   const isSelected =
     isTargetable &&
@@ -30,14 +30,20 @@ export default function PlayerInfo() {
   return (
     <div
       className={`player-info ${isTargetable ? 'targetable' : ''} ${isSelected ? 'selected' : ''}`}
-      onClick={handleClick}
     >
       <div className="seat-head">
-        <div className="life-seal" data-board-anchor={seatAnchor('life', player.id)}>
+        <div className="life-seal" data-board-anchor={seatAnchor('life', player.id)}
+          role={isTargetable ? 'button' : undefined} tabIndex={isTargetable ? 0 : undefined}
+          aria-pressed={isTargetable ? isSelected : undefined} aria-label={isTargetable ? 'Target you' : undefined}
+          onClick={handleClick} onKeyDown={event => {
+            if (isTargetable && (event.key === 'Enter' || event.key === ' ')) {
+              event.preventDefault();
+              handleClick();
+            }
+          }}>
           <span className="life-value">{player.life}<span className="sr-only"> life</span></span>
           <h3 className="life-label">You</h3>
         </div>
-        {room?.status === 'playing' && isMyTurn && <span className="seat-turn">Your turn</span>}
       </div>
       <div className="seat-body">
         <dl className="seat-stats">
@@ -45,10 +51,7 @@ export default function PlayerInfo() {
             <dt>Deck</dt>
             <dd>{player.deckCount}</dd>
           </div>
-          <div className="seat-zone" data-board-anchor={seatAnchor('graveyard', player.id)}>
-            <dt>Graveyard</dt>
-            <dd>{player.graveyard.length}</dd>
-          </div>
+          <GraveyardButton player={player} label="Your graveyard" onOpen={openGraveyard} />
           {player.exile.length > 0 && <div className="seat-zone" data-board-anchor={seatAnchor('exile', player.id)}>
             <dt>Exile</dt>
             <dd>{player.exile.length}</dd>
@@ -74,7 +77,7 @@ export default function PlayerInfo() {
             </span>
           ))
         ) : (
-          <span className="mana-empty">No mana available</span>
+          <span className="sr-only">No mana available</span>
         )}
       </div>
     </div>

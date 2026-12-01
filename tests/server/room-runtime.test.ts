@@ -325,22 +325,28 @@ describe('RoomRuntime', () => {
     expect(destroyed).toEqual([{ roomId: created.roomId, socketIds: [] }]);
   });
 
-  it('destroys after 30 seconds when another player remains', () => {
+  it('starts the grace period only after the last connected player leaves', () => {
     const { created } = createAndJoin();
 
     runtime.disconnect('socket-1');
+    vi.advanceTimersByTime(30_000);
+    expect(store.getRoom(created.roomId)).toBeDefined();
+    expect(destroyed).toEqual([]);
+
+    runtime.disconnect('socket-2');
     vi.advanceTimersByTime(29_999);
     expect(store.getRoom(created.roomId)).toBeDefined();
     vi.advanceTimersByTime(1);
 
     expect(store.getRoom(created.roomId)).toBeUndefined();
-    expect(destroyed).toEqual([{ roomId: created.roomId, socketIds: ['socket-2'] }]);
+    expect(destroyed).toEqual([{ roomId: created.roomId, socketIds: [] }]);
   });
 
   it('cancels delayed destruction when a member rejoins', () => {
     const { created } = createAndJoin();
 
     runtime.disconnect('socket-1');
+    runtime.disconnect('socket-2');
     vi.advanceTimersByTime(29_999);
     expect(runtime.connect('socket-1b', 'player-1', created.roomId).kind).toBe('rejoined');
     vi.advanceTimersByTime(1);
@@ -376,6 +382,7 @@ describe('RoomRuntime', () => {
     const cardUuid = start(created.roomId).players['player-2'].hand[0].uuid;
     runtime.disconnect('socket-1');
     expect(runtime.getOptions('socket-2', created.roomId, cardUuid, 'hand')).not.toEqual([]);
+    runtime.disconnect('socket-2');
 
     runtime.dispose();
     runtime.dispose();

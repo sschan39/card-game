@@ -1,5 +1,14 @@
 {
   "savedDeckPageSize": 100,
+  "defaultAutoPass": true,
   "gameLogMaxEntries": 100,
-  "gameLogSummaryMaxLength": 8000
+  "gameLogSummaryMaxLength": 8000,
+  "boardMotion": {
+    "spellTravelMs": 220,
+    "combatContactMs": 180,
+    "combatRecoveryMs": 160,
+    "impactStaggerMs": 55,
+    "maxImpactStaggerMs": 165,
+    "departureAfterContactMs": 65
+  }
 }

@@ -74,6 +74,16 @@ type RpsResult = { kind: 'error'; message: string } | { kind: 'pending'; room: G
 
 const beats: Record<RpsPick, RpsPick> = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
 
+function forcedEmptyDeclaration(room: GameRoom, playerId: PlayerId) {
+  const actionId = room.phase === 'declareAttackersStep' ? 'declare_attackers' : 'declare_blockers';
+  const inspection = inspectPlayerAction(room, playerId, actionId);
+  if (inspection.kind !== 'combat') return;
+  const declaration = inspection.declaration;
+  if (declaration.attackerUuids.length && (declaration.actionId === 'declare_attackers' || declaration.blockerUuids.length)) return;
+  const data = actionId === 'declare_attackers' ? { attackers: [] } : { assignments: [] };
+  if (inspectPlayerAction(room, playerId, actionId, data).kind === 'ready') return { actionId, data };
+}
+
 export class RoomRuntime {
   private readonly lobbySetups = new Map<string, SetupConfig>();
   private readonly lobbyPicks = new Map<string, Map<PlayerId, RpsPick>>();
@@ -108,34 +118,40 @@ export class RoomRuntime {
       position: roomId => {
         if (this.pausedTestRooms.has(roomId) || this.ports.matchPaused?.(roomId)) return;
         const room = this.store.getRoom(roomId);
-        if (!room || !room.player2Id || !room.priorityPlayerId) return;
-        const connected = [room.player1Id, room.player2Id].every(playerId => {
-          const socketId = this.identity.socketIdByPlayer.get(playerId);
-          return !!socketId && this.socketRooms.get(socketId) === roomId;
-        });
-        const socketId = this.identity.socketIdByPlayer.get(room.priorityPlayerId);
+        if (!room || !room.player2Id) return;
+        const playerId = declarationPlayer(room) ?? room.priorityPlayerId;
+        if (!playerId) return;
+        const connected = [room.player1Id, room.player2Id].every(seat => this.isSeatConnected(roomId, seat));
+        const socketId = this.identity.socketIdByPlayer.get(playerId);
         return connected && socketId ? { room, socketId } : undefined;
       },
       eligible: ({ room }, passForTurn) => {
         const engine = this.engines.get(room.roomId);
         if (!engine || engine.hasPendingRulesWork || room.status !== 'playing' || room.outcome ||
             room.engineState !== 'waiting_for_player' || room.pendingChoice || room.triggerQueue ||
-            room.pendingTriggers?.length || declarationPlayer(room)) return false;
-        if (passForTurn) return true;
-        try { return hasLegalNonPassAction(room, room.priorityPlayerId!).kind === 'none'; }
-        catch {
+            room.pendingTriggers?.length) return false;
+        try {
+          const declarer = declarationPlayer(room);
+          if (declarer) return !passForTurn && !!forcedEmptyDeclaration(room, declarer);
+          return passForTurn || (!!room.priorityPlayerId && hasLegalNonPassAction(room, room.priorityPlayerId).kind === 'none');
+        } catch {
           serverLogger.error('auto-pass:query-failed', 'Auto-pass paused after a legality query failed', { roomId: room.roomId });
           return false;
         }
       },
       pass: (socketId, roomId) => {
         try {
-          const result = this.executePlayerAction(socketId, { roomId, actionId: ACTION_IDS.passPriority, data: {} });
+          const room = this.store.getRoom(roomId);
+          if (!room) return;
+          const declarer = declarationPlayer(room);
+          const command = declarer ? forcedEmptyDeclaration(room, declarer) : { actionId: ACTION_IDS.passPriority, data: {} };
+          if (!command) return;
+          const result = this.executePlayerAction(socketId, { roomId, ...command });
           if (result.kind === 'success') return;
         } catch {
-          // A background pass failure must not escape the timer callback or keep retrying.
+          // A background command failure must not escape the timer callback or keep retrying.
         }
-        serverLogger.error('auto-pass:command-failed', 'Auto-pass disabled after a pass failed', { roomId });
+        serverLogger.error('auto-pass:command-failed', 'Auto-pass disabled after an automatic action failed', { roomId });
         this.autoPass.setEnabled(socketId, roomId, false);
       },
       authorize: this.ports.authorizeAutoPass,
@@ -153,6 +169,7 @@ export class RoomRuntime {
         this.store.saveRoom(recovered.room);
         this.matchHeads.set(match.roomId, match);
         restoreSeq(match.roomId, match.viewSeq);
+        this.scheduleDestroyIfEmpty(recovered.room);
         serverLogger.info('match:recovered', 'Restored active match', { roomId: match.roomId, viewSeq: match.viewSeq });
       } catch (error) {
         serverLogger.error('match:recovery-failed', 'Active match could not be recovered', {
@@ -248,6 +265,7 @@ export class RoomRuntime {
     this.socketRooms.set(socketId, roomId);
     this.store.saveRoom(room);
 
+    this.cancelScheduledDestroy(roomId);
     this.replaceRoomEngine(room);
     this.lobbyPicks.set(roomId, new Map());
     serverLogger.info('room:joined', 'Second player seated; opening picks enabled', { roomId, playerId });
@@ -412,6 +430,11 @@ export class RoomRuntime {
   /** The transport uses this to prevent silently replacing an occupied room binding. */
   currentRoom(socketId: string): string | undefined { return this.socketRooms.get(socketId); }
 
+  isSeatConnected(roomId: string, playerId: PlayerId): boolean {
+    const socketId = this.identity.socketIdByPlayer.get(playerId);
+    return !!socketId && this.socketRooms.get(socketId) === roomId;
+  }
+
   /** Explicit departure forfeits an active match; disconnection remains reconnectable. */
   leaveRoom(socketId: string, roomId: string): { playerId: string } | undefined {
     if (this.socketRooms.get(socketId) !== roomId) return;
@@ -436,7 +459,7 @@ export class RoomRuntime {
     this.cancelScheduledDestroy(roomId);
     const remaining = [room.player1Id, room.player2Id].filter((id): id is string => !!id && !departed.has(id));
     if (!remaining.length) this.destroyRoom(roomId);
-    else if (![...this.socketRooms.values()].includes(roomId)) this.scheduleDestroy(roomId);
+    else this.scheduleDestroyIfEmpty(room);
     this.autoPass.refresh(roomId);
     return { playerId };
   }
@@ -454,7 +477,7 @@ export class RoomRuntime {
     if (!room) return;
     const otherPlayerId = room.player1Id === playerId ? room.player2Id : room.player1Id;
     if (!otherPlayerId && !preserveSeat) this.destroyRoom(roomId);
-    else if (!this.operatorTestRooms.has(roomId)) this.scheduleDestroy(roomId);
+    else this.scheduleDestroyIfEmpty(room);
     this.autoPass.refresh(roomId);
   }
 
@@ -540,11 +563,18 @@ export class RoomRuntime {
     serverLogger.info('room:destroyed', `room destroyed: ${roomId}`, { roomId });
   }
 
-  private scheduleDestroy(roomId: string): void {
-    this.cancelScheduledDestroy(roomId);
+  private hasConnectedSeats(room: GameRoom): boolean {
+    return this.isSeatConnected(room.roomId, room.player1Id) ||
+      (!!room.player2Id && this.isSeatConnected(room.roomId, room.player2Id));
+  }
+
+  private scheduleDestroyIfEmpty(room: GameRoom): void {
+    const { roomId } = room;
+    if (this.operatorTestRooms.has(roomId) || this.destroyTimers.has(roomId) || this.hasConnectedSeats(room)) return;
     const timer = setTimeout(() => {
       this.destroyTimers.delete(roomId);
-      this.destroyRoom(roomId);
+      const current = this.store.getRoom(roomId);
+      if (current && !this.hasConnectedSeats(current)) this.destroyRoom(roomId);
     }, this.gracePeriodMs);
     this.destroyTimers.set(roomId, timer);
     serverLogger.info('room:destroy:scheduled', `room ${roomId} scheduled for destruction in ${this.gracePeriodMs}ms`, { roomId });

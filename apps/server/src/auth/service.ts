@@ -80,7 +80,10 @@ export class AuthService {
     if (this.accountHasRoom(accountId, roomId)) throw new AuthError(409, 'This account already has a room. Leave it before joining another.');
   }
   accountHasRoom(accountId: string, exceptRoomId?: string): boolean {
-    return this.repository.accountSeats(accountId).some(seat => seat.roomId !== exceptRoomId && !!this.rooms.getRoom(seat.roomId));
+    return !!this.accountRoom(accountId, exceptRoomId);
+  }
+  accountRoom(accountId: string, exceptRoomId?: string) {
+    return this.repository.accountSeats(accountId).find(seat => seat.roomId !== exceptRoomId && !!this.rooms.getRoom(seat.roomId));
   }
   claimSeat(session: SessionRecord, roomId: string, playerId: string): void {
     if (session.scope !== 'game' || session.kind === 'browser') throw new AuthError(403, 'A game session is required.');
@@ -366,6 +369,30 @@ export class AuthService {
       const issued = this.sessions.issue(parent.subject, 'game', { kind: 'tab', parent,
         authorityExpiresAt: this.authority ? parent.expiresAt : undefined });
       if (seat && prior) { this.repository.saveSeat({ ...seat, owner: sessionOwner(issued.record), accountId: parent.subject.id }); this.sessions.revoke(prior, 'linked'); }
+      return { ...this.info(issued.record, roomId), token: issued.token };
+    });
+  }
+  /** Explicit recovery transfers a disconnected account seat while keeping its engine player ID. */
+  recoverRoom(parent: SessionRecord, priorToken: unknown, roomId: string,
+    canRecover: (roomId: string, playerId: string) => boolean): AuthResponse {
+    return this.sessions.atomic(() => {
+      if (parent.kind !== 'browser' || parent.scope !== 'game' || parent.subject.kind !== 'account' || !this.sessions.validateDigest(parent.digest)) {
+        throw new AuthError(401, 'Browser sign-in required.');
+      }
+      const seat = this.accountRoom(parent.subject.id);
+      if (seat?.roomId !== roomId) throw new AuthError(404, 'This room is no longer available for your account.');
+      if (!canRecover(roomId, seat.playerId)) throw new AuthError(409, 'This room cannot be recovered from this tab. Check the original game tab.');
+
+      const prior = this.sessions.validate(priorToken);
+      const reuse = prior?.kind === 'tab' && prior.parentDigest === parent.digest;
+      if (reuse && sessionOwner(prior) === seat.owner) return { ...this.info(prior, roomId), token: priorToken as string };
+
+      const oldTab = this.repository.sessions().find(session => session.kind === 'tab' && sessionOwner(session) === seat.owner);
+      if (oldTab) this.sessions.revoke(oldTab, 'rotated');
+      const issued = reuse ? { record: prior, token: priorToken as string } : this.sessions.issue(parent.subject, 'game', {
+        kind: 'tab', parent, authorityExpiresAt: this.authority ? parent.expiresAt : undefined,
+      });
+      this.repository.saveSeat({ ...seat, owner: sessionOwner(issued.record), accountId: parent.subject.id });
       return { ...this.info(issued.record, roomId), token: issued.token };
     });
   }

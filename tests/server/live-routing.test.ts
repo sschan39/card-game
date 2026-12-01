@@ -282,7 +282,7 @@ describe('actual server routing', { timeout: 15_000 }, () => {
       expect(deltas.every(delta => delta.batches === undefined)).toBe(true);
       expect(deltas.flatMap(delta => delta.changes).filter(change => change.path === 'stack' && Array.isArray(change.value)).every(change => (change.value as unknown[]).length === 0)).toBe(true);
       expect(notifications.filter(event => event.eventId === 'ACTION_RESOLVED').map(event => event.summary)).toEqual(expect.arrayContaining([
-        expect.stringContaining('阿基里斯爪牙 · onEnter: { place 1 scorch counter'),
+        expect.stringContaining('阿基里斯爪牙 #1 · onEnter: { place 1 scorch counter'),
         expect.stringContaining('睿智之怒焰狼 · activate: { place 2 scorch counters'),
       ]));
       expect(authoritative(view).turnHistory?.counts.COUNTER_CHANGED).toBe(2);
@@ -358,7 +358,9 @@ describe('actual server routing', { timeout: 15_000 }, () => {
     for (const [index, view] of [m.a, m.b].entries()) {
       const receipts = view.deltas.slice(starts[index]).flatMap(delta => delta.notifications ?? []).filter(event => event.eventId === 'CARD_REVEALED');
       expect(receipts.map(event => event.summary)).toEqual([
-        'Revealed: 被啓動的血炎山 · source: 赤狼', 'Revealed: 破裂火球 · source: 赤狼', 'Revealed: 阿基里斯爪牙 · source: 赤狼',
+        'Revealed: 被啓動的血炎山 · source: 赤狼 #1',
+        'Revealed: 破裂火球 · source: 赤狼 #1',
+        'Revealed: 阿基里斯爪牙 · source: 赤狼 #1',
       ]);
       expect(new Set(receipts.map(event => event.eventUuid)).size).toBe(3);
     }

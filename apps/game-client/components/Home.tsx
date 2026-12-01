@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { DeckListResponseSchema, type SavedDeck, type SessionInfo } from '@card-game/protocol';
+import { DeckListResponseSchema, type CatalogCard, type SavedDeck, type SessionInfo } from '@card-game/protocol';
 import { publicSession, verifyRoomResume } from '@card-game/browser-session';
-import { openAccountMenu, usePageEntrance } from '@card-game/ui';
+import { deckCoverArt, openAccountMenu, usePageEntrance } from '@card-game/ui';
 import { getStoredAuth, getStoredRoomId } from '../session';
 import homeHero from '../assets/home-hero.webp';
 
@@ -10,8 +10,9 @@ import homeHero from '../assets/home-hero.webp';
    and the page never reflows when the response lands. */
 const DECK_ROWS = 5;
 
-export default function Home({ identity, decksUrl }: { identity: SessionInfo | null; decksUrl?: string }) {
+export default function Home({ identity, decksUrl, canRecoverRoom }: { identity: SessionInfo | null; decksUrl?: string; canRecoverRoom?: boolean }) {
   const [reload, setReload] = useState(0);
+  const [catalog, setCatalog] = useState<ReadonlyMap<string, CatalogCard>>();
   const [decks, setDecks] = useState<SavedDeck[]>([]), [loaded, setLoaded] = useState(false), [error, setError] = useState(''), [resume, setResume] = useState<string | null>(null);
   useEffect(() => {
     const controller = new AbortController(); setDecks([]); setLoaded(false); setError(''); setResume(null);
@@ -26,49 +27,54 @@ export default function Home({ identity, decksUrl }: { identity: SessionInfo | n
     }).catch(() => { /* A stale/unavailable room never becomes a resume link. */ });
     return () => controller.abort();
   }, [identity?.sessionId, reload]);
+  useEffect(() => {
+    if (!identity) return;
+    const controller = new AbortController();
+    void publicSession.catalog(100, controller.signal).then(cards => {
+      if (!controller.signal.aborted) setCatalog(new Map(cards.map(card => [card.id, card])));
+    }).catch(() => { /* The deck cover can fall back to available card art. */ });
+    return () => controller.abort();
+  }, [identity?.sessionId]);
   /* The entrance waits for the artwork and the first deck page, then runs once over
      the complete content. The skeleton next to it covers the wait, so the page is
      never blank and the fade never plays over half-filled markup. */
   const entered = usePageEntrance({ ready: loaded, images: [homeHero] });
+  const needsDeck = !!(identity && loaded && !error && !decks.length && !resume && !canRecoverRoom && decksUrl);
   return <main className="home-screen">
     <section className="home-hero" data-page-stage data-entered={entered}>
       <div className="lobby-backs" aria-hidden="true">
         <span className="card-back" /><span className="card-back" /><span className="card-back" />
       </div>
-      <h1>Welcome to Card Game</h1>
-      <p>Build a deck, join a table, or continue your game.</p>
-      <ol className="setup-steps" aria-label="Getting started">
-        <li>Sign in or create an account to save decks and play.</li>
-        <li>Build a valid deck with 60–250 cards and save it.</li>
-        <li>Select your saved deck in Play, then create or join a room.</li>
-      </ol>
+      <h1>Card Game</h1>
       <nav aria-label="Home shortcuts">
-        {!identity ? <button className="home-cta home-cta-primary" onClick={openAccountMenu}>Sign in / Create account</button>
-          : loaded && !error && !decks.length && decksUrl ? <a className="home-cta home-cta-primary" href={decksUrl}>Build your first deck</a>
-          : <a className="home-cta home-cta-primary" href="/play">Create or join a room</a>}
-        {decksUrl && <a className="home-cta" href={decksUrl}>Build or edit decks</a>}
+        {!identity ? <button className="home-cta home-cta-primary" onClick={openAccountMenu}>Sign in</button>
+          : resume || canRecoverRoom ? <a className="home-cta home-cta-primary" href={resume ? '/play/rooms/' + encodeURIComponent(resume) : '/play'}>Resume match</a>
+          : needsDeck ? <a className="home-cta home-cta-primary" href={decksUrl}>Build a deck</a>
+          : <a className="home-cta home-cta-primary" href="/play">Play</a>}
+        {decksUrl && !needsDeck && <a className="home-cta" href={decksUrl}>Decks</a>}
       </nav>
-      {resume && <p className="home-resume"><a href={'/play/rooms/' + encodeURIComponent(resume)}>Resume room {resume}</a></p>}
-      {!identity && <p className="home-note">Use the account menu to sign in once for Home, Play and Decks. Browsing and drafting are public.</p>}
     </section>
-    <section className="home-decks">
+    {identity && <section className="home-decks">
       <h2>Your decks</h2>{error && <p role="alert">{error}</p>}
       <div className="page-stage-layer">
         <div className="home-decks-skeleton" data-page-skeleton data-entered={entered} aria-hidden="true">
           {Array.from({ length: DECK_ROWS }, (_, index) => <span key={index} className="skeleton-block" />)}
         </div>
         <div data-page-stage data-entered={entered}>
-          {!loaded ? <p className="home-loading">Loading your decks…</p> : decks.length ? <ul>{decks.map(deck => <li key={deck.id}>
-            <strong>{deck.name}</strong>
-            <span className="home-deck-meta">·{deck.cards.reduce((total, entry) => total + entry.quantity, 0)} cards</span>
-            <a className="home-deck-play" href={'/play?deckId=' + encodeURIComponent(deck.id)}
-              aria-label={`Play ${deck.name}`} title="Play this deck">
-              Play
-            </a>
-          </li>)}</ul> : error ? <button onClick={() => setReload(value => value + 1)}>Retry loading decks</button> : !identity ? <p className="home-empty">Sign in to see your saved decks. You can browse and draft freely.</p> : <p className="home-empty">No saved decks yet.{decksUrl && <> <a href={decksUrl}>Build your first deck</a>.</>}</p>}
+          {!loaded ? <p className="home-loading">Loading decks…</p> : decks.length ? <ul>{decks.map(deck => {
+            const art = deckCoverArt(deck.cards, catalog);
+            return <li key={deck.id}>
+              {art && <img className="home-deck-cover" src={art} decoding="async" alt="" />}
+              <div className="home-deck-copy">
+                <strong>{deck.name}</strong>
+                <span className="home-deck-meta">{deck.cards.reduce((total, entry) => total + entry.quantity, 0)} cards</span>
+              </div>
+              <a className="home-deck-play" href={'/play?deckId=' + encodeURIComponent(deck.id)}
+                aria-label={`Play ${deck.name}`}>Play</a>
+            </li>;
+          })}</ul> : error ? <button onClick={() => setReload(value => value + 1)}>Retry loading decks</button> : <p className="home-empty">No saved decks yet.</p>}
         </div>
       </div>
-      <p className="home-note">Active games stay in their own tabs. Only a room owned by this game tab can be resumed here.</p>
-    </section>
+    </section>}
   </main>;
 }

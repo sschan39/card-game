@@ -35,9 +35,6 @@ export default function PhaseBar() {
   const mayDeclare = ready && (commandWindow ? !!commandWindow.combat : !isStackOpen && myPlayerId !== null && declarationOwner === myPlayerId);
   const passingForTurn = passUntilTurn !== undefined && passUntilTurn === room?.turnNumber;
   const mayPass = ready && !passingForTurn && (commandWindow ? commandWindow.actions.includes(ACTION_IDS.passPriority) : hasPriority && !declarationOwner);
-  const combat = commandWindow?.combat;
-  const hasCandidates = !combat || (combat.actionId === ACTION_IDS.declareAttackers
-    ? combat.attackerUuids.length > 0 : combat.blockerUuids.length > 0);
 
   const phaseLabel = phase ? PHASE_LABELS[phase] ?? phase : '—';
   const towardCombat = commandWindow ? commandWindow.actions.includes(ACTION_IDS.enterBattle) : isMyTurn && !isStackOpen && phase === 'stateMainPhase';
@@ -63,25 +60,21 @@ export default function PhaseBar() {
     });
     if (!commandId) { submission.current = null; setFeedback(undefined); }
   };
-  const prompt = room?.pendingChoice ? room.pendingChoice.playerId === myPlayerId ? 'Choose below to continue.' : 'Waiting for opponent’s choice.'
-    : targeting ? 'Choose targets on the board.'
-    : engineState === 'resolving_stack' ? 'Resolving effects…'
-    : engineState === 'state_based_actions' ? 'Updating the board…'
-    : declarationOwner ? declarationOwner !== myPlayerId ? 'Waiting for opponent’s combat declaration.'
-      : phase === 'declareAttackersStep'
-        ? hasCandidates ? 'Choose your attackers, or choose No attacks.' : 'You have no eligible attackers.'
-        : hasCandidates ? 'Pair your blockers, or choose No blocks.' : 'You have no eligible blockers.'
-    : phase === 'declareAttackersStep' && room?.combatDeclarations?.attackers && !room.combat.length ? 'No attackers declared.'
-    : passingForTurn ? 'Passing optional plays for this turn.'
-    : !hasPriority ? 'Waiting for opponent to act.'
-    : isStackOpen ? 'You can respond to these effects, or pass.'
-    : towardCombat ? 'Play cards or continue toward combat.' : 'Take an action, or continue.';
+  const statusLabel = room?.pendingChoice ? room.pendingChoice.playerId !== myPlayerId ? 'Opponent choosing' : null
+    : engineState === 'resolving_stack' ? 'Resolving…'
+    : engineState === 'state_based_actions' ? 'Updating…'
+    : declarationOwner && declarationOwner !== myPlayerId ? 'Opponent declaring'
+    : passingForTurn ? 'Passing this turn'
+    : !mayDeclare && !mayPass && !targeting && !room?.pendingChoice && !hasPriority ? 'Opponent’s priority'
+    : null;
 
   return (
     <div className="phase-bar">
-      <p>Phase: <strong>{phaseLabel}</strong></p>
-      {status === 'playing' && !outcome && <p className="action-owner" role="status">{prompt}</p>}
-      {mayDeclare && currentFeedback?.message && <p className="combat-instructions" role="alert">{currentFeedback.message}</p>}
+      <div className="phase-state">
+        <strong>{phaseLabel}</strong>
+        {status === 'playing' && !outcome && statusLabel && <span role="status">{statusLabel}</span>}
+      </div>
+      {mayDeclare && currentFeedback?.message && <p className="declaration-error" role="alert">{currentFeedback.message}</p>}
       {status === 'playing' && (
         <div className="phase-actions">
           {/* Declare Attackers: active player decision, before the response window.
@@ -92,7 +85,7 @@ export default function PhaseBar() {
               disabled={currentFeedback?.pending}
               onClick={() => submitDeclaration(ACTION_IDS.declareAttackers, { attackers: combatSelection.attackers.map(cardUuid => ({ cardUuid })) })}
             >
-              {currentFeedback?.pending ? 'Submitting…' : combatSelection.attackers.length ? `Confirm Attackers (${combatSelection.attackers.length})` : 'No attacks'}
+              {currentFeedback?.pending ? 'Submitting…' : combatSelection.attackers.length ? `Attack with ${combatSelection.attackers.length}` : 'No attacks'}
             </button>
           )}
           {/* Declare Blockers: defender decision, independent of priority.
@@ -118,27 +111,27 @@ export default function PhaseBar() {
                   submitDeclaration(ACTION_IDS.declareBlockers, { assignments });
                 }}
               >
-                {currentFeedback?.pending ? 'Submitting…' : combatSelection.blockerPairs.length ? `Confirm Blockers (${combatSelection.blockerPairs.length})` : 'No blocks'}
+                {currentFeedback?.pending ? 'Submitting…' : combatSelection.blockerPairs.length ? `Block with ${combatSelection.blockerPairs.length}` : 'No blocks'}
               </button>
             </>
           )}
           {mayDeclare && (combatSelection.attackers.length > 0 || combatSelection.blockerPairs.length > 0 || combatSelection.pendingBlocker) && (
-            <button className="secondary-action" onClick={clearCombatSelection}>Clear Selection</button>
+            <button className="secondary-action" onClick={clearCombatSelection}>Clear</button>
           )}
           {/* Pass Priority: whoever has priority can pass (MTG 116.3d) */}
           {mayPass && (
             <button className="primary-action" onClick={() => playerAction(towardCombat ? ACTION_IDS.enterBattle : ACTION_IDS.passPriority)}>
-              {towardCombat ? 'Go to combat' : 'Pass priority'}
+              {towardCombat ? 'Go to combat' : isStackOpen ? 'Pass response' : 'Pass priority'}
             </button>
           )}
-          {mayPass && <p className="pass-hint">{isStackOpen
-            ? 'Effects resolve after both players pass.' : 'The next step starts after both players pass. Your opponent can respond.'}</p>}
         </div>
       )}
-      {mayDeclare && hasCandidates && <p className="combat-instructions">{phase === 'declareAttackersStep'
-        ? 'Click your creatures to select or remove attackers, then confirm. Confirmation checks whether they can attack.'
-        : 'Select your blocker, then the attacking card on the battlefield. Select the same pair again to remove it.'}</p>}
-      {status === 'playing' && !outcome && <AutoPassControl />}
+      {status === 'playing' && !outcome && (
+        <details className="priority-settings">
+          <summary>Priority</summary>
+          <AutoPassControl />
+        </details>
+      )}
       <DebugControls mode={debugMode} stackLength={stackLength} ready={ready} actions={commandWindow?.actions} onAction={playerAction} />
     </div>
   );

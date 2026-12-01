@@ -14,7 +14,7 @@ describe('board cues from player views', () => {
       { source: { kind: 'stack', stackUuid: 'fireball' }, target: player, combat: false, color: 'red' },
       { target: player, combat: false },
     ])).toEqual([
-      { from: 'battlefield:a:1', at: 'battlefield:b:3', style: 'combat' },
+      { from: 'battlefield:a:1', at: 'battlefield:b:3', style: 'combat', reciprocal: true },
       { from: stackAnchor('fireball'), at: seatAnchor('life', 'player2'), style: 'red' },
       { from: undefined, at: seatAnchor('life', 'player2'), style: 'neutral' },
     ]);
@@ -72,10 +72,24 @@ describe('board cues from player views', () => {
     expect(deriveBoardCues(before, after)).toEqual([
       { kind: 'number', at: cardAnchor('battlefield', permanent), amount: -2 },
       { kind: 'pulse', at: stackAnchor('ability') },
+      { kind: 'pulse', at: cardAnchor('battlefield', permanent) },
     ]);
     after.battlefield[0].state.zoneRevision = (permanent.state.zoneRevision ?? 0) + 1;
     expect(deriveBoardCues(before, after)).toContainEqual({ kind: 'pulse', at: cardAnchor('battlefield', after.battlefield[0]) });
     expect(deriveBoardCues(before, { ...after, viewerId: 'player2' })).toEqual([]);
+  });
+
+  it('shows counter and stat changes without presenting them as damage', () => {
+    const before = createTestRoom();
+    const card = before.players.player1.hand.shift()!;
+    const permanent = { ...card, state: { ...card.state, zone: 'battlefield' as const } };
+    before.battlefield = [permanent];
+    const after = structuredClone(before);
+    after.battlefield[0].state.counters.scorch = 2;
+    expect(deriveBoardCues(before, after)).toEqual([{ kind: 'pulse', at: cardAnchor('battlefield', permanent), tone: 'scorch' }]);
+    const buffed = structuredClone(after);
+    buffed.battlefield[0].power = (permanent.power ?? 0) + 2;
+    expect(deriveBoardCues(after, buffed)).toEqual([{ kind: 'pulse', at: cardAnchor('battlefield', permanent), tone: 'status' }]);
   });
 
   it('appears and ceases at the battlefield without a graveyard flight for a token', () => {

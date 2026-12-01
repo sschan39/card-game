@@ -38,13 +38,21 @@ function effectDescription(effect: StackEffect): string {
 
 /** Announced instructions, with actual completion status when the caller supplies it. */
 export function describeStackObject(room: GameRoom, object: StackObject, viewerId?: string | null, results?: ResolutionEffectResult[]): string {
+  return formatStackDescription(stackDescription(room, object, viewerId, results));
+}
+
+export function formatStackDescription({ sourceName, timing, effects }: ReturnType<typeof stackDescription>): string {
+  return `${sourceName} · ${timing}: { ${effects.join('; ') || 'no effects'} }`;
+}
+
+export function stackDescription(room: GameRoom, object: StackObject, viewerId?: string | null, results?: ResolutionEffectResult[]) {
   const ability = object.type === 'spell' ? undefined : object.ability;
   let label = object.type === 'spell' ? 'onPlay' : object.type === 'activated' ? 'activate'
     : ability?.type === 'triggered' ? TRIGGERS[ability.triggerCondition] ?? ability.triggerCondition
     : object.triggeringEvent?.eventId === 'PERMANENT_ENTERED' ? 'onEnter' : 'trigger';
   if (object.type === 'triggered' && ability?.type === 'triggered' && ability.trigger?.subject === 'another')
     label = label.replace(/^on/, 'onAnother');
-  const effects = object.effects.map((effect, index) => {
+  const effectLines = object.effects.map((effect, index) => {
     const targets = effect.targets.map(target => {
       if (target.playerId) return target.playerId === viewerId ? 'You' : 'Opponent';
       const card = room.battlefield.find(card => card.uuid === target.cardUuid &&
@@ -57,6 +65,6 @@ export function describeStackObject(room: GameRoom, object: StackObject, viewerI
     const reasons = { condition_failed: 'condition not met', illegal_targets: 'no legal targets', object_failed: 'object fizzled', countered: 'countered', unresolved_parameter: 'value unavailable' };
     const status = result?.skipped ? ` (skipped: ${reasons[result.skipped]})` : result?.fizzled ? ' (fizzled)' : '';
     return effectDescription(effect) + (targets.length ? ' → ' + [...new Set(targets)].join(', ') : '') + status;
-  }).join('; ');
-  return `${battlefieldCardLabel(room, object.source)} · ${label}: { ${effects || 'no effects'} }`;
+  });
+  return { sourceName: battlefieldCardLabel(room, object.sourceInfo?.card ?? object.source), timing: label, effects: effectLines };
 }

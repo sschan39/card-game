@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CardSurface } from './CardSurface';
+import { ManaCost } from './ManaCost';
 
 /**
  * Everything the inspector can print. The catalogue can fill every field; a card on
@@ -117,26 +118,27 @@ export function CardDetail({ card, art, origin, onClose, notes, showCloseButton 
     <div className="card-detail" role="dialog" aria-modal="true" aria-label={`${card.name} details`} onClick={() => setClosing(true)}>
       <div className="card-detail-panel" ref={panel} onClick={(event) => event.stopPropagation()}>
         <div className="card-detail-art">
-          <CardSurface card={card} art={art} />
+          <CardSurface card={card} art={art} showRules={false} />
         </div>
         <div className="card-detail-info">
-          <header>
+          <header className="card-detail-heading">
             <h2>{card.name}</h2>
             {showCloseButton && <button type="button" ref={closeButton} onClick={() => setClosing(true)}>Close details</button>}
             {card.id && <p className="card-detail-id">{card.id}</p>}
           </header>
           <dl className="card-detail-facts">
-            <div><dt>Cost</dt><dd>{card.manaCost || '—'}</dd></div>
+            {card.manaCost && <div><dt>Cost</dt><dd><ManaCost cost={card.manaCost} /></dd></div>}
             <div><dt>Type</dt><dd>{typeLine}</dd></div>
             {card.colors && <div><dt>Colour</dt><dd>{card.colors.length ? card.colors.join(', ') : 'colourless'}</dd></div>}
-            <div><dt>Power / Toughness</dt><dd>{card.power ?? '—'} / {card.toughness ?? '—'}</dd></div>
+            {card.power !== undefined && card.toughness !== undefined &&
+              <div><dt>Power / Toughness</dt><dd>{card.power} / {card.toughness}</dd></div>}
             {card.deckLegal !== undefined && <div><dt>Deck legal</dt><dd>{card.deckLegal ? 'Yes' : 'No'}</dd></div>}
             {card.copyLimit !== undefined && <div><dt>Copy limit</dt><dd>{card.copyLimit === null ? 'Unlimited' : card.copyLimit}</dd></div>}
           </dl>
-          <section className="card-detail-rules">
+          {card.rulesText && <section className="card-detail-rules">
             <h3>Rules</h3>
-            <p>{card.rulesText || 'No rules text.'}</p>
-          </section>
+            <p>{card.rulesText}</p>
+          </section>}
           {!!notes?.length && <ul className="card-detail-notes">{notes.map((note, index) => <li key={index}>{note}</li>)}</ul>}
         </div>
       </div>

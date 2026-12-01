@@ -33,13 +33,19 @@ export default function RoomControls() {
   const { playtest } = useMatchConnection();
   const active = room?.legalActions?.actions.includes('concede') ?? (!!room?.player2Id && room.status === 'playing');
   if (playtest) return null;
-  return <div className="room-controls">
+  if (!active) return <button onClick={() => leaveRoom()}><LeaveIcon />Leave room</button>;
+  return <>
     {dialog}
-    {active && <button onClick={async () => {
-      if (await confirm({ title: 'Concede this match?', message: 'Your opponent will win.', confirmLabel: 'Concede' })) playerAction('concede');
-    }}><FlagIcon />Concede</button>}
-    <button onClick={async () => {
-      if (!active || await confirm({ title: 'Concede and leave?', message: 'Your opponent will win and you’ll return to the lobby.', confirmLabel: 'Concede & Leave' })) leaveRoom();
-    }}><LeaveIcon />{active ? 'Concede & Leave' : 'Leave room'}</button>
-  </div>;
+    <details className="match-menu">
+      <summary>Match</summary>
+      <div className="room-controls">
+        <button onClick={async () => {
+          if (await confirm({ title: 'Concede this match?', message: 'Your opponent will win.', confirmLabel: 'Concede' })) playerAction('concede');
+        }}><FlagIcon />Concede</button>
+        <button onClick={async () => {
+          if (await confirm({ title: 'Concede and leave?', message: 'Your opponent will win and you’ll return to the lobby.', confirmLabel: 'Concede & Leave' })) leaveRoom();
+        }}><LeaveIcon />Concede & Leave</button>
+      </div>
+    </details>
+  </>;
 }

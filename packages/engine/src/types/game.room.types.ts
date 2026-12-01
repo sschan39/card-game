@@ -25,6 +25,8 @@ export type GameOutcome =
 export interface MatchPosition {
     readonly matchContent?: MatchContent;
     tokenSequence?: number;
+    /** Public card numbering for new rooms. Older replays leave this absent. */
+    battlefieldSequence?: number;
     cardObservations?: import('./card-observation.types').ObservationState;
     /** Rules-only causal ledger, keyed by exact battlefield incarnation; never projected raw. */
     causalState?: Record<string, import('./change-cause.types').LethalAttribution>;

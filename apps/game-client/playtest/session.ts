@@ -1,6 +1,9 @@
 import { io, type Socket } from 'socket.io-client';
 import { AutoPassStatusSchema, PLAYTEST_SESSION_KEY, PROTOCOL_VERSION, PlaytestCredentialsSchema, isProtocolMessage,
-  type ClientEvents, type PlaytestCredentials, type ServerEvents } from '@card-game/protocol';
+  type ClientEvents, type PlayerView, type PlaytestCredentials, type ServerEvents } from '@card-game/protocol';
+import { createGameLogEntry } from '../game-log-entry';
+import { GAME_LOG_LIMIT, type GameLogEntry } from '../game-log-storage';
+import { applyDeltaChanges } from '../store/deltaReducer';
 import { useGameStore } from '../store/gameStore';
 
 export function playtestRoomId(path: string) {
@@ -16,9 +19,10 @@ export function readPlaytest(roomId: string) {
 
 type Seat = 0 | 1;
 type MatchSocket = Socket<ServerEvents, ClientEvents>;
+type SeatHistory = { room: PlayerView; seq: number; log: GameLogEntry[] };
 const emptyAutoPass = { enabled: false, passAt: null };
 
-/** Both seats connect to the real runtime. Only the selected seat may update the visible board. */
+/** Keep a history from each seat's projected stream and show only the selected seat's view. */
 export function connectPlaytest(access: PlaytestCredentials) {
   const roomId = access.run.roomId;
   const packet = { protocolVersion: PROTOCOL_VERSION, roomId };
@@ -27,7 +31,7 @@ export function connectPlaytest(access: PlaytestCredentials) {
   const preferences: ReturnType<typeof useGameStore.getState>['autoPass'][] = [emptyAutoPass, emptyAutoPass];
   const paused = [false, false];
   let active: Seat = 0;
-  let minimumSeq = 0;
+  let latestSeq = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
 
@@ -48,29 +52,59 @@ export function connectPlaytest(access: PlaytestCredentials) {
     if (active === seat || disposed) return;
     active = seat;
     clearTimer();
-    useGameStore.setState({ room: null, myPlayerId: null, roomSync: 'waiting', matchPaused: paused[seat], autoPass: preferences[seat], error: null });
+    useGameStore.setState({ room: null, log: [], myPlayerId: null, roomSync: 'waiting', matchPaused: paused[seat], autoPass: preferences[seat], error: null });
     recover();
   };
 
-  useGameStore.setState({ roomId, room: null, lastSeq: 0, myPlayerId: null, roomSync: 'waiting', matchPaused: false, error: null, autoPass: emptyAutoPass });
+  useGameStore.setState({ roomId, room: null, log: [], logOpen: false, lastSeq: 0, myPlayerId: null, roomSync: 'waiting', matchPaused: false, error: null, autoPass: emptyAutoPass });
   sockets.forEach((socket, seat) => {
+    let view: SeatHistory | undefined;
+    let observedSeq = 0;
     const selected = () => !disposed && active === seat;
+    const resync = () => {
+      if (selected()) recover();
+      else socket.emit('requestRoomSnapshot', packet);
+    };
+
     socket.on('roomSnapshot', data => {
-      if (!selected() || !isProtocolMessage(data) || data.room.roomId !== roomId) return;
-      if (data.seq < minimumSeq) { socket.emit('requestRoomSnapshot', packet); return; }
+      if (disposed || !isProtocolMessage(data) || data.room?.roomId !== roomId ||
+          data.room.protocolVersion !== PROTOCOL_VERSION || !Number.isSafeInteger(data.seq)) return;
+      const viewerId = seat === 0 ? data.room.player1Id : data.room.player2Id;
+      if (!viewerId || data.room.viewerId !== viewerId || (view && view.room.viewerId !== viewerId)) return;
+      if (data.seq < observedSeq || (selected() && data.seq < latestSeq)) {
+        socket.emit('requestRoomSnapshot', packet);
+        return;
+      }
+
+      observedSeq = data.seq;
+      latestSeq = Math.max(latestSeq, data.seq);
+      view = { room: data.room, seq: data.seq, log: view?.log ?? [] };
+      if (!selected()) return;
       clearTimer();
-      minimumSeq = data.seq;
-      useGameStore.setState({ myPlayerId: data.room.viewerId, opponentConnected: data.opponentConnected, autoPass: preferences[seat] });
-      useGameStore.getState().setRoom(data.room, data.seq, data.testContext, data.lobbyRps);
+      useGameStore.setState({ myPlayerId: viewerId, opponentConnected: data.opponentConnected, autoPass: preferences[seat] });
+      useGameStore.getState().setRoom(data.room, data.seq, data.testContext, data.lobbyRps, view.log);
     });
+
     socket.on('stateDelta', delta => {
-      if (!selected() || !isProtocolMessage(delta) || delta.roomId !== roomId) return;
-      const state = useGameStore.getState();
-      minimumSeq = Math.max(minimumSeq, delta.seq);
-      if (state.roomSync !== 'live') return;
-      try { if (state.applyDelta(delta) !== 'gap') return; }
-      catch { /* Recover from a canonical snapshot. */ }
-      recover();
+      if (disposed || !isProtocolMessage(delta) || delta.roomId !== roomId || !Number.isSafeInteger(delta.seq)) return;
+      if (!view) { resync(); return; }
+      if (delta.viewerId !== view.room.viewerId || delta.seq <= view.seq) return;
+      observedSeq = Math.max(observedSeq, delta.seq);
+      latestSeq = Math.max(latestSeq, delta.seq);
+      if (delta.seq !== view.seq + 1) { resync(); return; }
+
+      try {
+        const state = useGameStore.getState();
+        if (selected() && state.roomSync === 'live') {
+          if (state.applyDelta(delta, false) !== 'applied') { resync(); return; }
+          const { room, log } = useGameStore.getState();
+          if (room) view = { room, seq: delta.seq, log };
+        } else {
+          const room = applyDeltaChanges(view.room, delta.changes);
+          const entry = createGameLogEntry(view.room, room, delta);
+          view = { room, seq: delta.seq, log: [...view.log, entry].slice(-GAME_LOG_LIMIT) };
+        }
+      } catch { resync(); }
     });
     socket.on('autoPassStatus', input => {
       const parsed = AutoPassStatusSchema.safeParse(input);
@@ -96,7 +130,7 @@ export function connectPlaytest(access: PlaytestCredentials) {
     socket.on('optionsForCard', input => {
       if (!selected() || !isProtocolMessage(input) || input.roomId !== roomId) return;
       const state = useGameStore.getState();
-      if (state.pendingCard?.cardUuid === input.cardUuid && state.pendingCard?.zone === input.zone) state.showContextMenu(input.options);
+      if (state.roomSync === 'live' && state.pendingCard?.cardUuid === input.cardUuid && state.pendingCard?.zone === input.zone) state.showContextMenu(input.options);
     });
     socket.on('error', input => { if (selected() && isProtocolMessage(input)) useGameStore.getState().setError(input.message); });
     socket.on('disconnect', () => {

@@ -5,6 +5,7 @@ import { PublicSessionClient, resolvePublicRoute, safeReturnPath, verifyRoomResu
 import { NavigationConfigSchema, BrowserIdentitySchema, type AuthResponse } from '@card-game/protocol';
 import { WorkspaceHeader, workspaceLinks } from '@card-game/ui';
 import App from '@client/App';
+import StartScreen from '@client/components/StartScreen';
 import { useSocket } from '@client/hooks/useSocket';
 import { useGameStore } from '@client/store/gameStore';
 
@@ -39,6 +40,18 @@ describe('public-session transport', () => {
     await client.platform(controller.signal); expect(fetcher.mock.calls.at(-1)![1].signal).toBe(controller.signal);
     expect(BrowserIdentitySchema.safeParse({ ...identity, session: { ...info, scope: 'admin' } }).success).toBe(false);
   });
+  it('recovers an account room using the browser cookie when no tab credential survived', async () => {
+    const occupied = { ...identity, accountHasRoom: true, recoverableRoomId: 'room-1' };
+    const fetcher = vi.fn().mockResolvedValueOnce(response(occupied)).mockResolvedValueOnce(response({ ...tab, roomId: 'room-1' }));
+    const client = new PublicSessionClient(fetcher);
+    expect((await client.me()).recoverableRoomId).toBe('room-1');
+    expect((await client.recoverRoom('room-1')).roomId).toBe('room-1');
+    const [path, request] = fetcher.mock.calls[1];
+    expect(path).toBe('/api/browser/recover-room');
+    expect(request).toMatchObject({ method: 'POST', credentials: 'include', headers: { 'X-CSRF-Token': identity.csrf } });
+    expect(request.headers).not.toHaveProperty('Authorization');
+    expect(JSON.parse(request.body)).toEqual({ protocolVersion: 1, roomId: 'room-1' });
+  });
   it('does not let a late old identity replace the CSRF token of a newer login', async () => {
     let finish!: (value: Response) => void;
     const fetcher = vi.fn().mockImplementationOnce(() => new Promise(resolve => { finish = resolve; })).mockResolvedValueOnce(response({ ...identity, csrf: 'n'.repeat(43) })).mockResolvedValue(response({ ok: true }));
@@ -59,6 +72,14 @@ describe('public-session transport', () => {
 });
 
 describe('navigation registry, routes and room authority', () => {
+  it('offers room recovery before requiring a game tab or a selected deck', () => {
+    const html = renderToStaticMarkup(createElement(StartScreen, { accountHasRoom: true, recoverableRoomId: 'room-1' }));
+    expect(html).toContain('Your room is available to resume.');
+    expect(html).toContain('>Resume room</button>');
+    expect(html).toMatch(/disabled=""[^>]*>Create New Room<\/button>/);
+    const connected = renderToStaticMarkup(createElement(StartScreen, { accountHasRoom: true }));
+    expect(connected).not.toContain('>Resume room</button>');
+  });
   it('keeps administrator destinations conditional and game workspace links in new tabs', () => {
     expect(workspaceLinks(navigation, false).map(link => link.id)).toEqual(['home', 'play', 'decks']);
     expect(workspaceLinks(navigation, true).map(link => link.id)).toEqual(['home', 'play', 'decks', 'admin']);
@@ -97,7 +118,7 @@ describe('navigation registry, routes and room authority', () => {
     for (const [pathname, enabled] of [['/home', false], ['/play', true], ['/', false], ['/unknown', false]] as const) {
       vi.stubGlobal('window', { location: { pathname, origin: 'http://localhost:5173', search: '' } });
       const html = renderToStaticMarkup(createElement(App)); expect(useSocket).toHaveBeenLastCalledWith(enabled);
-      if (pathname === '/home') expect(html).toContain('Your decks'); if (pathname === '/unknown') expect(html).toContain('Page unavailable');
+      if (pathname === '/home') expect(html).toContain('Home shortcuts'); if (pathname === '/unknown') expect(html).toContain('Page unavailable');
     }
   });
 });

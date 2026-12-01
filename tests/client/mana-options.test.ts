@@ -77,11 +77,16 @@ describe('mana client options', () => {
     expect(renderToStaticMarkup(createElement(CardComponent, { card: land, zone: 'battlefield' }))).not.toContain('targetable');
     (CardComponent({ card: creature, zone: 'battlefield' }) as ReactElement<{ onClick: (event: unknown) => void }>).props.onClick({});
     expect(useGameStore.getState().targeting?.collected).toEqual([{ targetType: 'permanent', cardUuid: creature.uuid }]);
-    begin(); const self = PlayerInfo() as ReactElement<{ onClick: () => void; className: string }>;
-    expect(self.props.className).toContain('targetable'); self.props.onClick();
+    begin(); const self = PlayerInfo() as ReactElement<{ children: ReactElement<any>[]; className: string }>;
+    expect(self.props.className).toContain('targetable');
+    const selfTarget = (self.props.children[0].props.children as ReactElement<any>);
+    expect(selfTarget.props.role).toBe('button');
+    selfTarget.props.onKeyDown({ key: 'Enter', preventDefault: vi.fn() });
     expect(useGameStore.getState().targeting?.collected).toEqual([{ targetType: 'player', playerId: 'player1' }]);
-    begin(); const enemy = OpponentInfo() as ReactElement<{ onClick: () => void; className: string }>;
-    expect(enemy.props.className).toContain('targetable'); enemy.props.onClick();
+    begin(); const enemy = OpponentInfo() as ReactElement<{ children: ReactElement<any>[]; className: string }>;
+    expect(enemy.props.className).toContain('targetable');
+    const enemyTarget = enemy.props.children[0].props.children[0] as ReactElement<any>;
+    enemyTarget.props.onClick();
     expect(useGameStore.getState().targeting?.collected).toEqual([{ targetType: 'player', playerId: 'player2' }]);
   });
   beforeEach(() => {

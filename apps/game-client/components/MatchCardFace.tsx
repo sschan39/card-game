@@ -16,6 +16,11 @@ export function MatchCardFace({
   card, className, detailNotes, onClick, onContextMenu, onKeyDown, tabIndex = 0, ...props
 }: Props) {
   const [detail, setDetail] = useState<{ origin: DOMRect; notes?: string[] } | null>(null);
+  const [preview, setPreview] = useState<'left' | 'right' | null>(null);
+  const previewOn = (element: HTMLElement) => {
+    const bounds = element.getBoundingClientRect();
+    setPreview(bounds.left + bounds.width / 2 < window.innerWidth / 3 ? 'right' : 'left');
+  };
   const press = useRef<{ timer: number; x: number; y: number; id: number; touch: boolean } | null>(null);
   const suppressClick = useRef(false);
   const cancelPress = useCallback(() => {
@@ -36,7 +41,11 @@ export function MatchCardFace({
       className={`match-card-face ${className ?? ''}`.trim()} tabIndex={tabIndex}
       aria-label={props['aria-label'] ?? card.name}
       aria-keyshortcuts="I"
+      onPointerEnter={event => { if (event.pointerType === 'mouse') previewOn(event.currentTarget); }}
+      onFocus={event => { if (event.currentTarget.matches(':focus-visible')) previewOn(event.currentTarget); }}
+      onBlur={() => setPreview(null)}
       onPointerDown={event => {
+        setPreview(null);
         if (!event.isPrimary || press.current) return;
         if (event.button !== 0) {
           suppressClick.current = false;
@@ -58,7 +67,7 @@ export function MatchCardFace({
             Math.hypot(event.clientX - active.x, event.clientY - active.y) > MOVE_TOLERANCE) cancelPress();
       }}
       onPointerUp={cancelPress}
-      onPointerLeave={cancelPress}
+      onPointerLeave={() => { cancelPress(); setPreview(null); }}
       onPointerCancel={cancelPress}
       onContextMenu={event => {
         if (press.current?.touch || suppressClick.current) {
@@ -85,6 +94,10 @@ export function MatchCardFace({
           if (!event.repeat) event.currentTarget.click();
         } else onKeyDown?.(event);
       }} />
+    {preview && !detail && createPortal(
+      <aside className="match-card-preview" data-side={preview} aria-hidden="true">
+        <CardSurface card={face} art={art} showRules={!!face.rulesText} />
+      </aside>, document.body)}
     {detail && createPortal(
       <div onClick={event => event.stopPropagation()} onContextMenu={event => event.stopPropagation()}>
         <CardDetail card={face} art={art} origin={detail.origin} notes={detail.notes} showCloseButton onClose={close} />

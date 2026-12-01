@@ -292,10 +292,10 @@ describe('seat selection and recovery', () => {
 });
 
 describe('state deltas', () => {
-  it('applies an ordered delta and ignores one before the room is live', () => {
+  it('requests a snapshot for an early delta and applies ordered deltas once live', () => {
     connectPlaytest(makeSession());
     send(0, 'stateDelta', delta(1));
-    expect(useGameStore.getState().roomSync).toBe('waiting');
+    expect(useGameStore.getState().roomSync).toBe('recovering');
 
     send(0, 'roomSnapshot', snapshot(1));
     send(0, 'stateDelta', delta(2));
@@ -416,6 +416,7 @@ describe('auto-pass, presence and access', () => {
 describe('card options, errors and transport events', () => {
   it('opens the context menu only for the pending card and zone', () => {
     connectPlaytest(makeSession());
+    send(0, 'roomSnapshot', snapshot(1));
     useGameStore.getState().requestOptions(SEAT_A, 'hand');
     const options = [{ id: 'play', label: 'Play' }];
     send(0, 'optionsForCard', { protocolVersion: 1, roomId: ROOM, cardUuid: SEAT_A, zone: 'hand', options });
@@ -426,6 +427,7 @@ describe('card options, errors and transport events', () => {
 
   it('ignores options for another card, background seat or wrong room', () => {
     connectPlaytest(makeSession());
+    send(0, 'roomSnapshot', snapshot(1));
     useGameStore.getState().requestOptions(SEAT_A, 'hand');
     send(0, 'optionsForCard', { protocolVersion: 1, roomId: ROOM, cardUuid: SEAT_B, zone: 'hand', options: [] });
     send(1, 'optionsForCard', { protocolVersion: 1, roomId: ROOM, cardUuid: SEAT_A, zone: 'hand', options: [] });
