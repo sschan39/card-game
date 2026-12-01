@@ -19,6 +19,8 @@ flowchart LR
   Tx -->|after commit| Sockets[Retire both session scopes / game sockets]
 ```
 
+For the sidebar, pages, styles, and lab screens, see the [UI design guide](frontend-map.md#administration-and-test-rooms).
+
 ## Frontend and authorization
 
 The admin app has its own workspace, bundle, CSS, Vite configuration and TypeScript project. Its four hash routes are Rooms, Game logs, Accounts and Configuration. A small typed hash resolver is sufficient for this scope; no additional router dependency is added. The player build contains no admin API paths, admin session key or admin page implementation. Protocol modules declare side-effect-free exports so unused admin contracts are removed from player bundles.

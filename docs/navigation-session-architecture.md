@@ -2,6 +2,8 @@
 
 **Date:** 29 October 2026. **Status:** implemented; see [Appendix G](../ARCHITECTURE.md#appendix-g-navigation-public-sessions-and-planned-test-lab). The Scenario Builder is also implemented; see [Scenario Lab setup](scenario-lab-architecture.md). Game rules and card content are unchanged.
 
+For current screen layouts and ownership, see the [UI design guide](frontend-map.md#home-and-lobby).
+
 ## User journeys and routes
 
 Home, Play and Decks share ordinary account sign-in. The workspace header displays the configured instance purpose/name, current workspace/breadcrumb and account controls. An active game's workspace links open another tab with no opener so its socket remains connected. Each game tab receives its own server-derived seat identity. A browser tab can retain/recover its existing credential; a new tab does not inherit another tab's seat through a room URL.
@@ -13,7 +15,7 @@ Home, Play and Decks share ordinary account sign-in. The workspace header displa
 | `/play/rooms/:roomId` | Bookmarkable reference, validated by a bearer-authenticated resume API and by seat ownership at the socket boundary. A missing/foreign room yields recovery/lobby feedback, not membership. |
 | `/deck-builder/` | Existing catalog/editor, recoverable drafts, import/export and owned saves. “Play this deck” passes its UUID to a separate game tab using the browser sign-in. |
 | Configured admin origin, existing `#rooms/#logs/#accounts/#config` | Existing operations sidebar plus shared navigation. Requires its own fresh admin-scoped password login. |
-| Test Lab | Explicitly unavailable. Instance purpose can be displayed, but `/api/platform` reports `scenarios: false`; no editor/launch feature is advertised as working. |
+| Test Lab | In the local lab profile, the platform capability enables Scenario Builder and Test Rooms in admin. See [Scenario Lab setup](scenario-lab-architecture.md). |
 
 Server static routing serves the public shell for supported Home/Play/room paths. `/api/*` misses remain versioned JSON 404s and never become SPA HTML. Admin production assets remain outside the public backend's static routes. Unknown client routes have a recovery page; old root, deck handoff and admin hashes remain supported. Validated post-login returns accept known public routes only; a builder return uses the configured builder destination, not an arbitrary caller URL.
 

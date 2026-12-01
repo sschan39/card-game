@@ -1,5 +1,7 @@
 # Card frames, stack depth, and fire effects
 
+For the current ownership map, see the [UI design guide](frontend-map.md#cards-and-inspection). The guide includes a [Fireball resolution GIF](frontend-map.md#motion-and-sound).
+
 ## Demo
 
 | Capture | What it shows |
@@ -45,6 +47,8 @@ uses measured card, deck, and life-total positions. The
 damage palette. Private sources, ordinary turn draws, and changes of zero
 remain on the regular board-motion path. Grouped permanents share one mark per
 effect and color.
+
+To reproduce the six-color board, start at 16 life for Seat A and 20 for Seat B. Give both seats 14 血炎山 and set the opening draw to zero. Put the six examples above in Seat A’s hand. Put three 幻影木偶, one 寒冬幼龍, and one 血炎山 on Seat A’s battlefield and one 火槍團下等兵 on Seat B’s. Grant the required mana with Edit board before playing. In main phase, try 破裂火球 on Seat B, 巨龍的祝福 with the dragon in play, 死亡組裝 targeting the three puppets, and 狂海幻力 to draw before choosing discards. In combat, use 風靈再生’s attack boost on the dragon. For 聖能術 · 速, choose the life gain option to see Seat A go from 16 life to 17.
 
 Use the same three beats for future damage treatments. Give each effect a readable source and silhouette, a path that fits the visible target, and a short contact effect with the result. Reuse the existing overlay cleanup and reduced-motion behavior. Keep backend cues and UI playback separate so the animation can change without changing a card definition or rules.
 

@@ -2,6 +2,8 @@
 
 **Date:** 28 October 2026. **Updated:** 29 October 2026 for shared navigation/browser sign-in; [current session architecture](navigation-session-architecture.md) is authoritative. See [ARCHITECTURE.md Appendix F](../ARCHITECTURE.md#appendix-f-deck-builder-and-shared-card-display).
 
+For a screenshot and source map of the library and editor, see the [UI design guide](frontend-map.md#deck-builder).
+
 ## Purpose and structure
 
 The builder turns the persistent catalog/deck APIs from Milestone 3 into a usable workflow: browse → draft → validate → save → select in the game → create/join a room → play. Browsing and local drafting are public. Creating/updating a saved deck needs a game-scoped account session. The server remains authoritative for ownership, format legality and match setup.

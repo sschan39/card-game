@@ -15,9 +15,9 @@ A two-player, MTG-inspired card game with a TypeScript/Express/Socket.IO server 
 
 | Home | Lobby |
 | --- | --- |
-| ![Home page with shortcuts and saved decks](docs/screenshots/home.jpg) | ![Lobby with a selected deck and room controls](docs/screenshots/lobby.jpg) |
+| ![Home page with sign in and deck shortcuts](docs/screenshots/ui-guide/home.jpg) | ![Lobby with room controls and the sign-in gate](docs/screenshots/ui-guide/lobby.jpg) |
 | **Deck workshop** | **Battlefield** |
-| ![Deck library with the card catalog](docs/screenshots/deck-builder.jpg) | ![Mid-game battlefield with lands, a creature, a fanned hand and a mana pool](docs/screenshots/battlefield.jpg) |
+| ![Deck editor with card catalog and draft](docs/screenshots/ui-guide/deck-editor.jpg) | ![Battlefield with lands, creatures, a fanned hand and a phase dock](docs/screenshots/ui-guide/battlefield.jpg) |
 
 ## Try it in two commands
 
@@ -41,7 +41,7 @@ Start here:
 - [Ten-minute tour — what this is, the one idea that explains the engine, and what is unfinished](docs/TOUR.md)
 - [Concept map — where things are and how flows run](docs/MAP.md) (navigate the code from here)
 - [Current architecture and verification](ARCHITECTURE.md)
-- [Frontend map and animation plan](docs/frontend-map.md)
+- [UI design guide — screenshots, source files, and animation](docs/frontend-map.md)
 - [Match state and content ownership — what the server owns vs. what the engine owns](docs/match-state-and-content-ownership.md)
 - [Workspace architecture supplement](docs/workspace-architecture.md)
 - [Protocol and player projection supplement](docs/protocol-projection-architecture.md)

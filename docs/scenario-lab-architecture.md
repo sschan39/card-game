@@ -2,6 +2,8 @@
 
 **Implemented:** 3 November 2026. Local application capability; Linux/network isolation remains a separate security-lab deployment gate.
 
+For screenshots and the source map of Scenario Builder and the live board editor, see the [UI design guide](frontend-map.md#administration-and-test-rooms).
+
 ## Start the local lab
 
 From the repository root, install dependencies and build normally. Then set ADMIN_BOOTSTRAP_USERNAME and ADMIN_BOOTSTRAP_PASSWORD_FILE to a deliberately provisioned lab operator and an external protected password file, following [existing bootstrap policy](authentication-architecture.md#admin-api-and-operator-setup). Do not reuse live accounts/passwords or commit that file.

@@ -1,48 +1,147 @@
-# Frontend map and animation plan
+# UI design guide
 
-The player, deck builder, and admin are separate React apps. Start with the feature that owns the screen, then follow its imports for state, transport, or shared controls. Each app has one `style.css` entry point that lists its feature styles in cascade order.
+Use this guide to find the file that owns a visible part of the game. The rows link to the component that renders it, the stylesheet that controls its appearance, and the config or state owner where one applies.
 
-| To change | Start here | Styles |
-| --- | --- | --- |
-| Player home, lobby, or sign-in | [Home](../apps/game-client/features/home/Home.tsx), [StartScreen](../apps/game-client/features/lobby/StartScreen.tsx), [AccountControls](../apps/game-client/features/account/AccountControls.tsx) | [Player stylesheet index](../apps/game-client/style.css) |
-| Match shell, connection status, or result | [GameScreen](../apps/game-client/features/match/GameScreen.tsx) | [Match layout](../apps/game-client/styles/match-layout.css), [result](../apps/game-client/styles/match-result.css) |
-| Hand, seats, battlefield, attachments, or counters | [Board](../apps/game-client/features/match/board), [match cards and graveyards](../apps/game-client/features/match/cards) | [Hand](../apps/game-client/styles/hand.css), [seats](../apps/game-client/styles/seats.css), [battlefield](../apps/game-client/styles/battlefield.css), [permanent status](../apps/game-client/styles/permanent-status.css) |
-| Priority, choices, targeting, or combat controls | [Match decisions](../apps/game-client/features/match/decisions) | [Phase controls](../apps/game-client/styles/phase-controls.css), [match decisions](../apps/game-client/styles/match-decisions.css), [targeting lines](../apps/game-client/styles/targeting-lines.css) |
-| Stack, logs, or playtest controls | [Match history](../apps/game-client/features/match/history), [Playtest](../apps/game-client/features/playtest) | [Stack](../apps/game-client/styles/stack.css), [match rail](../apps/game-client/styles/match-rail.css), [playtest](../apps/game-client/features/playtest/playtest.css) |
-| Deck library, catalog, validation, or text transfer | [Builder features](../apps/deck-builder/features), [draft and route coordination](../apps/deck-builder/App.tsx) | [Builder stylesheet index](../apps/deck-builder/style.css) |
-| Admin sign-in, accounts, configuration, logs, rooms, or Scenario Builder | [Admin pages](../apps/admin/pages), [common admin controls](../apps/admin/components/AdminControls.tsx) | [Admin stylesheet index](../apps/admin/style.css) |
-| Shared card art and face, navigation, builder controls, or feedback | [Shared UI public exports](../packages/ui/src/index.ts) | [Shared stylesheet index](../packages/ui/src/style.css) |
+[Shared design](#shared-design) · [Home and lobby](#home-and-lobby) · [Match board](#match-board) · [Responsive layout](#responsive-layout) · [Cards and inspection](#cards-and-inspection) · [Decisions and history](#decisions-and-history) · [Motion and sound](#motion-and-sound) · [Deck builder](#deck-builder) · [Administration and test rooms](#administration-and-test-rooms) · [Related docs](#related-docs)
 
-Match rendering takes projected player state from the client store. Match commands still use the existing action hooks and transport. Keep components that depend on match state in the player app. Shared UI takes display data and callbacks so the same component can serve multiple workspaces.
+## Shared design
 
-## How to add motion
-
-See the [card visuals demo](card-visuals-demo.md) for the fire effect, stack depth, and a Scenario Lab setup.
-
-| Change | Where it belongs |
+| I want to change | Open these files |
 | --- | --- |
-| Hover, focus, a local reveal, or panel visibility | Use a CSS transition or keyframe in the feature stylesheet. Include a reduced-motion rule and preserve a visible focus or selected state. |
-| Page loading or route changes | Reuse [page transitions](../packages/ui/src/motion/page-transition.tsx) and the [shared entrance styles](../packages/ui/src/styles/page-motion.css). |
-| Confirmed movement, damage, or a new visual cue | Derive the cue from the projected before and after views or a confirmed impact in [board-transitions.ts](../apps/game-client/features/match/motion/board-transitions.ts). Add a cue test in [board-transitions.test.ts](../tests/client/board-transitions.test.ts). |
-| Playing a board cue | Measure the card or zone with [board anchors](../apps/game-client/features/match/motion/board-anchors.ts). Reuse [card playback](../apps/game-client/features/match/motion/card-motion.ts), [impact playback](../apps/game-client/features/match/motion/impact-motion.ts), or the [overlay animation helper](../apps/game-client/features/match/motion/animate-overlay.ts). Put timings in [player UI config](../apps/game-client/config/ui.json). |
-| Board animation lifetime | [useBoardMotion](../apps/game-client/features/match/motion/useBoardMotion.ts) captures the old anchors, plays against the committed board, and cancels on resync, reduced-motion changes, or unmount. The overlay helper removes temporary visuals on finish or cancel. |
+| Palette, typography, text colors, borders, or shadows across apps | [theme.css](../packages/ui/src/styles/theme.css) defines the ink, brass, parchment and feedback colors, font stacks, radii, and shadows. The [shared stylesheet entry](../packages/ui/src/style.css) orders the shared layers. |
+| Workspace links, labels, breadcrumb, or account slot | [WorkspaceHeader.tsx](../packages/ui/src/navigation/WorkspaceHeader.tsx) and [workspace-header.css](../packages/ui/src/styles/workspace-header.css). The [shared navigation config](../packages/ui/src/config/navigation.json) owns labels and link keys. [Built](../apps/server/src/config/navigation.json) and [Vite](../apps/server/src/config/navigation.vite.json) server configs own destinations and instance labels. |
+| Shared card frame, face text, or mana pips | [CardSurface.tsx](../packages/ui/src/cards/CardSurface.tsx), [card-surface.css](../packages/ui/src/styles/card-surface.css), [ManaCost.tsx](../packages/ui/src/cards/ManaCost.tsx), and [mana-cost.css](../packages/ui/src/styles/mana-cost.css). [CardBack.tsx](../packages/ui/src/cards/CardBack.tsx) and [card-back.css](../packages/ui/src/styles/card-back.css) own the hidden face. |
+| Shared confirmations and feedback | [ConfirmDialog.tsx](../packages/ui/src/feedback/ConfirmDialog.tsx), [Toast.tsx](../packages/ui/src/feedback/Toast.tsx), and [toast.css](../packages/ui/src/styles/toast.css). Check the calling app for placement and page-specific dialog styles. |
 
-Keep the authoritative board visible and usable while animations play. The board coordinator waits for the next render to measure positions and leaves game commands, priority, and sync independent of playback. Preserve public-versus-private information in visual cues, especially when animating draws and reveals.
+Each app has a CSS import index that shows its cascade order. Start with the [game client](../apps/game-client/style.css), [deck builder](../apps/deck-builder/style.css), or [admin app](../apps/admin/style.css). Change shared UI for visuals that should move together across apps. Use feature CSS when only one view needs a change.
 
-For future work, reuse the existing flight effect for public reveal and return-to-zone motion when both anchors exist. Reuse the status pulse for confirmed status changes and the impact renderer for new damage treatments. Use the shared [reduced-motion preference](../packages/ui/src/motion/reduced-motion.ts) for JavaScript effects and the media query for CSS. Give each effect a static equivalent, such as the updated card state, a visible badge, or a log entry. Check desktop and narrow layouts and make sure resync and cancellation leave the board clean.
+## Home and lobby
 
-## References and decisions
+| Home | Signed-out lobby |
+| --- | --- |
+| ![Home hero with workspace navigation, Sign in, and Decks](screenshots/ui-guide/home.jpg) | ![Play lobby with room controls and sign-in gate](screenshots/ui-guide/lobby.jpg) |
 
-- Lichess groups game-round views separately from Chessground’s board animation. We followed that ownership split by keeping match components beside pure cue derivation and dedicated playback code. Our board needs zone and card anchors, so its sequencing stays specific to this game. [Lichess round view](https://github.com/lichess-org/lila/blob/master/ui/round/src/view/replay.ts) · [Chessground animation](https://github.com/lichess-org/chessground/blob/master/src/anim.ts)
-- Mantine’s transition component separates timing and lifecycle from rendered content. We use the same separation with shared page transitions, feature CSS, and one small Web Animations helper. CSS handles state changes where the browser owns layout, and measured trajectories use the existing Web Animations API. This fits the current app without adding a runtime dependency. [Mantine Transition source](https://github.com/mantinedev/mantine/blob/master/packages/%40mantine/core/src/components/Transition/Transition.tsx)
-- Motion’s accessibility guidance makes reduced motion a shared preference while leaving individual effects responsible for their fallback. We use that approach for page, scroll, and match effects. [Motion accessibility guide](https://motion.dev/docs/react-accessibility)
+| Visible area | Component | Design and behavior |
+| --- | --- | --- |
+| Home hero, shortcuts, owned decks and Resume | [Home.tsx](../apps/game-client/features/home/Home.tsx) | [home.css](../apps/game-client/styles/home.css), [home hero](../apps/game-client/assets/home-hero.webp), and [Play hero](../apps/game-client/assets/play-hero.webp). [App.tsx](../apps/game-client/App.tsx) chooses Home, lobby, or match and checks whether the current room can resume. |
+| Lobby room creation, join, readiness and deck selection | [StartScreen.tsx](../apps/game-client/features/lobby/StartScreen.tsx) and [LobbyDeckPicker.tsx](../apps/game-client/features/lobby/LobbyDeckPicker.tsx) | [lobby.css](../apps/game-client/styles/lobby.css), [deck picker CSS](../apps/game-client/features/lobby/lobby-deck-picker.css), and [lobby loading styles](../apps/game-client/styles/lobby-loading.css). [lobby-readiness.ts](../apps/game-client/features/lobby/lobby-readiness.ts) owns readiness labels and gates. |
+| Player sign-in and account menu | [AccountControls.tsx](../apps/game-client/features/account/AccountControls.tsx) | [account.css](../apps/game-client/styles/account.css). The account surfaces in the builder and admin have their own wrappers. |
+| Opening rock-paper-scissors | [OpeningRound.tsx](../apps/game-client/features/lobby/OpeningRound.tsx), mounted from [Battlefield.tsx](../apps/game-client/features/match/board/Battlefield.tsx) | [battlefield.css](../apps/game-client/styles/battlefield.css). [RPS smoke checklist](smoke-test-rps.md) covers the opening flow. |
 
-The refactor moved components and their helpers into named features, split all four large stylesheets into ordered sections, extracted builder and admin views, and separated reusable animation playback from cue detection. The CSS entries keep the same rule order and asset paths resolve to the same files.
+[Signed-in lobby example from the earlier walkthrough](screenshots/lobby.jpg).
 
-## Verification
+The [navigation and session architecture](navigation-session-architecture.md) explains route and resume behavior. The [pregame UX audit](pregame-ux-audit-2026-11-18.md) records the earlier audit.
 
-Type checking and all production builds passed. The final full test run passed
-4,382 tests across 268 files. In the local demo, a card flew from hand to board,
-landed, and left no temporary animation element behind. The lobby fit a
-390-pixel viewport, the deck builder filtered its catalog, and the admin
-sign-in loaded with its layout styles.
+## Match board
+
+![Desktop match with lands on the left, creatures at center, a fanned hand below, and the phase dock on the right](screenshots/ui-guide/battlefield.jpg)
+
+The match screenshot was captured in a local Scenario Lab game. The seat switcher and **Edit board** at the very top belong to the lab. The board beneath uses the normal match screen and the same presentation components as public play.
+
+| Where to look in the screenshot | Structure | Size and appearance |
+| --- | --- | --- |
+| Whole table, Live/Retry status and result | [GameScreen.tsx](../apps/game-client/features/match/GameScreen.tsx) | [match-layout.css](../apps/game-client/styles/match-layout.css) owns board lanes and the [table background](../apps/game-client/assets/battle-table.webp). [match-result.css](../apps/game-client/styles/match-result.css) owns the end-of-match overlay. |
+| Lands and resources at left, creatures and other permanents around the center | [Battlefield.tsx](../apps/game-client/features/match/board/Battlefield.tsx) and [PermanentHalf.tsx](../apps/game-client/features/match/board/PermanentHalf.tsx) | [battlefield.css](../apps/game-client/styles/battlefield.css) owns row order, slot sizing, scrolling, and tapped tilt. Lands use the regular permanent width. Smaller support slots and crowded front rows use the corresponding size caps. |
+| Life totals, decks, graveyards, and available mana | [OpponentInfo.tsx](../apps/game-client/features/match/board/OpponentInfo.tsx), [PlayerInfo.tsx](../apps/game-client/features/match/board/PlayerInfo.tsx), and [Graveyards.tsx](../apps/game-client/features/match/cards/Graveyards.tsx) | [seats.css](../apps/game-client/styles/seats.css) places seat details and mana. [battlefield.css](../apps/game-client/styles/battlefield.css) styles the open pile viewer. |
+| Fanned hand along the bottom | [Hand.tsx](../apps/game-client/features/match/board/Hand.tsx) | [hand.css](../apps/game-client/styles/hand.css) owns overlap, fan, scroll and hover lift. The hand's width and reserved vertical space come from the board variables in [match-layout.css](../apps/game-client/styles/match-layout.css). |
+| Center turn marker and right-side phase dock | [Battlefield.tsx](../apps/game-client/features/match/board/Battlefield.tsx) renders the turn marker. [GameScreen.tsx](../apps/game-client/features/match/GameScreen.tsx) places [PhaseBar.tsx](../apps/game-client/features/match/decisions/PhaseBar.tsx). | [battlefield.css](../apps/game-client/styles/battlefield.css) styles the center line. [phase-controls.css](../apps/game-client/styles/phase-controls.css) styles the phase strip and button. [match-layout.css](../apps/game-client/styles/match-layout.css) owns the grid position. |
+
+### Responsive layout
+
+![390 by 844 match showing the simplified hand and the phase control beside it](screenshots/ui-guide/battlefield-narrow.jpg)
+
+For desktop board proportions, start in the board stage in [match-layout.css](../apps/game-client/styles/match-layout.css). **Side lanes** use the variable `--board-side`. **Lands and creatures** start from `--permanent-width`, with `--support-width` for smaller support slots and `--crowded-width` for busy front rows. **Hand cards** use `--hand-card-width`, while `--hand-shelf` accounts for card aspect ratio and lift. [battlefield.css](../apps/game-client/styles/battlefield.css) and [hand.css](../apps/game-client/styles/hand.css) apply those values.
+
+The board uses bounded sizes through `clamp()`, container-width units, and dynamic viewport-height units. At a **44rem match container**, [responsive.css](../apps/game-client/styles/responsive.css) overrides those variables, unfolds the hand, relocates the stack and log rail, and positions the phase button beside the hand. The same file has separate short-viewport rules and the Home/lobby single-column rule. The [builder](../apps/deck-builder/styles/responsive.css) and [admin](../apps/admin/styles/responsive.css) own their respective breakpoints.
+
+When adjusting the layout, compare a wide board, a short window, a narrow window, and a crowded field. Check the hand's focal card and keyboard focus, the phase button's reachability, and horizontal scrolling inside card lanes. [Board rendering tests](../tests/client/board-render.test.ts) and [grouping tests](../tests/client/board-grouping.test.ts) cover structure and grouping. Browser captures show the resulting proportions.
+
+### Cards and inspection
+
+| I want to change | Open these files |
+| --- | --- |
+| Card art, crop, framing, title, or printed face | [CardSurface.tsx](../packages/ui/src/cards/CardSurface.tsx) and [card-surface.css](../packages/ui/src/styles/card-surface.css) own shared portrait and battlefield faces. Artwork is resolved by stable definition ID in [card-art.ts](../packages/ui/src/cards/card-art.ts), with the files and provenance in the [art directory](../packages/ui/src/assets/card-art) and [manifest](../packages/ui/src/assets/card-art/manifest.json). |
+| Printed rules text or its match display | Edit the relevant definition in [catalog cards](../apps/server/src/catalog/cards) for the data. [CardDetail.tsx](../packages/ui/src/cards/CardDetail.tsx) and [card-detail.css](../packages/ui/src/styles/card-detail.css) own the shared detail view. [MatchCardFace.tsx](../apps/game-client/features/match/cards/MatchCardFace.tsx) owns match preview and inspection on hover, focus, hold, and the inspection key **I**. [match-rail.css](../apps/game-client/styles/match-rail.css) positions the match preview. |
+| Which battlefield copies stack, the count badge, or the picker | [grouping.ts](../apps/game-client/features/match/board/layout/grouping.ts), [PermanentHalf.tsx](../apps/game-client/features/match/board/PermanentHalf.tsx), [PermanentStackPicker.tsx](../apps/game-client/features/match/board/PermanentStackPicker.tsx), and [battlefield.css](../apps/game-client/styles/battlefield.css). [CardStackDepth.tsx](../apps/game-client/features/match/cards/CardStackDepth.tsx) and [card-stack-depth.css](../apps/game-client/styles/card-stack-depth.css) draw the decorative card edges. |
+| Counters, damage marks, attachment tabs, or ongoing effects | [PermanentStatus.tsx](../apps/game-client/features/match/board/PermanentStatus.tsx), [permanent-statuses.ts](../apps/game-client/features/match/board/permanent-statuses.ts), and [permanent-status.css](../apps/game-client/styles/permanent-status.css). [PermanentHalf.tsx](../apps/game-client/features/match/board/PermanentHalf.tsx) renders attached cards and their tabs. [permanent-effects.ts](../apps/server/src/projection/permanent-effects.ts) owns which applied effect details reach the browser. |
+| Browse a graveyard, public reveals, or an offered library selection | [Graveyards.tsx](../apps/game-client/features/match/cards/Graveyards.tsx), [CardTray.tsx](../apps/game-client/features/match/cards/CardTray.tsx), [CardObservations.tsx](../apps/game-client/features/match/cards/CardObservations.tsx), and [battlefield.css](../apps/game-client/styles/battlefield.css) for the current tray layout. [Card zone browser QA](reports/CARD_ZONE_QA.md) shows both seat views and narrow selection examples. |
+
+The game's card click, context menu, and keyboard behavior are in [CardComponent.tsx](../apps/game-client/features/match/cards/CardComponent.tsx) and [ContextMenu.tsx](../apps/game-client/features/match/decisions/ContextMenu.tsx). [card-interaction.css](../apps/game-client/styles/card-interaction.css) owns match-specific interaction and emphasis. See [card frames and effect examples](card-visuals-demo.md) for a closer look at faces and pile depth.
+
+### Decisions and history
+
+| Selected spell target | Spell on the stack |
+| --- | --- |
+| ![Selected Fireball target, connection line, and confirmation buttons](screenshots/ui-guide/spell-targeting.jpg) | ![Fireball on the right-hand stack with Pass response beneath it](screenshots/ui-guide/spell-stack.jpg) |
+
+The targeting capture shows the caster. The stack capture shows the defending seat after priority passes to it.
+
+| I want to change | Open these files |
+| --- | --- |
+| Phase labels, Pass button, or priority settings | [PhaseBar.tsx](../apps/game-client/features/match/decisions/PhaseBar.tsx), [RoomControls.tsx](../apps/game-client/features/match/decisions/RoomControls.tsx), [AutoPassControl.tsx](../apps/game-client/features/match/decisions/AutoPassControl.tsx), and [phase-controls.css](../apps/game-client/styles/phase-controls.css). See [automatic priority](auto-pass-controls.md) for what Auto, Full Control, and Pass for this turn submit. |
+| Target markers, selection line, and confirmation | [TargetSelector.tsx](../apps/game-client/features/match/decisions/TargetSelector.tsx) and [targeting.ts](../apps/game-client/features/match/decisions/targeting.ts) own the local targeting draft. [TargetingLines.tsx](../apps/game-client/features/match/decisions/TargetingLines.tsx) and [targeting-lines.css](../apps/game-client/styles/targeting-lines.css) draw links. [match-decisions.css](../apps/game-client/styles/match-decisions.css) styles the prompt. [Server target groups](../apps/server/src/projection/target-groups.ts) carry the legal candidates. |
+| Modes, costs, required decisions, or the waiting prompt | [ChoicePanel.tsx](../apps/game-client/features/match/decisions/ChoicePanel.tsx), [match-decisions.css](../apps/game-client/styles/match-decisions.css), and [server choice projection](../apps/server/src/projection/choice-view.ts). [useGameActions.ts](../apps/game-client/hooks/useGameActions.ts) submits the chosen action. |
+| Declare attackers, choose blockers, or assign damage | [CombatDisplay.tsx](../apps/game-client/features/match/decisions/CombatDisplay.tsx), [RoomControls.tsx](../apps/game-client/features/match/decisions/RoomControls.tsx), [combatSelection.ts](../apps/game-client/store/combatSelection.ts), and [match-decisions.css](../apps/game-client/styles/match-decisions.css). [Combat engine](combat-engine.md) covers rule flow. |
+| Stack order, summary text, or Log drawer | [StackDisplay.tsx](../apps/game-client/features/match/history/StackDisplay.tsx), [stack-description.ts](../apps/game-client/features/match/history/stack-description.ts), [LogDrawer.tsx](../apps/game-client/features/match/history/LogDrawer.tsx), and [GameLog.tsx](../apps/game-client/features/match/history/GameLog.tsx). Change placement in [match-rail.css](../apps/game-client/styles/match-rail.css) and appearance in [stack.css](../apps/game-client/styles/stack.css) for the stack and [match-decisions.css](../apps/game-client/styles/match-decisions.css) for the log. [game-log-entry.ts](../apps/game-client/features/match/history/game-log-entry.ts) formats the per-seat history. |
+
+![Declare Attackers with an attacker selected and the Attack with 1 button in the phase dock](screenshots/ui-guide/combat-declaration.jpg)
+
+### Motion and sound
+
+![Fireball resolution in four captured frames, from the stack to a hit at the defending life total](screenshots/ui-guide/fireball.gif)
+
+[Static impact screenshot](screenshots/card-visuals/fireball-player.jpg) · [Six-color examples and setup](card-visuals-demo.md)
+
+| Edit | Owner |
+| --- | --- |
+| Hover, focus, badges, or a local panel transition | Start in the feature stylesheet. Page entrance uses [page-transition.tsx](../packages/ui/src/motion/page-transition.tsx) and [page-motion.css](../packages/ui/src/styles/page-motion.css). |
+| Detect a draw, card move, token appearance, or state pulse | [board-transitions.ts](../apps/game-client/features/match/motion/board-transitions.ts) compares accepted player views. [card-motion.ts](../apps/game-client/features/match/motion/card-motion.ts) plays the cue. [board-motion.css](../apps/game-client/styles/board-motion.css) styles movement overlays. |
+| Fireball travel, hit burst, or combat contact | [damage-impacts.ts](../apps/server/src/projection/damage-impacts.ts) projects applied public damage. [impact-motion.ts](../apps/game-client/features/match/motion/impact-motion.ts) plays it and [board-impact.css](../apps/game-client/styles/board-impact.css) owns the palette and damage shapes. |
+| Draw, heal, counter, buff, and destruction accents | [effect-visuals.ts](../apps/server/src/projection/effect-visuals.ts) projects confirmed effects from visible single-color sources. [effect-motion.ts](../apps/game-client/features/match/motion/effects/effect-motion.ts) owns the keyframes and [effect-marks.css](../apps/game-client/styles/effect-marks.css) owns the shapes. |
+| Timing, visual anchors, cleanup, or sound | [ui.json](../apps/game-client/config/ui.json) owns motion durations in milliseconds. [board-anchors.ts](../apps/game-client/features/match/motion/board-anchors.ts) measures cards, life totals, and piles. [useBoardMotion.ts](../apps/game-client/features/match/motion/useBoardMotion.ts) coordinates playback and reset. [animate-overlay.ts](../apps/game-client/features/match/motion/animate-overlay.ts) removes finished or canceled overlays. [useMatchAudio.ts](../apps/game-client/features/match/audio/useMatchAudio.ts) owns the sound toggle and playback. |
+
+The match renders the latest accepted seat view first. [SyncService](../apps/server/src/rooms/sync-service.ts) attaches confirmed public cues to the [view delta](../packages/protocol/src/deltas/view-delta.ts). [gameStore.ts](../apps/game-client/store/gameStore.ts) takes the accepted update and the motion hook measures the rendered board. Keep transient effects pointer-transparent and leave priority and commands independent of animation. Give each cue a static equivalent through the board state, a status badge, or the log. Use the [shared reduced-motion preference](../packages/ui/src/motion/reduced-motion.ts) for JavaScript and the media query for CSS. [Board motion tests](../tests/client/board-motion.test.ts), [transition tests](../tests/client/board-transitions.test.ts), and [server effect tests](../tests/server/effect-visuals.test.ts) cover the trigger and playback boundaries.
+
+## Deck builder
+
+| Deck library | Deck editor |
+| --- | --- |
+| ![Deck library with the recoverable draft and library actions](screenshots/ui-guide/deck-library.jpg) | ![Deck editor with catalog filters, card tiles and the draft summary](screenshots/ui-guide/deck-editor.jpg) |
+
+| Visible area | Component | Design and behavior |
+| --- | --- | --- |
+| Deck library, tiles, deck count, and library actions | [DeckLibrary.tsx](../apps/deck-builder/features/library/DeckLibrary.tsx) | [library.css](../apps/deck-builder/styles/library.css) and [page-header.css](../apps/deck-builder/styles/page-header.css). The latter loads the [deck header image](../apps/deck-builder/assets/deck-header.webp). |
+| Catalog search, filters, grid and Add buttons | [CardCatalog.tsx](../apps/deck-builder/features/editor/CardCatalog.tsx) and shared [BuilderControls.tsx](../packages/ui/src/builder/BuilderControls.tsx) | [catalog.css](../apps/deck-builder/styles/catalog.css) owns grid appearance. Shared faces come from [CardSurface.tsx](../packages/ui/src/cards/CardSurface.tsx). |
+| Draft, deck rows, validation, save and import/export | [App.tsx](../apps/deck-builder/App.tsx), [DeckPreview.tsx](../apps/deck-builder/features/editor/DeckPreview.tsx), and [DeckTransfer.tsx](../apps/deck-builder/features/transfer/DeckTransfer.tsx) | [workbench.css](../apps/deck-builder/styles/workbench.css), [deck-editor.css](../apps/deck-builder/styles/deck-editor.css), and [deck-validation-and-list.css](../apps/deck-builder/styles/deck-validation-and-list.css). [model.ts](../apps/deck-builder/model.ts) owns draft transformations. [ui.json](../apps/deck-builder/config/ui.json) owns list size and import limits. |
+| Sign-in, handoff to Play, and draft recovery | [AccountMenu.tsx](../apps/deck-builder/features/account/AccountMenu.tsx), [handoff.ts](../apps/deck-builder/handoff.ts), and [storage.ts](../apps/deck-builder/storage.ts) | [account.css](../apps/deck-builder/styles/account.css) for the menu. [Deck builder architecture](deck-builder-architecture.md) explains storage and live play handoff. |
+
+## Administration and test rooms
+
+| Scenario Builder | Live board editor |
+| --- | --- |
+| ![Scenario Builder with the scenario selection tools and starting setup form](screenshots/ui-guide/scenario-builder.jpg) | ![Paused match showing board edit controls for the current test position](screenshots/ui-guide/board-editor.jpg) |
+
+| I want to change | Open these files |
+| --- | --- |
+| Admin sidebar, sign-in, and route labels | [Admin App.tsx](../apps/admin/App.tsx), [router.ts](../apps/admin/router.ts), and [SignIn.tsx](../apps/admin/pages/SignIn.tsx). [shell.css](../apps/admin/styles/shell.css) and [sign-in.css](../apps/admin/styles/sign-in.css) own their appearance. |
+| Operational rooms, logs, accounts, or settings | [Rooms.tsx](../apps/admin/pages/Rooms.tsx), [Logs.tsx](../apps/admin/pages/Logs.tsx), [Accounts.tsx](../apps/admin/pages/Accounts.tsx), and [Configuration.tsx](../apps/admin/pages/Configuration.tsx). Start with [AdminControls.tsx](../apps/admin/components/AdminControls.tsx), [page-controls.css](../apps/admin/styles/page-controls.css), [room-inspector.css](../apps/admin/styles/room-inspector.css), and [settings.css](../apps/admin/styles/settings.css). [ui.json](../apps/admin/config/ui.json) owns page size and polling interval. |
+| Scenario draft form and admin Test Rooms | [Scenarios.tsx](../apps/admin/pages/Scenarios.tsx) and [scenario-workbench.css](../apps/admin/styles/scenario-workbench.css). Shared catalog controls are in [BuilderControls.tsx](../packages/ui/src/builder/BuilderControls.tsx). |
+| Player-side Test Rooms, control both seats, or Edit board | [OperatorTestRooms.tsx](../apps/game-client/features/playtest/OperatorTestRooms.tsx), [PlaytestScreen.tsx](../apps/game-client/features/playtest/PlaytestScreen.tsx), [Editor.tsx](../apps/game-client/features/playtest/Editor.tsx), and [playtest.css](../apps/game-client/features/playtest/playtest.css). The playtest wrapper mounts the same [GameScreen.tsx](../apps/game-client/features/match/GameScreen.tsx). |
+
+[Admin architecture](admin-architecture.md) explains operations and access. [Scenario Lab setup](scenario-lab-architecture.md) and the [illustrated tester manual](tester-manual/README.md) show how to run the lab and reproduce a specific state.
+
+## Related docs
+
+| Read this | When you need |
+| --- | --- |
+| [Match presentation and sync notes](game-ui-poc.md) | Board anchors, persistent effects, recovery behavior, early rendering tradeoffs, and table art provenance. |
+| [Card frames and effects demo](card-visuals-demo.md) | Fireball setup, stacked cards, the six effect treatments, and card art provenance. |
+| [Card zone browser QA](reports/CARD_ZONE_QA.md) and [historical motion QA](test-room-motion-browser-qa.md) | Evidence from earlier browser passes. Use the dates on the reports when comparing their captures with this guide. |
+| [Deck builder architecture](deck-builder-architecture.md), [admin architecture](admin-architecture.md), and [navigation and sessions](navigation-session-architecture.md) | Data contracts, routes, permissions, and persistence behind each workspace. |
+| [Concept map](MAP.md) and [architecture reference](../ARCHITECTURE.md) | Engine, transport, and projection ownership beyond the UI. |
+
+## Refresh the guide
+
+The live captures in [ui-guide](screenshots/ui-guide) use local demo data. The battlefield and effects use the [six-color Scenario Lab setup](card-visuals-demo.md#shared-color-treatments). Desktop captures are 1280 × 720 and the narrow match is 390 × 844. The Fireball GIF is a short sequence of real frames. It illustrates the order of the visual beats. Use the config for actual durations.
+
+When a visible screen changes, update its source row and recapture the affected view. Use the [local lab setup](scenario-lab-architecture.md#start-the-local-lab) for match screenshots, normal game actions for resolution, and an anonymous or synthetic local account for public UI captures. For a short effect, capture the setup, one frame in flight or at contact, and the resolved state. Verify focus, narrow layout, and reduced motion where those behaviors are involved.

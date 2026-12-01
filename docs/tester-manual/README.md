@@ -2,6 +2,8 @@
 
 Use Test Rooms to reproduce a card effect, check combat, or investigate the game screen. One Tester account controls both seats in the same tab. Test games use the same match screen and normal game actions as ordinary matches.
 
+For the source files behind each screen and control, see the [UI design guide](../frontend-map.md#administration-and-test-rooms).
+
 ## Sign in and open a room
 
 1. Open [Test Rooms on the local lab](http://localhost:3005/play/test-rooms).
