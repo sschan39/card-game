@@ -1,10 +1,11 @@
 import { reducedMotionQuery } from '@card-game/ui';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
-import type { DamageImpactView, PlayerView } from '@card-game/protocol';
+import type { DamageImpactView, EffectVisualView, PlayerView } from '@card-game/protocol';
 import { useGameStore } from '../../../store/gameStore';
 import { deriveBoardCues, deriveImpactCues, type BoardCue } from './board-transitions';
 import { impactAnchor, measureAnchors, type Anchor, type Anchors } from './board-anchors';
 import { playImpact } from './impact-motion';
+import { effectAnchor, playEffectVisual } from './effects/effect-motion';
 import { playCue, playFlight, playTokenCue } from './card-motion';
 import { clientUi } from '../../../config';
 
@@ -15,7 +16,7 @@ const timing = clientUi.boardMotion;
  */
 export function useBoardMotion(board: RefObject<HTMLDivElement | null>, layer: RefObject<HTMLDivElement | null>, room: PlayerView | null, impactSound?: (delay: number) => void) {
   const seq = useGameStore(state => state.lastSeq);
-  const pending = useRef<{ view: PlayerView; anchors: Anchors; cues: BoardCue[]; impacts: DamageImpactView[] } | null>(null);
+  const pending = useRef<{ view: PlayerView; anchors: Anchors; cues: BoardCue[]; impacts: DamageImpactView[]; effectVisuals: EffectVisualView[] } | null>(null);
   const active = useRef(new Set<Animation>());
   const awaitingSnapshotRender = useRef(false);
 
@@ -38,12 +39,16 @@ export function useBoardMotion(board: RefObject<HTMLDivElement | null>, layer: R
       if (pending.current) {
         pending.current.cues = deriveBoardCues(pending.current.view, next.room);
         pending.current.impacts = [...pending.current.impacts, ...next.lastImpacts ?? []].slice(0, 12);
+        pending.current.effectVisuals = [...pending.current.effectVisuals, ...next.lastEffectVisuals ?? []].slice(0, 12);
         return;
       }
       if (reduced?.matches || !previous.room || typeof board.current?.animate !== 'function') return;
       const cues = deriveBoardCues(previous.room, next.room);
       const impacts = next.lastImpacts ?? [];
-      if (cues.length || impacts.length) pending.current = { view: previous.room, anchors: measureAnchors(board.current), cues, impacts };
+      const effectVisuals = next.lastEffectVisuals ?? [];
+      if (cues.length || impacts.length || effectVisuals.length) {
+        pending.current = { view: previous.room, anchors: measureAnchors(board.current), cues, impacts, effectVisuals };
+      }
     });
     reduced?.addEventListener('change', reset);
     return () => {
@@ -94,11 +99,30 @@ export function useBoardMotion(board: RefObject<HTMLDivElement | null>, layer: R
       const animation = playCue({ kind: 'number', at, amount: -amount }, frame.anchors, after, effects, contact.get(at));
       if (animation) animations.push(animation);
     }
+    const effectMarks = new Map<Anchor, Set<string>>();
+    const enhancedPulses = new Set<string>();
+    for (const visual of frame.effectVisuals) {
+      const at = effectAnchor(visual);
+      const anchor = after.get(at) ?? frame.anchors.get(at);
+      if (!anchor) continue;
+      if (visual.kind === 'counter' || visual.kind === 'grow') enhancedPulses.add(at);
+      if (visual.kind === 'destroy' && !after.has(at) && !departures.has(at)) {
+        departures.set(at, { delay: timing.destroyDepartureMs, holdOrigin: true });
+      }
+
+      const key = `${visual.kind}:${visual.color}`;
+      const rendered = effectMarks.get(anchor) ?? new Set<string>();
+      if (rendered.has(key)) continue;
+      rendered.add(key);
+      effectMarks.set(anchor, rendered);
+      animations.push(playEffectVisual(visual, anchor, effects));
+    }
     const animatedTokens = { 'token-appear': new Set<Anchor>(), 'token-cease': new Set<Anchor>() };
     let played = 0;
     for (const cue of frame.cues) {
       if (played >= 12) break;
       if (cue.kind === 'number' && damage.has(cue.at)) continue;
+      if (cue.kind === 'pulse' && enhancedPulses.has(cue.at)) continue;
       if (cue.kind === 'draw-hidden') {
         const origin = frame.anchors.get(cue.from);
         const destination = after.get(cue.to);

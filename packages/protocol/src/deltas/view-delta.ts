@@ -14,8 +14,15 @@ export interface DamageImpactView {
   amount?: number;
   color?: ManaColor;
 }
+/** One confirmed effect. The cue carries only its public destination and presentation color. */
+export type EffectVisualView = { color: ManaColor } & (
+  | { kind: 'draw' | 'heal'; target: Extract<ImpactAnchor, { kind: 'player' }> }
+  | { kind: 'counter' | 'grow' | 'destroy'; target: Extract<ImpactAnchor, { kind: 'permanent' }> }
+);
+
 export interface ViewDelta extends Versioned {
   viewerId: string; roomId: string; seq: number; timestamp: number; action?: string;
   playerId?: string; commandId?: string; changes: ViewChange[]; notifications?: PublicNotification[];
   impacts?: DamageImpactView[];
+  effectVisuals?: EffectVisualView[];
 }

@@ -1,0 +1,91 @@
+/* Confirmed effect marks reuse the damage palette. The effect selects the shape. */
+.board-effect-mark {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: clamp(2.7rem, 6.5cqi, 5rem);
+  aspect-ratio: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.board-effect-mark::before,
+.board-effect-mark::after {
+  content: '';
+  position: absolute;
+}
+
+.board-effect-mark[data-effect='draw']::before {
+  inset: 26% 0;
+  border-radius: 50%;
+  border-block: 0.16rem solid var(--impact);
+  box-shadow: 0 0 0.7rem var(--impact);
+  transform: rotate(-18deg);
+}
+
+.board-effect-mark[data-effect='draw']::after {
+  inset: 35% 12%;
+  border-radius: 50%;
+  border-block: 0.1rem solid var(--core);
+  transform: rotate(-18deg);
+}
+
+.board-effect-mark[data-effect='heal']::before {
+  inset: 10%;
+  border-radius: 50%;
+  border: 0.12rem solid var(--impact);
+  background: radial-gradient(circle, var(--core), transparent 66%);
+  box-shadow: inset 0 0 0.65rem var(--impact), 0 0 0.85rem var(--impact);
+}
+
+.board-effect-mark[data-effect='heal']::after {
+  inset: 31%;
+  background: var(--core);
+  clip-path: polygon(38% 0, 62% 0, 62% 38%, 100% 38%, 100% 62%, 62% 62%, 62% 100%, 38% 100%, 38% 62%, 0 62%, 0 38%, 38% 38%);
+}
+
+.board-effect-mark[data-effect='counter']::before {
+  inset: 22%;
+  background: linear-gradient(115deg, var(--core) 12%, var(--impact) 55%, var(--core) 74%);
+  clip-path: polygon(50% 0, 92% 37%, 72% 83%, 50% 100%, 22% 77%, 8% 37%);
+}
+
+.board-effect-mark[data-effect='counter']::after {
+  inset: 4%;
+  background: repeating-conic-gradient(from 12deg, var(--core) 0 4deg, transparent 6deg 60deg);
+  mask-image: radial-gradient(circle, transparent 34%, #000 57%, transparent 69%);
+}
+
+.board-effect-mark[data-effect='counter'][data-impact='red']::before {
+  border-radius: 55% 45% 58% 42%;
+  background: radial-gradient(ellipse at 50% 62%, var(--core), var(--impact) 48%, transparent 73%);
+  clip-path: polygon(49% 0, 68% 37%, 82% 23%, 94% 62%, 80% 98%, 26% 100%, 9% 59%, 30% 42%);
+}
+
+.board-effect-mark[data-effect='grow']::before {
+  inset: 11%;
+  border-radius: 50%;
+  border: 0.16rem solid transparent;
+  border-block-color: var(--impact);
+  box-shadow: inset 0 0 0.8rem var(--impact);
+}
+
+.board-effect-mark[data-effect='grow']::after {
+  inset: 24% 18%;
+  border-radius: 52% 44% 50% 52%;
+  border: 0.13rem solid transparent;
+  border-block-color: var(--core);
+  transform: rotate(-32deg);
+}
+
+.board-effect-mark[data-effect='destroy']::before {
+  inset: 7%;
+  border-radius: 44%;
+  background: radial-gradient(circle, #110b1c 0 28%, var(--impact) 49%, transparent 68%);
+  box-shadow: inset 0 0 0.65rem var(--impact);
+}
+
+.board-effect-mark[data-effect='destroy']::after {
+  inset: 10%;
+  background: repeating-conic-gradient(from 15deg, var(--core) 0 6deg, transparent 9deg 72deg);
+  mask-image: radial-gradient(circle, transparent 17%, #000 33%, transparent 65%);
+}

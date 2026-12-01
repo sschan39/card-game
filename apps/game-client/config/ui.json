@@ -19,6 +19,8 @@
     "tokenCeaseMs": 350,
     "statusPulseMs": 440,
     "floatingNumberMs": 690,
-    "hitFlashMs": 420
+    "hitFlashMs": 420,
+    "effectVisualMs": 460,
+    "destroyDepartureMs": 150
   }
 }

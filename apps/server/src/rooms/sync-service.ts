@@ -16,6 +16,7 @@ import * as path from 'path';
 import type { ViewDelta } from '@card-game/protocol';
 import { projectViewDelta, projectViewDeltas } from '../projection/delta-projector';
 import { projectDamageImpact } from '../projection/damage-impacts';
+import { projectEffectVisual } from '../projection/effect-visuals';
 import { canSeeStackSource, canSeeRetainedSource } from '../projection/reveal-policy';
 
 export type { DeltaChange, StateDelta };
@@ -456,10 +457,15 @@ export class SyncService {
     const playerId = projected.viewerId;
     const notifications: NonNullable<ViewDelta['notifications']> = [];
     const impacts: NonNullable<ViewDelta['impacts']> = [];
+    const effectVisuals = new Map<string, NonNullable<ViewDelta['effectVisuals']>[number]>();
     for (const event of delta.batches?.flatMap(batch => batch.events) ?? []) {
       if (event.eventId === 'DAMAGE_DEALT' && impacts.length < 12) {
         const impact = projectDamageImpact(event, before, room, playerId);
         if (impact) impacts.push(impact);
+      }
+      if (effectVisuals.size < 12) {
+        const visual = projectEffectVisual(event, before, room, playerId);
+        if (visual) effectVisuals.set(JSON.stringify(visual), visual);
       }
       if (event.eventId === 'ACTION_RESOLVED') notifications.push({ eventId: event.eventId, eventUuid: event.eventUuid,
         summary: 'Resolved immediately: ' + (canSeeStackSource(room, playerId, event.payload.stackObj) ? describeStackObject(room, event.payload.stackObj, playerId, event.payload.effects) : 'Hidden source') });
@@ -470,6 +476,7 @@ export class SyncService {
       ...projected,
       ...(notifications.length ? { notifications } : {}),
       ...(impacts.length ? { impacts } : {}),
+      ...(effectVisuals.size ? { effectVisuals: [...effectVisuals.values()] } : {}),
     };
   }
 

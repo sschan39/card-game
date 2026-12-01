@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DamageImpactView, PlayerView } from '@card-game/protocol';
+import type { DamageImpactView, EffectVisualView, PlayerView } from '@card-game/protocol';
 import { cardAnchor, measureAnchors, seatAnchor, stackAnchor } from '@client/features/match/motion/board-anchors';
 import { playImpact } from '@client/features/match/motion/impact-motion';
 import { clientUi } from '@client/config';
@@ -132,8 +132,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function publish(room: PlayerView, seq: number, viewUpdate: 'delta' | 'snapshot' = 'delta', lastImpacts?: DamageImpactView[]) {
-  useGameStore.setState({ room, roomSync: 'live', lastSeq: seq, viewUpdate, lastImpacts });
+function publish(room: PlayerView, seq: number, viewUpdate: 'delta' | 'snapshot' = 'delta', lastImpacts?: DamageImpactView[], lastEffectVisuals?: EffectVisualView[]) {
+  useGameStore.setState({ room, roomSync: 'live', lastSeq: seq, viewUpdate, lastImpacts, lastEffectVisuals });
 }
 
 function mount(room: PlayerView) {
@@ -177,6 +177,36 @@ it('measures visible anchors and maps grouped tokens to a single visible card', 
   expect([...measured.keys()]).toEqual(['first', 'second', 'third']);
   expect(measured.get('second')).toBe(measured.get('first'));
   expect(measured.get('third')).toMatchObject({ card: grouped.card, tokenMembers: ['first', 'second', 'third'] });
+});
+
+describe('confirmed effect motion', () => {
+  const player = { kind: 'player', playerId: 'player1' } as const;
+  const permanent = { kind: 'permanent', cardUuid: 'creature', zoneRevision: 0 } as const;
+  const effects: { visual: EffectVisualView; key: string }[] = [
+    { visual: { color: 'blue', kind: 'draw', target: player }, key: seatAnchor('deck', 'player1') },
+    { visual: { color: 'yellow', kind: 'heal', target: player }, key: seatAnchor('life', 'player1') },
+    { visual: { color: 'white', kind: 'counter', target: permanent }, key: 'battlefield:creature:0' },
+    { visual: { color: 'green', kind: 'grow', target: permanent }, key: 'battlefield:creature:0' },
+    { visual: { color: 'black', kind: 'destroy', target: permanent }, key: 'battlefield:creature:0' },
+  ];
+
+  it.each(effects)('plays and cleans up $visual.color $visual.kind at its measured destination', ({ visual, key }) => {
+    const room = createTestRoom();
+    board.anchors = [anchor(key, rect(100, 120))];
+    const { commit, impactSound } = mount(room);
+    publish(room, 2, 'delta', undefined, [visual, visual]);
+    if (visual.kind === 'destroy') board.anchors = [];
+    commit();
+
+    expect(layer.children).toHaveLength(1);
+    const [mark] = layer.children;
+    expect(mark.dataset).toEqual({ effect: visual.kind, impact: visual.color });
+    expect(mark.motions[0].frames[0].transform).toContain('120px, calc(150px');
+    expect(mark.motions[0].options.duration).toBe(timing.effectVisualMs);
+    expect(impactSound).not.toHaveBeenCalled();
+    mark.motions[0].finish();
+    expect(layer.children).toEqual([]);
+  });
 });
 
 describe('board damage motion', () => {

@@ -21,6 +21,31 @@ For a creature impact, attack with 諸界火術士 and choose 火槍團下等兵
 
 ## Animation plan
 
+### Shared color treatments
+
+The same animation works for any card with the corresponding applied effect.
+The server projects the confirmed effect and its public destination. The
+client chooses the silhouette from the effect and the palette from the source's
+color.
+
+| Color | Animation | Example |
+| --- | --- | --- |
+| Red | Flame projectile and hit burst on confirmed damage | 破裂火球 |
+| Blue | Ripples at the deck while cards are drawn | 狂海幻力 |
+| White | Frost crystal on a permanent that gains a counter | 巨龍的祝福 |
+| Black | Collapsing ring where a permanent is destroyed | 死亡組裝 |
+| Green | Rising spiral when a permanent gains power or toughness | 風靈再生 |
+| Yellow | Gold halo at the life total on confirmed healing | 聖能術 · 速 |
+
+The [server projector](../apps/server/src/projection/effect-visuals.ts)
+derives these marks from applied rules events. The
+[client playback](../apps/game-client/features/match/motion/effects/effect-motion.ts)
+uses measured card, deck, and life-total positions. The
+[effect styles](../apps/game-client/styles/effect-marks.css) share the existing
+damage palette. Private sources, ordinary turn draws, and changes of zero
+remain on the regular board-motion path. Grouped permanents share one mark per
+effect and color.
+
 Use the same three beats for future damage treatments. Give each effect a readable source and silhouette, a path that fits the visible target, and a short contact effect with the result. Reuse the existing overlay cleanup and reduced-motion behavior. Keep backend cues and UI playback separate so the animation can change without changing a card definition or rules.
 
 For additional styles, start with a distinct silhouette for each element. Ice can use a shard, lightning a brief fork, and poison a drifting plume. Keep the hit short when several targets resolve together. Test a player target, a permanent that survives, and one that leaves play. Check that packed or scrolled boards still provide a visible anchor before drawing a projectile.
