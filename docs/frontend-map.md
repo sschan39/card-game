@@ -17,6 +17,8 @@ Match rendering takes projected player state from the client store. Match comman
 
 ## How to add motion
 
+See the [card visuals demo](card-visuals-demo.md) for the fire effect, stack depth, and a Scenario Lab setup.
+
 | Change | Where it belongs |
 | --- | --- |
 | Hover, focus, a local reveal, or panel visibility | Use a CSS transition or keyframe in the feature stylesheet. Include a reduced-motion rule and preserve a visible focus or selected state. |

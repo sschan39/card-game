@@ -57,11 +57,14 @@
 
 .match-sound[aria-pressed="true"] { color: var(--brass-bright); border-color: var(--brass-dim); }
 
-.stack-display .stack-card-face {
-  width: min(100%, 6.5rem);
-  margin: 0 auto 0.35rem;
-  border-color: var(--brass);
+.stack-top-card {
+  position: relative;
+  isolation: isolate;
+  width: min(calc(100% - 0.85rem), 6.5rem);
+  margin: 0 auto 0.7rem;
 }
+
+.stack-display .stack-card-face { width: 100%; }
 
 .stack-display li.targetable {
   cursor: pointer;

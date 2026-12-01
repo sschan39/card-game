@@ -27,6 +27,7 @@ export interface CardSurfaceData {
 export interface CardSurfaceProps extends HTMLAttributes<HTMLDivElement> {
   card: CardSurfaceData;
   label?: string;
+  layout?: 'portrait' | 'table';
   showRules?: boolean;
   /**
    * Illustration for this card. It sits in its own frame above the rules box, so the
@@ -35,7 +36,7 @@ export interface CardSurfaceProps extends HTMLAttributes<HTMLDivElement> {
    */
   art?: string;
 }
-export function CardSurface({ card, label, art, showRules = true, className = '', ...props }: CardSurfaceProps) {
+export function CardSurface({ card, label, art, layout = 'portrait', showRules = true, className = '', ...props }: CardSurfaceProps) {
   const legacy = legacyFace();
   const name = label ?? card.name;
   /* Tint follows the card's own mana symbols, so the face reads as the colour the
@@ -46,18 +47,18 @@ export function CardSurface({ card, label, art, showRules = true, className = ''
   const showStats = card.cardTypes.includes('Creature');
   const status = card.isToken ? 'Token' : card.cardTypes[0];
 
-  return <div className={`card ${className}`.trim()} {...tint} title={showRules ? card.rulesText : undefined} {...props}>
+  return <div className={`card ${className}`.trim()} {...tint} data-card-layout={layout} title={showRules ? card.rulesText : undefined} {...props}>
     <div className="card-top">
       <span className="card-name">{name}</span>
       {card.manaCost !== '' && <span className="card-mana-row">
         {legacy ? <span className="card-mana">{card.manaCost}</span> : <ManaCost cost={card.manaCost} />}
       </span>}
     </div>
-    {status && <span className="card-status">{status}</span>}
     <div className="card-art-frame">
       {illustration
         ? <img className="card-text-art" src={illustration} alt="" loading="lazy" draggable={false} />
         : <span className="card-art-empty" aria-hidden="true" />}
+      {status && <span className="card-status">{status}</span>}
     </div>
     {showRules && <div className="card-text">
       {card.rulesText

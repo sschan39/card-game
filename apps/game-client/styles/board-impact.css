@@ -26,6 +26,43 @@
   filter: drop-shadow(0 0 8px var(--impact));
 }
 
+.board-projectile[data-impact="red"] {
+  inline-size: clamp(4.25rem, 10cqi, 7.25rem);
+  block-size: clamp(1.35rem, 3.4cqi, 2.6rem);
+  background: none;
+  border-radius: 0;
+  filter: none;
+}
+
+.board-projectile[data-impact="red"]::before {
+  content: '';
+  position: absolute;
+  inset: 3% 12% 5% 0;
+  background:
+    radial-gradient(ellipse at 92% 50%, #ffed9f 4%, #ffbc4a 20%, #fa6118 35%, transparent 73%),
+    radial-gradient(ellipse at 54% 48%, #ff9b2fe8, #da3d05b0 27%, transparent 66%),
+    radial-gradient(ellipse at 67% 69%, #ffd467, #ff5a12c7 24%, transparent 61%);
+  clip-path: polygon(0 39%, 23% 44%, 11% 19%, 42% 35%, 53% 8%, 76% 20%, 100% 0, 100% 100%, 70% 78%, 36% 95%, 45% 69%, 11% 62%);
+  transform-origin: right center;
+  animation: fire-tail 150ms ease-in-out infinite alternate;
+}
+
+.board-projectile[data-impact="red"]::after {
+  content: '';
+  position: absolute;
+  inset: 5% 2% auto auto;
+  block-size: 89%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 63% 40%, #fff9db 5%, #ffe481 21%, #ff961f 39%, #e94a0e 58%, #a62a06 73%, #7e140200 78%);
+  box-shadow: 0 0 0.65rem #ff7912, 0 0 1.4rem #f34205a6;
+}
+
+@keyframes fire-tail {
+  to { transform: scaleX(0.83) scaleY(1.13) skewY(-4deg); }
+}
+
 .board-burst {
   inline-size: clamp(3rem, 7cqi, 5.375rem);
   aspect-ratio: 1;
@@ -42,6 +79,23 @@
   background: repeating-conic-gradient(from 13deg, var(--impact) 0 2deg, transparent 3deg 45deg);
   mask-image: radial-gradient(circle, transparent 32%, #000 56%, transparent 72%);
   content: '';
+}
+
+.board-burst[data-impact="red"] {
+  border: 1px solid #ff973b;
+  background:
+    radial-gradient(circle, #fffcda 1%, #ffc64f 15%, #ff5a20 31%, #aa26096b 47%, transparent 71%);
+  box-shadow: 0 0 1.35rem #ff561d9c, inset 0 0 1.1rem #ffb34489;
+}
+
+.board-burst[data-impact="red"]::after {
+  inset: -27%;
+  background: repeating-conic-gradient(from 13deg, #ffbd63 0 1.5deg, #ff6717 2.5deg, transparent 4deg 33deg);
+  mask-image: radial-gradient(circle, transparent 30%, #000 49%, transparent 73%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-projectile[data-impact="red"]::before { animation: none; }
 }
 
 .board-burst[data-impact="blue"] {

@@ -3,6 +3,7 @@ import { useGameStore } from '../../../store/gameStore';
 import { stackTarget } from '../decisions/targeting';
 import { stackAnchor } from '../motion/board-anchors';
 import { MatchCardFace } from '../cards/MatchCardFace';
+import { CardStackDepth } from '../cards/CardStackDepth';
 
 const EMPTY_STACK: never[] = [];
 
@@ -37,7 +38,10 @@ export default function StackDisplay() {
             targeting?.collected.some(t => t.stackUuid === so.uuid) ? 'selected' : '',
           ].join(' ')} data-stack-kind={so.type} data-stack-top={index === 0} onClick={target}>
             {index === 0 && so.type === 'spell' && so.source && (
-              <MatchCardFace card={so.source} className="stack-card-face" aria-label={so.source.name} />
+              <div className="stack-top-card">
+                <MatchCardFace card={so.source} className="stack-card-face" aria-label={so.source.name} />
+                <CardStackDepth size={stack.length} />
+              </div>
             )}
             <div className="stack-entry-copy">
               <span className="stack-entry-kind">{timing}</span>

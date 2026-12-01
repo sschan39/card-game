@@ -678,13 +678,16 @@
     "gameTypes": [
       "Spell"
     ],
-    "mtgName": "Fireball",
-    "mtgSet": "slz",
-    "scryfallId": "30237f4d-4b05-48b3-9333-ec91b85bc563",
-    "source": "https://scryfall.com/card/slz/299/fireball?utm_source=api",
-    "file": "fireball.jpg",
-    "bytes": 154414,
-    "matchedVia": "id:fireball"
+    "source": "Original game illustration, generated for this project",
+    "file": "fireball-illustration.jpg",
+    "bytes": 80034,
+    "previousArt": {
+      "file": "fireball.jpg",
+      "mtgName": "Fireball",
+      "mtgSet": "slz",
+      "scryfallId": "30237f4d-4b05-48b3-9333-ec91b85bc563",
+      "source": "https://scryfall.com/card/slz/299/fireball?utm_source=api"
+    }
   },
   "flame-ballista": {
     "gameName": "烈焰弩炮",

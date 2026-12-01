@@ -58,6 +58,7 @@ describe('game over screen', () => {
     expect(rail).toContain('data-board-anchor="stack:newer"');
     expect(rail.indexOf('stack:newer')).toBeLessThan(rail.indexOf('stack:older'));
     expect(rail.match(/stack-card-face/g)).toHaveLength(1);
+    expect(rail.match(/class="card-stack-layer"/g)).toHaveLength(1);
     expect(rail).not.toContain('class="phase-bar"');
     expect(html).toMatch(/class="board-command"[^>]*><div class="phase-bar"/);
   });

@@ -131,7 +131,7 @@ describe('battlefield board', () => {
     lands[0].state.summoningSickness = true;
     const stacked = renderBattlefield(lands);
     expect(stacked.match(/permanent-slot/g)).toHaveLength(1);
-    expect(stacked.match(/permanent-stack-layer/g)).toHaveLength(2);
+    expect(stacked.match(/class="card-stack-layer"/g)).toHaveLength(3);
     expect(stacked.match(/class="card(?: |")/g)).toHaveLength(1);
     expect(stacked).toContain('×8');
     expect(stacked).not.toContain('board-half-many-resources');

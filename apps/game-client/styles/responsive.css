@@ -80,7 +80,7 @@
     clip-path: inset(50%);
   }
   .board-stage .permanent-attachment > .card { min-height: 1.1875rem; }
-  .stack-display .stack-card-face { width: min(100%, 5rem); }
+  .stack-top-card { width: min(calc(100% - 0.65rem), 5rem); }
 }
 
 @media (max-height: 40.625rem) {

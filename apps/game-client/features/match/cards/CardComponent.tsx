@@ -140,6 +140,7 @@ export default function CardComponent({ card, zone, onOpenStack, onSelection }: 
   return (
     <MatchCardFace
       card={card}
+      layout={zone === 'battlefield' ? 'table' : 'portrait'}
       label={label}
       role="button"
       aria-label={label}

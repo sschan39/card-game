@@ -10,6 +10,7 @@ import { ACTION_IDS } from '@card-game/protocol';
 import { battlefieldCardLabel } from '../cards/card-label';
 import { battlefieldTarget } from '../decisions/targeting';
 import { PermanentStackPicker } from './PermanentStackPicker';
+import { CardStackDepth } from '../cards/CardStackDepth';
 
 interface Slot {
   cards: CardView[];
@@ -88,6 +89,7 @@ export default function PermanentHalf({ cards, side, attachments, tucked, separa
           data-tapped={source.state.isTapped || undefined}
           aria-label={`Attached ${label}`}>
           <CardComponent card={source} zone="battlefield" onOpenStack={stackKey ? () => toggleStack(stackKey) : undefined} />
+          <CardStackDepth size={slot.cards.length} />
           {stackKey && renderStackToggle(stackKey, slot.cards.length, 'attachments')}
           {renderStackPicker(slot)}
         </div>;
@@ -117,11 +119,7 @@ export default function PermanentHalf({ cards, side, attachments, tucked, separa
                 data-stack-picker-trigger={stackKey}
               >
                 <CardComponent card={card} zone="battlefield" onOpenStack={stackKey ? () => toggleStack(stackKey) : undefined} />
-                {slot.cards.slice(1, 3).map((copy, index) => (
-                  <div className="permanent-stack-layer" aria-hidden="true" key={copy.uuid}
-                    data-tapped={copy.state.isTapped || undefined}
-                    style={{ '--layer': index + 1 } as React.CSSProperties} />
-                ))}
+                <CardStackDepth size={slot.cards.length} />
                 <PermanentStatus badges={permanentBadges(card)} />
                 {renderAttachments(card, anchor)}
                 {stackKey && renderStackToggle(stackKey, slot.cards.length, 'permanents')}

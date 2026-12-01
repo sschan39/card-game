@@ -1,0 +1,36 @@
+.card-stack-depth {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  aspect-ratio: var(--stack-card-ratio, 1 / var(--card-height-ratio));
+  transform: var(--stack-lean, none);
+  pointer-events: none;
+}
+
+.card-stack-layer {
+  position: absolute;
+  z-index: calc(-1 * var(--layer));
+  inset: 0;
+  border: 1px solid #18140e;
+  border-radius: var(--card-frame-radius, 0.45rem);
+  background: linear-gradient(155deg, #416053 9%, #263d32 52%, #18231e 88%);
+  box-shadow:
+    inset 0 1px 1px #ffeac94d,
+    inset -2px -2px 0 #b48d5a70,
+    0 2px 0 #080c09,
+    0 4px 10px -3px #000b;
+  transform:
+    translate(calc(var(--layer) * 0.23rem), calc(var(--layer) * 0.17rem))
+    rotate(calc(var(--layer) * 1.2deg));
+}
+
+.permanent-attachment.is-stack {
+  --stack-card-ratio: auto;
+  isolation: isolate;
+}
+
+.permanent-attachment > .card-stack-depth { inset-block-end: 0; }
+
+.permanent-attachment .card-stack-layer {
+  transform: translate(calc(var(--layer) * 0.11rem), calc(var(--layer) * -0.14rem));
+}

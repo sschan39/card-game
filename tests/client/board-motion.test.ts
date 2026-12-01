@@ -214,8 +214,9 @@ describe('board damage motion', () => {
     const projectile = layer.children.find(element => hasClass(element, 'board-projectile'));
     const burst = layer.children.find(element => hasClass(element, 'board-burst'));
     expect(projectile?.dataset.impact).toBe('red');
-    expect(projectile?.motions[0].frames[1].transform).toContain('translate3d(120px, 40px, 0)');
-    expect(burst?.motions[0].options.delay).toBe(timing.spellTravelMs);
+    expect(projectile?.motions[0].frames.at(-1)?.transform).toContain('translate3d(120px, 40px, 0)');
+    expect(projectile?.motions[0].frames[0].transform).toContain('scale(.45)');
+    expect(burst?.motions[0].options).toMatchObject({ delay: timing.fireTravelMs, duration: timing.fireHitFlashMs });
 
     const selfHit = playImpact({ from: 'target', at: 'target', style: 'neutral' }, before, after, dom(layer))?.animations as unknown as Motion[];
     expect(selfHit.map(motion => motion.options.delay)).toEqual([0]);
@@ -295,12 +296,12 @@ describe('board damage motion', () => {
     const projectile = layer.children.find(element => hasClass(element, 'board-projectile'));
     const number = layer.children.find(element => hasClass(element, 'board-number'));
     const departure = layer.children.find(element => hasClass(element, 'board-flight'));
-    expect(projectile?.motions[0].options.duration).toBe(timing.spellTravelMs);
+    expect(projectile?.motions[0].options.duration).toBe(timing.fireTravelMs);
     expect(number?.textContent).toBe('-3');
-    expect(number?.motions[0].options.delay).toBe(timing.spellTravelMs);
-    expect(impactSound).toHaveBeenCalledExactlyOnceWith(timing.spellTravelMs);
+    expect(number?.motions[0].options.delay).toBe(timing.fireTravelMs);
+    expect(impactSound).toHaveBeenCalledExactlyOnceWith(timing.fireTravelMs);
     expect(departure?.motions[0].options).toMatchObject({
-      delay: timing.spellTravelMs + timing.departureAfterContactMs, fill: 'backwards',
+      delay: timing.fireTravelMs + timing.departureAfterContactMs, fill: 'backwards',
     });
   });
 

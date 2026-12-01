@@ -128,7 +128,6 @@
 }
 
 :is(.permanent-slot, .permanent-stack-picker-card) { --battlefield-tapped-tilt: rotate(12deg) scale(0.92); }
-:is(.permanent-slot, .permanent-stack-picker-card) > .card { aspect-ratio: 7 / 5; }
 
 :is(.permanent-slot, .permanent-stack-picker-card) > .card.tapped {
   opacity: 1;
@@ -140,25 +139,13 @@
 }
 
 .permanent-slot.is-stack {
+  --stack-card-ratio: 7 / 5;
   isolation: isolate;
-  margin-inline-end: 0.625rem;
-  padding-block-end: 0.3125rem;
+  margin-inline-end: 0.9rem;
+  padding-block-end: 0.72rem;
 }
 
-.permanent-stack-layer {
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 auto;
-  aspect-ratio: 7 / 5;
-  transform: translate(calc(var(--layer) * 5px), calc(var(--layer) * 3px)) var(--stack-layer-tilt, scale(1));
-  border: 1px solid #584a34;
-  border-radius: 6px;
-  background: #19241f;
-  pointer-events: none;
-}
-
-.permanent-stack-layer[data-tapped="true"] { --stack-layer-tilt: var(--battlefield-tapped-tilt); }
-.permanent-stack-layer:nth-child(3) { z-index: -2; }
+.permanent-slot.is-stack:has(> .card.tapped) { --stack-lean: var(--battlefield-tapped-tilt); }
 
 .permanent-slot:hover,
 .permanent-slot:focus-within {
@@ -343,7 +330,5 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
   transform: scaleX(-1);
 }
 
-.match-card-face .card-art-frame { margin-block-start: 2px; }
-.match-card-face .card-status { inset-block-start: 1.5rem; }
 .match-card-face:focus-visible { outline: 2px solid var(--brass-bright); outline-offset: 2px; }
 .card-detail-info .card-detail-notes { margin: 0; padding-inline-start: 1.15rem; color: var(--parchment-dim); }

@@ -11,6 +11,7 @@
 @import './styles/battlefield.css';
 @import './styles/hand.css';
 @import './styles/stack.css';
+@import './styles/card-stack-depth.css';
 @import './styles/match-decisions.css';
 @import './styles/card-interaction.css';
 @import './styles/responsive.css';

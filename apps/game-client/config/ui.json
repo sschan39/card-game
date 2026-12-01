@@ -5,6 +5,8 @@
   "gameLogSummaryMaxLength": 8000,
   "boardMotion": {
     "spellTravelMs": 220,
+    "fireTravelMs": 540,
+    "fireHitFlashMs": 620,
     "combatContactMs": 180,
     "combatRecoveryMs": 160,
     "impactStaggerMs": 55,
