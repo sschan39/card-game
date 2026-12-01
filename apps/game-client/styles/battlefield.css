@@ -120,7 +120,7 @@
 }
 
 .permanent-resources .permanent-slot { width: min(var(--permanent-width), var(--support-width)); }
-.permanent-resources .permanent-band-land .permanent-slot { width: min(var(--permanent-width), var(--land-width)); }
+.permanent-resources .permanent-band-land .permanent-slot { width: var(--permanent-width); }
 .permanent-front[data-crowded] .permanent-slot { width: min(var(--permanent-width), var(--crowded-width)); }
 
 .permanent-slot .card {

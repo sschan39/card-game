@@ -60,6 +60,7 @@ describe('game over screen', () => {
     expect(rail.match(/stack-card-face/g)).toHaveLength(1);
     expect(rail.match(/class="card-stack-layer"/g)).toHaveLength(1);
     expect(rail).not.toContain('class="phase-bar"');
-    expect(html).toMatch(/class="board-command"[^>]*><div class="phase-bar"/);
+    expect(html).toMatch(/class="board-command" data-phase-dock="true"[^>]*><div class="phase-bar"/);
+    expect(html).toContain('aria-label="Turn phases"');
   });
 });

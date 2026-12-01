@@ -15,7 +15,7 @@
   .board-stage {
     --board-field-min: clamp(7.5rem, 24dvh, 11.5rem);
     --permanent-width: clamp(4.375rem, 14cqi, 5.5rem);
-    --land-width: min(var(--permanent-width), 4.5rem);
+    --board-side: clamp(6.75rem, 31cqi, 9rem);
     --crowded-width: clamp(3.875rem, 12cqi, 4.875rem);
     --hand-card-width: clamp(4rem, 14cqi, 5.25rem);
     --hand-rise: 0rem;
@@ -36,6 +36,14 @@
   .board-half .permanent-resources { grid-area: 2 / 1; justify-content: safe center; }
   .board-half-opponent:has(.permanent-resources) .permanent-front { grid-area: 2 / 1; }
   .board-half-opponent .permanent-resources { grid-area: 1 / 1; }
+  .board-half:not(.board-half-many-resources):has(.permanent-resources) {
+    grid-template-columns: calc(var(--permanent-width) + 1.8rem) minmax(0, 1fr);
+  }
+  .board-half:not(.board-half-many-resources) .permanent-resources {
+    grid-area: 1 / 1;
+    justify-content: start;
+  }
+  .board-half:not(.board-half-many-resources):has(.permanent-resources) .permanent-front { grid-area: 1 / 2; }
   .hand-dock { grid-row: hand / rail; grid-column: 1 / -1; }
   .hand-cards { gap: 0.35rem; }
   .hand-card, .hand-card:hover, .hand-card:focus-within { transform: none; }
@@ -59,7 +67,8 @@
   .board-rail .stack-display h3 { margin-bottom: 0.1rem; }
   .board-rail .stack-display ol { font-size: 0.7rem; line-height: 1.2; }
   .board-command { grid-column: 1 / -1; }
-  .phase-bar { justify-content: center; }
+  .board-command[data-phase-dock] { grid-area: hand / 3 / rail / 4; }
+  .board-stage:has(.board-command[data-phase-dock]) .hand-dock { grid-column-end: 3; }
   .board-rail:not(:has(.stack-display)) {
     grid-template-columns: max-content minmax(0, 1fr);
   }

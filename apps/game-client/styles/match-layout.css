@@ -54,12 +54,11 @@
 .board-stage {
   /* Match proportions. Width follows the match container, height follows the viewport.
      The hand shelf follows the same aspect ratio as the card it holds. */
-  --board-side: clamp(6rem, 14cqi, 14rem);
+  --board-side: clamp(8rem, 14cqi, 13rem);
   --board-field-min: clamp(9rem, 28dvh, 20rem);
   --permanent-width: clamp(6.25rem, 20dvh, 10.375rem);
   --crowded-width: clamp(5.125rem, 14dvh, 6.875rem);
   --support-width: clamp(4.5rem, 12dvh, 6.5rem);
-  --land-width: min(var(--support-width), 5.875rem);
   --hand-card-width: clamp(4.75rem, min(8.5cqi, 13.5dvh), 8.5rem);
   --hand-rise: calc(var(--hand-card-width) * 0.13);
   --hand-edge: calc(var(--hand-card-width) * 0.23);

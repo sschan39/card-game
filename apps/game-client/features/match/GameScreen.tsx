@@ -155,7 +155,9 @@ export default function GameScreen({ leaving = false }: { leaving?: boolean } = 
               <CardObservations />
             </div>
           </aside>
-          <div className="board-command" inert={unavailable}>
+          <div className="board-command"
+            data-phase-dock={room?.status === 'playing' && !ownsChoice && (blocked || !targeting) || undefined}
+            inert={unavailable}>
             {!blocked && targeting ? <TargetSelector />
               : !gameOver && ownsChoice ? <div className="board-command-choice"><ChoicePanel /></div>
               : room?.status === 'playing' && <PhaseBar />}

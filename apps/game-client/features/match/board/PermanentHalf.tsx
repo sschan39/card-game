@@ -137,6 +137,8 @@ export default function PermanentHalf({ cards, side, attachments, tucked, separa
   const crowded = (creatures?.slots.length ?? 0) > 6;
   const resources = rows.filter(({ band }) => band.category !== 'creature');
   const resourceCount = resources.reduce((total, { slots }) => total + slots.length, 0);
+  const hasLands = resources.some(({ band }) => band.category === 'land');
+  const useFullResourceRow = resourceCount > 2 || (hasLands && resourceCount > 1);
   const resourceRow = resources.length > 0 && (
     <div className="permanent-lane permanent-resources">
       {resources.map(({ band, slots }) => renderBand(band, slots))}
@@ -144,7 +146,7 @@ export default function PermanentHalf({ cards, side, attachments, tucked, separa
   );
 
   return (
-    <div className={`board-half board-half-${side}${resourceCount > 2 ? ' board-half-many-resources' : ''}`}>
+    <div className={`board-half board-half-${side}${useFullResourceRow ? ' board-half-many-resources' : ''}`}>
       {side === 'opponent' && resourceRow}
       <div className="permanent-lane permanent-front" data-crowded={crowded || undefined}>
         {bands.length === 0 && (

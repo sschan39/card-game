@@ -7,6 +7,14 @@ import AutoPassControl from './AutoPassControl';
 import { useRef, useState } from 'react';
 import { useMatchConnection } from '../../../match-connection';
 
+const phaseGroups = [
+  { label: 'Beginning', steps: ['stateTurnStart', 'upkeepStep', 'stateDrawPhase'] },
+  { label: 'First main', steps: ['stateMainPhase'] },
+  { label: 'Combat', steps: ['beginCombatStep', 'declareAttackersStep', 'declareBlockersStep', 'combatDamageStep', 'endCombatStep'] },
+  { label: 'Second main', steps: ['postcombatMainPhase'] },
+  { label: 'Ending', steps: ['stateEndPhase', 'cleanupStep'] },
+];
+
 export default function PhaseBar() {
   const phase = useGameStore(selectCurrentPhase);
   const isMyTurn = useGameStore(selectIsMyTurn);
@@ -70,6 +78,21 @@ export default function PhaseBar() {
 
   return (
     <div className="phase-bar">
+      <div className="phase-heading">
+        <ol className="phase-track" aria-label="Turn phases">
+          {phaseGroups.map(({ label, steps }) => (
+            <li key={label} aria-current={phase && steps.includes(phase) ? 'step' : undefined}>
+              <span className="sr-only">{label}</span>
+            </li>
+          ))}
+        </ol>
+        {status === 'playing' && !outcome && (
+          <details className="priority-settings">
+            <summary aria-label="Priority settings">⋯</summary>
+            <AutoPassControl />
+          </details>
+        )}
+      </div>
       <div className="phase-state">
         <strong>{phaseLabel}</strong>
         {status === 'playing' && !outcome && statusLabel && <span role="status">{statusLabel}</span>}
@@ -125,12 +148,6 @@ export default function PhaseBar() {
             </button>
           )}
         </div>
-      )}
-      {status === 'playing' && !outcome && (
-        <details className="priority-settings">
-          <summary>Priority</summary>
-          <AutoPassControl />
-        </details>
       )}
       <DebugControls mode={debugMode} stackLength={stackLength} ready={ready} actions={commandWindow?.actions} onAction={playerAction} />
     </div>

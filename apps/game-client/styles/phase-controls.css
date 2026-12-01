@@ -1,21 +1,39 @@
-/* ── Phase bar ──────────────────────────────────────────────────────────────
-   A compact pill in the bottom strip. It never floats over the felt, so it can
-   never cover a permanent. */
-
+/* The phase track and action share the lower-right corner of the hand row. */
 .phase-bar {
   position: relative;
+  display: grid;
+  gap: 0.24rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.phase-heading,
+.phase-track {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.3rem 0.65rem;
-  width: max-content;
-  max-width: 100%;
-  padding: 0.3rem 0.45rem 0.3rem 0.7rem;
-  border: 1px solid #776443;
-  border-radius: var(--radius);
-  background: #101a16f5;
-  box-shadow: 0 5px 18px #030807ad;
+  gap: 0.4rem;
+}
+
+.phase-heading { justify-content: space-between; }
+
+.phase-track {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.phase-track li {
+  inline-size: 0.53rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--brass-dim);
+  border-radius: 50%;
+}
+
+.phase-track li[aria-current="step"] {
+  border-radius: 0.12rem;
+  background: var(--brass-bright);
+  border-color: var(--brass-bright);
+  rotate: 45deg;
 }
 
 .phase-state {
@@ -40,6 +58,7 @@
 }
 
 .phase-actions:empty { display: none; }
+.phase-actions .primary-action { flex: 1; }
 
 .phase-actions button {
   min-height: 2.2rem;
@@ -61,18 +80,29 @@
 
 .priority-settings summary {
   cursor: pointer;
-  padding: 0.3rem;
-  font-size: 0.7rem;
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.8rem;
+  min-block-size: 1.65rem;
+  list-style: none;
+  font-size: 1rem;
   color: var(--parchment-dim);
+}
+
+.priority-settings summary::-webkit-details-marker { display: none; }
+
+@media (pointer: coarse) {
+  .phase-actions button, .priority-settings summary { min-block-size: 2.75rem; }
+  .priority-settings summary { min-inline-size: 2.75rem; }
 }
 
 .priority-settings .auto-pass-control {
   position: absolute;
-  z-index: 1;
+  z-index: 4;
   bottom: calc(100% + 0.35rem);
   right: 0;
   width: max-content;
-  max-width: 100%;
+  max-width: min(17rem, calc(100dvw - 2rem));
   padding: 0.55rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);

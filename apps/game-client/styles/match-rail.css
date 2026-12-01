@@ -35,6 +35,12 @@
   z-index: 3;
 }
 
+.board-command[data-phase-dock] {
+  grid-area: hand / 3 / end / 4;
+  align-self: end;
+  padding: 0 0.55rem 0.4rem 0.25rem;
+}
+
 .match-card-preview {
   --preview-inset: clamp(0.75rem, 3vi, 2.5rem);
   position: fixed;
