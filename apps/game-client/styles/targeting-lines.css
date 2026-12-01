@@ -1,0 +1,36 @@
+/* Board links share the measured anchors and never capture clicks. */
+.board-targeting {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.board-targeting span {
+  position: absolute;
+  block-size: 0.14rem;
+  color: #8edbff;
+  background: currentColor;
+  filter: drop-shadow(0 0 4px #081310);
+  transform-origin: left center;
+}
+
+.board-targeting span::after {
+  position: absolute;
+  right: -2px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  content: '';
+  transform: rotate(45deg);
+}
+
+.board-targeting [data-kind="attack"] { color: #ffc574; }
+.board-targeting [data-kind="block"] { color: #ff9889; }
+.board-targeting .is-draft {
+  background: repeating-linear-gradient(90deg, currentColor 0 0.45rem, transparent 0.45rem 0.75rem);
+  opacity: 0.85;
+}

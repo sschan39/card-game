@@ -217,7 +217,7 @@ describe('Milestone 1 protocol boundary', () => {
       from.startsWith('packages/browser-session/') && (to.startsWith('packages/engine/') || to.startsWith('apps/'))
     ).map(to => from + ' -> ' + to));
     expect(edges).toEqual([]);
-    expect(graph.all.get('apps/game-client/auth-state.ts')).toContain('packages/browser-session/src/index.ts');
+    expect(graph.all.get('apps/game-client/features/account/auth-state.ts')).toContain('packages/browser-session/src/index.ts');
     expect(graph.all.get('apps/deck-builder/App.tsx')).toContain('packages/browser-session/src/index.ts');
     expect(graph.all.get('apps/admin/App.tsx')).toContain('packages/ui/src/index.ts');
     expect(graph.all.get('apps/game-client/App.tsx')).toContain('packages/ui/src/index.ts');
@@ -228,8 +228,8 @@ describe('Milestone 1 protocol boundary', () => {
       (to.startsWith('packages/engine/') || to.startsWith('apps/') && !to.startsWith('apps/deck-builder/'))
     ).map(to => from + ' -> ' + to));
     expect(edges).toEqual([]);
-    expect(graph.all.get('apps/game-client/components/CardComponent.tsx')).toContain('apps/game-client/components/MatchCardFace.tsx');
-    expect(graph.all.get('apps/game-client/components/MatchCardFace.tsx')).toContain('packages/ui/src/index.ts');
+    expect(graph.all.get('apps/game-client/features/match/cards/CardComponent.tsx')).toContain('apps/game-client/features/match/cards/MatchCardFace.tsx');
+    expect(graph.all.get('apps/game-client/features/match/cards/MatchCardFace.tsx')).toContain('packages/ui/src/index.ts');
     expect(graph.all.get('apps/deck-builder/App.tsx')).toContain('packages/ui/src/index.ts');
   });
   it('keeps the admin application independent of the engine and other applications', () => {

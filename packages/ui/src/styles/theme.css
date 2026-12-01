@@ -1,0 +1,50 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   Shared surface layer.
+
+   Three front ends import this file: the game client, the deck workshop and
+   the administration console. It owns exactly three things — the design
+   tokens, the printed card face, and the workspace header — so the product
+   reads as one object rather than three unrelated tools.
+
+   No web fonts: the server's Content-Security-Policy allows only
+   `font-src 'self' https: data:`, so every stack below is a deliberate
+   system stack rather than a downloaded family.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* Ink — table felt, panels, chrome. */
+  --ink-900: #070d0a;
+  --ink-800: #0b1511;
+  --ink-700: #101d17;
+  --ink-600: #16261f;
+  --ink-500: #1d3229;
+  --line: #2a4438;
+  --line-soft: #1c3027;
+
+  /* Brass — the single saturated accent in the whole product. */
+  --brass: #c19a3c;
+  --brass-bright: #e8cb7d;
+  --brass-dim: #7d6529;
+
+  /* Paper — card faces and body copy on dark. */
+  --parchment: #f1e8d6;
+  --parchment-dim: #c2c9bd;
+  --muted: #7c9086;
+
+  /* Signals. */
+  --danger: #c25a4c;
+  --info: #6ea6c4;
+  --success: #6fae86;
+
+  --font-display: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-ui: ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-data: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --card-height-ratio: 1.412;
+
+  --radius-sm: 3px;
+  --radius: 6px;
+  --radius-lg: 12px;
+
+  --shadow-panel: 0 20px 44px -32px #000;
+  --shadow-card: 0 1px 0 #ffffff1f inset, 0 14px 26px -16px #000;
+}

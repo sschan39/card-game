@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import CardComponent from '@client/components/CardComponent';
-import PhaseBar from '@client/components/PhaseBar';
-import CombatDisplay from '@client/components/CombatDisplay';
-import ChoicePanel from '@client/components/ChoicePanel';
+import CardComponent from '@client/features/match/cards/CardComponent';
+import PhaseBar from '@client/features/match/decisions/PhaseBar';
+import CombatDisplay from '@client/features/match/decisions/CombatDisplay';
+import ChoicePanel from '@client/features/match/decisions/ChoicePanel';
 import { useGameStore } from '@client/store/gameStore';
 import socket from '@client/socket';
 import { creature } from '../helpers/client-view-fixture';

@@ -1,0 +1,62 @@
+.board-token-ghost .card {
+  height: 100%;
+}
+
+.board-burst, .board-projectile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  --impact: #ffd997;
+  --core: #fff2c4;
+}
+
+[data-impact="red"]    { --impact: #ff6928; --core: #ffdd89; }
+[data-impact="blue"]   { --impact: #55c5ff; --core: #ddf9ff; }
+[data-impact="white"]  { --impact: #d7ddff; --core: #fffef1; }
+[data-impact="black"]  { --impact: #bd73ec; --core: #f3d5ff; }
+[data-impact="green"]  { --impact: #69d391; --core: #e5ffbf; }
+[data-impact="yellow"] { --impact: #ffcc42; --core: #fff9b6; }
+
+.board-projectile {
+  inline-size: clamp(3.25rem, 7cqi, 5.625rem);
+  block-size: clamp(0.75rem, 1.4cqi, 1.125rem);
+  border-radius: 60% 45% 45% 60%;
+  background: radial-gradient(ellipse at 84% 50%, var(--core) 4%, var(--impact) 24%, transparent 72%);
+  filter: drop-shadow(0 0 8px var(--impact));
+}
+
+.board-burst {
+  inline-size: clamp(3rem, 7cqi, 5.375rem);
+  aspect-ratio: 1;
+  border: 2px solid var(--core);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--core), transparent 60%);
+  box-shadow: 0 0 22px var(--impact), inset 0 0 22px var(--impact);
+}
+
+.board-burst::after {
+  position: absolute;
+  inset: -18px;
+  border-radius: inherit;
+  background: repeating-conic-gradient(from 13deg, var(--impact) 0 2deg, transparent 3deg 45deg);
+  mask-image: radial-gradient(circle, transparent 32%, #000 56%, transparent 72%);
+  content: '';
+}
+
+.board-burst[data-impact="blue"] {
+  border-radius: 20%;
+}
+
+.board-burst[data-impact="combat"] {
+  border-radius: 50% 28%;
+}
+
+.board-flight-back {
+  width: 34px;
+  aspect-ratio: 5 / 7;
+  border: 1px solid #d5b875;
+  border-radius: 5px;
+  background: repeating-linear-gradient(45deg, #1c4037 0 3px, #172d27 3px 6px);
+  box-shadow: 0 4px 10px #0008;
+}

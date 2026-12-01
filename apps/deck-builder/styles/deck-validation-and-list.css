@@ -1,0 +1,159 @@
+/* ── Validation ───────────────────────────────────────────────────────────── */
+
+.validation {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: #0b1511;
+  font-size: 0.78rem;
+}
+
+.validation strong {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-family: var(--font-data);
+  font-size: 0.74rem;
+  letter-spacing: 0.03em;
+  color: var(--brass-bright);
+}
+
+.validation p {
+  margin: 0;
+  color: var(--success);
+}
+
+.validation ul {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  color: #e8a79c;
+}
+
+/* ── Deck list ────────────────────────────────────────────────────────────── */
+
+.deck-list {
+  padding: 0;
+  list-style: none;
+}
+
+.deck-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.deck-list li div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.deck-list li strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--parchment);
+}
+
+/* The count stepper had no layout of its own in this app: the only
+   `.card-count-controls` rule in the repository sits in the admin sheet and is never
+   referenced, so the minus, the number and the plus sat flush against each other. */
+.card-count-controls {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+/* The count is its own value between two controls, so it gets air on both sides. */
+.card-count-controls > span {
+  margin: 0 6px;
+}
+
+.deck-list li > span {
+  min-width: 1.4rem;
+  font-family: var(--font-data);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--brass-bright);
+}
+
+.deck-list button {
+  padding: 0.15rem 0.45rem;
+  font-family: var(--font-data);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+/* Remove-all is the one destructive control on the row, so it is the one thing that
+   is not brass: a solid danger disc with a white cross, sized to sit on the row's
+   axis without growing it. The minus and plus keep the plain button rule above. */
+.deck-list li > button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  /* 80% alpha (cc): still unmistakably red, but it sits on the row instead of punching
+     a hole in it. Hover paints the solid colour so the destructive action stays clear. */
+  border: 1px solid #c25a4ccc;
+  border-radius: 50%;
+  background: #c25a4ccc;
+  color: #fff;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.deck-list li > button:hover:not(:disabled) {
+  border-color: #d97a6b;
+  background: #d97a6b;
+}
+
+.deck-list li > button:disabled {
+  opacity: 0.4;
+}
+
+/* ── Primary call to action ───────────────────────────────────────────────── */
+
+.primary-link {
+  display: block;
+  margin-top: 0.8rem;
+  padding: 0.7rem;
+  border: 1px solid var(--brass);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, #d8b45c, #b08c33);
+  color: #1a1408;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.primary-link:hover {
+  background: linear-gradient(180deg, #e8cb7d, #c19a3c);
+  color: #1a1408;
+}
+
+/* ── Messages ─────────────────────────────────────────────────────────────── */
+
+.hint {
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* ── Text import / export ─────────────────────────────────────────────────── */
+
+textarea {
+  width: 100%;
+  font-family: var(--font-data);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  resize: vertical;
+}

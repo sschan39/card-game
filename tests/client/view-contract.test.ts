@@ -3,7 +3,7 @@ import { useGameStore } from '@client/store/gameStore';
 import { applyDeltaChanges } from '@client/store/deltaReducer';
 import { createTestRoom } from '../helpers/client-view-fixture';
 import type { ViewDelta } from '@card-game/protocol';
-import { createTargetingState } from '@client/targeting';
+import { createTargetingState } from '@client/features/match/decisions/targeting';
 
 beforeEach(() => { useGameStore.setState({ room: createTestRoom(), myPlayerId: 'player1', lastSeq: 0, error: null, log: [] }); });
 const delta = (seq = 1): ViewDelta => ({ protocolVersion: 1, roomId: 'room', viewerId: 'player1', seq, timestamp: 0,

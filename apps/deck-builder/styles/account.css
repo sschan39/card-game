@@ -1,0 +1,47 @@
+/* ── Account menu ───────────────────────────────────────────────────────────
+   Rendered inside the shared workspace-header pop-over, so these rules only
+   describe how the menu fills that card: stacked fields, full-width actions and
+   one brass primary. */
+
+.account-menu {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.account-menu-note {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: center;
+}
+
+.account-menu label {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.account-menu input,
+.account-menu select {
+  width: 100%;
+  padding: 0.32rem 0.5rem;
+  font-size: 0.78rem;
+}
+
+/* Menu rows live in the shared stylesheet so every workspace's account pop-over
+   uses the same list language. */
+.account-menu-primary {
+  border-color: var(--brass-dim);
+  background: linear-gradient(180deg, #d8b45c, #b08c33);
+  color: #1a1408;
+  font-weight: 650;
+}
+
+.account-menu-primary:hover:not(:disabled) {
+  border-color: var(--brass-bright);
+  background: linear-gradient(180deg, #e8cb7d, #c19a3c);
+  color: #1a1408;
+}

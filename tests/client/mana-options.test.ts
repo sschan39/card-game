@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Children, createElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import ContextMenu from '@client/components/ContextMenu';
-import CardComponent from '@client/components/CardComponent';
-import PlayerInfo from '@client/components/PlayerInfo';
-import OpponentInfo from '@client/components/OpponentInfo';
-import TargetSelector from '@client/components/TargetSelector';
-import { createTargetingState } from '@client/targeting';
-import { stackAnchor } from '@client/presentation/board-anchors';
+import ContextMenu from '@client/features/match/decisions/ContextMenu';
+import CardComponent from '@client/features/match/cards/CardComponent';
+import PlayerInfo from '@client/features/match/board/PlayerInfo';
+import OpponentInfo from '@client/features/match/board/OpponentInfo';
+import TargetSelector from '@client/features/match/decisions/TargetSelector';
+import { createTargetingState } from '@client/features/match/decisions/targeting';
+import { stackAnchor } from '@client/features/match/motion/board-anchors';
 import { useGameStore } from '@client/store/gameStore';
 import { createTestRoom } from '../helpers/client-view-fixture';
-import StackDisplay from '@client/components/StackDisplay';
+import StackDisplay from '@client/features/match/history/StackDisplay';
 import { instantiateCard } from '../helpers/client-view-fixture';
 
 const actions = vi.hoisted(() => ({ playerAction: vi.fn(), getOptions: vi.fn() }));

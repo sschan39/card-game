@@ -1,0 +1,59 @@
+/* ── Account controls (rendered inside the header account menu) ───────────── */
+
+.account-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.account-controls p {
+  flex-basis: 100%;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.account-controls form {
+  display: grid;
+  gap: 0.55rem;
+  width: 100%;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+/* Inputs take the full width and the two actions share a row under them, so the form
+   reads as one column instead of a wrapped row of controls. */
+.account-form label {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.account-form input {
+  width: 100%;
+}
+
+.account-form-note {
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.account-form-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.account-controls form p {
+  flex-basis: 100%;
+}
+
+.account-controls [role="alert"] {
+  flex-basis: 100%;
+  color: #e8a79c;
+}

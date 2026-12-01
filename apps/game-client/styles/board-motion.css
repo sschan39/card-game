@@ -1,0 +1,40 @@
+/* Confirmed board effects. The overlay never intercepts input. */
+.board-effects {
+  position: fixed;
+  inset: 0;
+  z-index: 310;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.board-flight, .board-number {
+  position: absolute;
+  opacity: 0;
+}
+
+.board-flight .card {
+  width: 100%;
+  transform: none;
+  opacity: 1;
+  animation: none;
+  box-shadow: 0 8px 24px #000b, 0 0 0 1px var(--brass);
+}
+
+.board-flight-label, .board-number {
+  padding: 0.18rem 0.45rem;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  background: #101d17;
+  color: var(--brass-bright);
+  font-size: 0.82rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.board-number {
+  font-family: var(--font-data);
+  font-size: 1rem;
+}
+
+.board-number.is-damage { color: #ffab9b; }
+.board-number.is-gain { color: #a9e6b9; }

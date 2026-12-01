@@ -1,0 +1,25 @@
+/* ── Page entrance ──────────────────────────────────────────────────────────
+   The fade itself lives in the shared layer (`packages/ui/src/style.css`): a page
+   root carries `data-page-stage`, and only the arrival of `data-entered` — set by
+   `usePageEntrance` once the artwork has decoded and the first data has landed —
+   starts the single fade. Opacity only: a transform on this container would
+   re-project the `background-attachment: fixed` artwork and make the backdrop
+   snap back on the last frame. */
+
+/* Lobby ↔ board happens inside one document, so it gets the same out-then-in the
+   tab links use: the outgoing view fades for 160ms while it is still mounted, then
+   the other one takes over and runs its own entrance. */
+.start-screen[data-page-leaving='true'],
+.game-screen[data-page-leaving='true'] {
+  animation: none;
+  opacity: 0;
+  transition: opacity 160ms ease-in;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-screen[data-page-leaving='true'],
+  .game-screen[data-page-leaving='true'] {
+    transition: none;
+  }
+}

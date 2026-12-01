@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { registrationPasswordError, RegisterRequestSchema, LoginRequestSchema } from '@card-game/protocol';
-import { lobbyBlockReason, type LobbyReadiness } from '@client/lobby-readiness';
+import { lobbyBlockReason, type LobbyReadiness } from '@client/features/lobby/lobby-readiness';
 import { CardCountControls, WorkspaceHeader } from '@card-game/ui';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';

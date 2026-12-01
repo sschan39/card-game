@@ -1,0 +1,136 @@
+/* ── Mana runes ─────────────────────────────────────────────────────────────
+   A cost is a row of runes, not text. Five treatments ship so one can be picked;
+   `?mana=1..5` selects between them and the default is the gem. */
+
+.mana-cost {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  line-height: 1;
+}
+
+.mana-group {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+}
+
+.mana-count {
+  font-family: var(--font-data);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--parchment);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7);
+}
+
+/* Inside a card the strip is only 15px tall, so the badges shrink with it. */
+.card .mana-icon {
+  width: 11px;
+  height: 11px;
+  font-size: 6px;
+}
+
+.card .mana-count {
+  font-size: 6px;
+  color: var(--frame-fg);
+}
+
+.mana-icon {
+  --hue: 210;
+  --chroma: 0.09;
+  display: inline-grid;
+  place-items: center;
+  width: 0.95rem;
+  height: 0.95rem;
+  font-family: var(--font-data);
+  font-size: 0.55rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #08110d;
+}
+
+.mana-icon[data-color='W'] { --hue: 210; }
+.mana-icon[data-color='U'] { --hue: 250; }
+.mana-icon[data-color='B'] { --hue: 300; }
+.mana-icon[data-color='R'] { --hue: 27; }
+.mana-icon[data-color='G'] { --hue: 145; }
+.mana-icon[data-color='Y'] { --hue: 90; }
+.mana-icon[data-color='generic'] { --hue: 210; --chroma: 0.012; }
+
+/* 1 · Gem — round stone with an inner bevel. */
+.mana-cost[data-style='gem'] .mana-icon {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 26%, #ffffff8c, transparent 58%),
+    oklch(0.63 var(--chroma) var(--hue));
+  box-shadow: inset 0 0 0 1px #00000066, 0 1px 2px #00000080;
+}
+
+/* 2 · Crystal — a faceted hexagon. */
+.mana-cost[data-style='crystal'] .mana-icon {
+  clip-path: polygon(50% 0%, 100% 26%, 100% 74%, 50% 100%, 0% 74%, 0% 26%);
+  background: linear-gradient(150deg, oklch(0.76 var(--chroma) var(--hue)) 0%, oklch(0.47 var(--chroma) var(--hue)) 62%);
+}
+
+/* 3 · Outline — the edge and the glyph, nothing filled. */
+.mana-cost[data-style='outline'] .mana-icon {
+  border: 1px solid oklch(0.68 var(--chroma) var(--hue));
+  border-radius: 50%;
+  color: oklch(0.82 var(--chroma) var(--hue));
+}
+
+/* 4 · Seal — a stamped square, corners barely rounded. */
+.mana-cost[data-style='seal'] .mana-icon {
+  border-radius: 3px;
+  background: oklch(0.56 var(--chroma) var(--hue));
+  box-shadow: inset 0 0 0 1px #00000073, inset 0 1px 0 #ffffff40;
+}
+
+/* 5 · Glyph — no plate at all. */
+.mana-cost[data-style='glyph'] .mana-icon {
+  font-size: 0.64rem;
+  color: oklch(0.8 var(--chroma) var(--hue));
+}
+
+.workspace-header .workspace-account-panel {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  z-index: 60;
+  display: grid;
+  gap: 0.5rem;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #0c1712;
+  box-shadow: 0 24px 48px -24px #000;
+  color: var(--parchment-dim);
+  /* The <details> panel fades instead of snapping. `display` and `content-visibility` are
+     animated discretely so the closing frame stays painted for the full 160ms; engines
+     without `allow-discrete` simply keep the older instant behaviour. */
+  opacity: 0;
+  transition: opacity 160ms ease, display 160ms allow-discrete, content-visibility 160ms allow-discrete;
+}
+
+.workspace-header .workspace-account[open] .workspace-account-panel {
+  opacity: 1;
+}
+
+@starting-style {
+  .workspace-header .workspace-account[open] .workspace-account-panel {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-header a {
+    transition: none;
+  }
+
+  .workspace-header .workspace-account-panel {
+    transition: none;
+  }
+}

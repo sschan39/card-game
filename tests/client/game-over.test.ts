@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import GameScreen from '@client/components/GameScreen';
+import GameScreen from '@client/features/match/GameScreen';
 import { useGameStore } from '@client/store/gameStore';
 import { createTestRoom } from '../helpers/client-view-fixture';
 

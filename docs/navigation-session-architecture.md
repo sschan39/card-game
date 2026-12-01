@@ -22,7 +22,7 @@ Server static routing serves the public shell for supported Home/Play/room paths
 | Source | Owns |
 |---|---|
 | `packages/ui/src/config/navigation.json` | Shared top-level IDs/labels/destination keys and admin visibility |
-| `packages/ui/src/WorkspaceHeader.tsx` | Header, account-menu slot, breadcrumbs, game-tab link behavior and configured workspace subpage links |
+| `packages/ui/src/navigation/WorkspaceHeader.tsx` | Header, account-menu slot, breadcrumbs, game-tab link behavior and configured workspace subpage links |
 | `apps/server/src/config/navigation.json` | Built-serving URLs, instance ID/purpose/label and optional admin/lab destinations |
 | `apps/server/src/config/navigation.vite.json` | Explicit Vite development destinations on 5173/5174/5175 |
 | `packages/protocol/src/rest/platform.ts` | Strict public metadata/identity/route-response schemas and bounded extra-page registry |

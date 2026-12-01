@@ -3,7 +3,7 @@ import { AdminAccountsResponseSchema, AdminAccountResponseSchema, PASSWORD_LIMIT
 import type { AdminApi } from '../api';
 import { adminUi } from '../config';
 import { useResource } from '../hooks';
-import { Notice, Pagination } from '../components/common';
+import { Notice, Pagination } from '../components/AdminControls';
 
 const roleLabels = { player: 'Player', tester: 'Tester', admin: 'Admin' } as const;
 type AccountForm = { kind: 'create' } | { kind: 'edit' | 'disable'; account: AdminAccount };

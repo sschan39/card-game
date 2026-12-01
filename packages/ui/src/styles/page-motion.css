@@ -1,0 +1,133 @@
+/* ── Page entrance, skeleton and exit ───────────────────────────────────────
+   One fade, timed by `usePageEntrance` (page-transition.tsx) so it can only run
+   once the artwork has decoded and the first data has landed.
+
+   Opacity only, on purpose. The page containers used to travel with
+   `translateY(18px) scale(0.985)`, and a transformed ancestor re-projects the
+   `background-attachment: fixed` artwork underneath it: the last frame snapped
+   the backdrop back to its real size, which is the flash this replaces. */
+
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* Held invisible until the gate opens; the skeleton next to it is what the player
+   sees during the wait, so the page never shows a blank frame. */
+[data-page-stage] {
+  opacity: 0;
+}
+
+[data-page-stage][data-entered='true'] {
+  animation: page-fade-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Tab navigation fades the current page out before the next document loads.
+   `animation: none` drops the finished entrance fill so the transition below
+   starts from opacity 1 instead of jumping. The header stays: it is identical on
+   every page, and the tab the player just clicked should not vanish under them. */
+html[data-leaving='true'] main {
+  animation: none;
+  opacity: 0;
+  transition: opacity 160ms ease-in;
+  pointer-events: none;
+}
+
+/* Placeholder blocks. A skeleton is always the same size as the content that
+   replaces it, so filling in a deck list or a card grid never moves the layout. */@keyframes skeleton-sweep {
+  from {
+    background-position: 120% 0;
+  }
+
+  to {
+    background-position: -120% 0;
+  }
+}
+
+.skeleton-block {
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, #ffffff06 0%, #ffffff12 50%, #ffffff06 100%);
+  background-size: 220% 100%;
+  animation: skeleton-sweep 1.6s ease-in-out infinite;
+}
+
+/* Cards and catalogue tiles: the same column rhythm the real grids use, so the
+   skeleton already has the final geometry. */
+.skeleton-grid {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+}
+
+/* Skeleton and content share one grid cell. The content fades in over the skeleton
+   that holds its exact geometry, so nothing shifts when the data lands. */
+.page-stage-layer {
+  display: grid;
+}
+
+.page-stage-layer > * {
+  grid-area: 1 / 1;
+  align-self: start;
+  min-width: 0;
+}
+
+[data-page-skeleton] {
+  pointer-events: none;
+}
+
+/* The skeleton hands over to the content as it fades in, so the two cross-dissolve
+   instead of one replacing the other in a single frame. */
+[data-page-skeleton][data-entered='true'] {
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-page-stage] {
+    opacity: 1;
+    animation: none !important;
+  }
+
+  [data-page-skeleton][data-entered='true'] {
+    transition: none;
+  }
+
+  .skeleton-block {
+    animation: none;
+  }
+
+  html[data-leaving='true'] main {
+    transition: none;
+  }
+}
+.confirmation-dialog {
+  width: min(28rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  margin: auto;
+  padding: 1.4rem;
+  color: var(--parchment, #eee7d6);
+  background: #152620;
+  border: 1px solid #8f784c;
+  border-radius: 0.65rem;
+  box-shadow: 0 18px 60px #0009;
+}
+
+.confirmation-dialog::backdrop { background: #080e0bcc; }
+.confirmation-dialog h2 { margin: 0 0 0.6rem; font-size: 1.25rem; }
+.confirmation-dialog p { margin: 0 0 1.2rem; }
+.confirmation-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; }
+.confirmation-actions button {
+  border: 1px solid #8f784c;
+  border-radius: 0.35rem;
+  padding: 0.45rem 0.8rem;
+  background: #233b30;
+  color: #fff6e6;
+  cursor: pointer;
+}
+.confirmation-actions .confirmation-primary { background: #edcb7b; color: #21170b; }

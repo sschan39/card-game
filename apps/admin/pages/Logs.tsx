@@ -3,7 +3,7 @@ import { AdminLogsResponseSchema } from '@card-game/protocol';
 import type { AdminApi } from '../api';
 import { adminUi } from '../config';
 import { useResource } from '../hooks';
-import { Notice } from '../components/common';
+import { Notice } from '../components/AdminControls';
 
 export default function Logs({ api,roomId }: { api: AdminApi;roomId?:string }) {
   const [cursor, setCursor] = useState<string | undefined>(), [history, setHistory] = useState<(string | undefined)[]>([]), [refresh, setRefresh] = useState(0);

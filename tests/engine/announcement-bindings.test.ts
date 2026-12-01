@@ -5,7 +5,7 @@ import { createTestRoom } from '../helpers/test-room-factory';
 import { GameEngine } from '@engine/game-engine';
 import { parseCardDefinition, parseAbilityDefinition } from '@library/card-parser';
 import { gameReducer } from '@engine/game-reducer';
-import { createTargetingState } from '@client/targeting';
+import { createTargetingState } from '@client/features/match/decisions/targeting';
 import { OptionService } from '@engine/option-service';
 import { CardCharacteristicService } from '@engine/card-characteristic-service';
 import { instantiateCard } from '@library/card-factory';

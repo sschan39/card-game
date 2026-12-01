@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { PROTOCOL_VERSION } from '@card-game/protocol';
-import { legalTarget, refreshTargeting } from '../targeting';
+import { legalTarget, refreshTargeting } from '../features/match/decisions/targeting';
 import type { PlayerView, PlayerId, SnapshotMessage } from '@card-game/protocol';
 import type { CardView } from '@card-game/protocol';
 import type { Phase } from '@card-game/protocol';
@@ -16,8 +16,8 @@ import { type CombatSelection, EMPTY_COMBAT_SELECTION, reconcileCombatSelection 
 import { clientLogger } from '../logger';
 import { clientFlags as gameConfig } from '../config';
 import { declarationPlayer } from '@card-game/protocol';
-import { createGameLogEntry } from '../game-log-entry';
-import { readGameLog, writeGameLog, clearGameLogs, GAME_LOG_LIMIT, type GameLogEntry } from '../game-log-storage';
+import { createGameLogEntry } from '../features/match/history/game-log-entry';
+import { readGameLog, writeGameLog, clearGameLogs, GAME_LOG_LIMIT, type GameLogEntry } from '../features/match/history/game-log-storage';
 
 export interface ContextMenuState {
   choosePayment?: boolean;

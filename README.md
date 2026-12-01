@@ -41,6 +41,7 @@ Start here:
 - [Ten-minute tour — what this is, the one idea that explains the engine, and what is unfinished](docs/TOUR.md)
 - [Concept map — where things are and how flows run](docs/MAP.md) (navigate the code from here)
 - [Current architecture and verification](ARCHITECTURE.md)
+- [Frontend map and animation plan](docs/frontend-map.md)
 - [Match state and content ownership — what the server owns vs. what the engine owns](docs/match-state-and-content-ownership.md)
 - [Workspace architecture supplement](docs/workspace-architecture.md)
 - [Protocol and player projection supplement](docs/protocol-projection-architecture.md)

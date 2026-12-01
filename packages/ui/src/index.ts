@@ -1,10 +1,10 @@
-export { CardDetail, type CardDetailData, type CardDetailProps } from './CardDetail';
-export { ManaCost, manaTokens, applyManaStyleFromUrl, type ManaStyle } from './ManaCost';
-export { CardBack } from './CardBack';
-export { CardSurface, applyCardFaceFromUrl, type CardSurfaceData, type CardSurfaceProps } from './CardSurface';
-export { CARD_ART, cardArt } from './card-art';
-export { deckCoverArt } from './deck-cover';
-export { WorkspaceHeader, workspaceLinks, openAccountMenu, type WorkspaceNavigation, type WorkspaceLink } from './WorkspaceHeader';
+export { CardDetail, type CardDetailData, type CardDetailProps } from './cards/CardDetail';
+export { ManaCost, manaTokens, applyManaStyleFromUrl, type ManaStyle } from './cards/ManaCost';
+export { CardBack } from './cards/CardBack';
+export { CardSurface, applyCardFaceFromUrl, type CardSurfaceData, type CardSurfaceProps } from './cards/CardSurface';
+export { CARD_ART, cardArt } from './cards/card-art';
+export { deckCoverArt } from './cards/deck-cover';
+export { WorkspaceHeader, workspaceLinks, openAccountMenu, type WorkspaceNavigation, type WorkspaceLink } from './navigation/WorkspaceHeader';
 export {
   ENTRANCE_TIMEOUT_MS,
   LEAVE_DURATION_MS,
@@ -24,9 +24,10 @@ export {
   type NavigationClick,
   type PageEntranceOptions,
   type PageRoute,
-} from './page-transition';
+} from './motion/page-transition';
 
-export * from './BuilderControls';
-export { Toast, type ToastProps, type ToastTone } from './Toast';
-export { useConfirmation } from './ConfirmDialog';
-export { installSmoothScroll } from './smooth-scroll';
+export * from './builder/BuilderControls';
+export { Toast, type ToastProps, type ToastTone } from './feedback/Toast';
+export { useConfirmation } from './feedback/ConfirmDialog';
+export { prefersReducedMotion, reducedMotionQuery } from './motion/reduced-motion';
+export { installSmoothScroll } from './motion/smooth-scroll';

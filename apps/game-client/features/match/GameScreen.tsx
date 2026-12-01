@@ -1,0 +1,189 @@
+import { useGameStore } from '../../store/gameStore';
+import { useEffect, useRef, useState } from 'react';
+import type { PlayerView } from '@card-game/protocol';
+import { useGameActions } from '../../hooks/useGameActions';
+import { CardBack, usePageEntrance } from '@card-game/ui';
+import { useMatchConnection } from '../../match-connection';
+import { getAutoPassPreference } from '../../session';
+import { useBoardMotion } from './motion/useBoardMotion';
+import { useMatchAudio } from './audio/useMatchAudio';
+import { TargetingLines } from './decisions/TargetingLines';
+import { STACK_LANE } from './motion/board-anchors';
+import '../../styles/match-overlays.css';
+import battleTable from '../../assets/battle-table.webp';
+import PlayerInfo from './board/PlayerInfo';
+import OpponentInfo from './board/OpponentInfo';
+import Hand from './board/Hand';
+import Battlefield from './board/Battlefield';
+import StackDisplay from './history/StackDisplay';
+import CombatDisplay from './decisions/CombatDisplay';
+import PhaseBar from './decisions/PhaseBar';
+import LogDrawer from './history/LogDrawer';
+import ContextMenu from './decisions/ContextMenu';
+import TargetSelector from './decisions/TargetSelector';
+import ChoicePanel from './decisions/ChoicePanel';
+import CardObservations from './cards/CardObservations';
+import RoomControls from './decisions/RoomControls';
+import { GraveyardPanel, type GraveyardSelection } from './cards/Graveyards';
+
+function matchResult(outcome: PlayerView['outcome'], viewerId: string | null) {
+  if (!outcome) return { kind: 'draw', title: 'Game over' };
+  if (outcome.type === 'draw') {
+    return { kind: 'draw', title: 'Draw', reason: 'Both players lost on the same turn.' };
+  }
+  const won = outcome.winnerId === viewerId;
+  const loser = won ? 'Your opponent' : 'You';
+  const reasons = {
+    concede: loser + ' conceded.',
+    failed_draw: loser + ' ran out of cards.',
+    life_total: loser + ' reached zero life.',
+  };
+  return {
+    kind: won ? 'victory' : 'defeat',
+    title: won ? 'You win' : 'You lose',
+    reason: outcome.losses[0] && reasons[outcome.losses[0].reason],
+  };
+}
+
+export default function GameScreen({ leaving = false }: { leaving?: boolean } = {}) {
+  const room = useGameStore((s) => s.room);
+  const roomSync = useGameStore((s) => s.roomSync);
+  const targeting = useGameStore((s) => s.targeting);
+  const matchPaused = useGameStore((s) => s.matchPaused);
+  const myPlayerId = useGameStore((s) => s.myPlayerId);
+  const [graveyard, setGraveyard] = useState<GraveyardSelection | null>(null);
+  const { socket, recover, playtest } = useMatchConnection();
+  const { leaveRoom, setAutoPass } = useGameActions();
+  const prioritySession = useRef<string | null>(null);
+  const connectionId = socket.id;
+  const roomId = room?.roomId;
+  const playing = room?.status === 'playing';
+  useEffect(() => {
+    if (playtest || !playing || roomSync !== 'live' || matchPaused || !roomId || !connectionId) return;
+    const session = connectionId + '/' + roomId;
+    if (prioritySession.current === session) return;
+    prioritySession.current = session;
+    setAutoPass(getAutoPassPreference());
+  }, [connectionId, matchPaused, playing, playtest, roomId, roomSync, setAutoPass]);
+  const [reviewedRoom, setReviewedRoom] = useState<string | null>(null);
+  const resultDialog = useRef<HTMLDialogElement>(null);
+  const resultHeading = useRef<HTMLHeadingElement>(null);
+  const resultButton = useRef<HTMLButtonElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const effects = useRef<HTMLDivElement>(null);
+  const sound = useMatchAudio();
+  useBoardMotion(stage, effects, room, sound.impactAt);
+  /* Every seat, the field and the hand read from `room`, which starts null: the board
+     that mounts before the snapshot is an empty shell. The entrance therefore waits
+     for the live sync, and the skeleton below holds the geometry in the meantime. */
+  const entered = usePageEntrance({ ready: roomSync === 'live' && !!room, images: [battleTable] });
+
+  const gameOver = room?.status === 'gameOver';
+  const result = gameOver ? matchResult(room?.outcome, myPlayerId) : null;
+  const showResult = gameOver && reviewedRoom !== room?.roomId;
+  useEffect(() => {
+    if (!gameOver) return;
+    if (showResult) {
+      const dialog = resultDialog.current;
+      if (dialog && !dialog.open) dialog.showModal();
+      resultHeading.current?.focus();
+    } else {
+      resultButton.current?.focus();
+    }
+  }, [gameOver, showResult]);
+  const unavailable = roomSync !== 'live' || matchPaused;
+  const choiceOpen = !!room?.pendingChoice;
+  const ownsChoice = room?.pendingChoice && room.pendingChoice.playerId === myPlayerId;
+  const boardChoice = !!(ownsChoice && targeting?.choice);
+  const choiceBlocksBoard = choiceOpen && !boardChoice;
+  const blocked = unavailable || gameOver || choiceBlocksBoard;
+  const lockCards = unavailable || showResult || choiceBlocksBoard && !gameOver;
+  const graveyardPlayer = graveyard && room?.players[graveyard.playerId];
+  const syncLabel = {
+    waiting: 'Loading board',
+    live: matchPaused ? 'Match paused · Account service unavailable' : 'Live',
+    offline: 'Connection lost',
+    recovering: 'Restoring board',
+    'sync-failed': 'Board sync timed out',
+  }[roomSync];
+  const canRetry = roomSync === 'offline' || roomSync === 'sync-failed';
+
+  function reviewBoard() {
+    setReviewedRoom(roomId ?? null);
+  }
+
+  return (
+    <>
+      <main className="game-screen" aria-label="Match" data-page-leaving={leaving}>
+        {/* The board's own geometry, held while the snapshot is in flight: banner,
+            both seats, the field and five card backs in the hand dock. */}
+        <div className="board-skeleton" data-page-skeleton data-entered={entered} aria-hidden="true">
+          <div className="board-skeleton-banner skeleton-block" />
+          <div className="board-skeleton-seat skeleton-block" />
+          <div className="board-skeleton-field skeleton-block" />
+          <div className="board-skeleton-seat skeleton-block" />
+          <div className="board-skeleton-hand">
+            {Array.from({ length: 5 }, (_, index) => <CardBack key={index} className="board-skeleton-card" />)}
+          </div>
+        </div>
+        <div className="board-stage" data-page-stage data-entered={entered} ref={stage}>
+          <div className="board-banner">
+            <span className="board-sync" data-state={matchPaused && roomSync === 'live' ? 'paused' : roomSync} role="status">{syncLabel}</span>
+            {canRetry && <button onClick={recover}>Retry</button>}
+            {room?.status === 'playing' && <button type="button" className="match-sound"
+              aria-label="Game sound" aria-pressed={sound.enabled} title={sound.enabled ? 'Mute game sound' : 'Enable game sound'}
+              onClick={sound.toggle}>♪</button>}
+            {!gameOver && <div inert={unavailable}><RoomControls /></div>}
+            {gameOver && !showResult && (
+              <>
+                <button ref={resultButton} onClick={() => setReviewedRoom(null)}>Match result</button>
+                {!playtest && <button disabled={unavailable} onClick={leaveRoom}>Return to lobby</button>}
+              </>
+            )}
+          </div>
+          <div className="board-seat board-top" data-active-turn={room?.status === 'playing' && room.activeTurnPlayerId !== myPlayerId}><OpponentInfo targetingEnabled={!blocked} openGraveyard={setGraveyard} /></div>
+          <div className="board-field" inert={lockCards}>
+            <Battlefield center={<CombatDisplay />} />
+          </div>
+          <div className="board-seat board-bottom" data-active-turn={room?.status === 'playing' && room.activeTurnPlayerId === myPlayerId}><PlayerInfo targetingEnabled={!blocked} openGraveyard={setGraveyard} /></div>
+          <aside className="board-rail" aria-label="Stack and match history">
+            <div className="board-rail-history">
+              <div className="board-stack" data-board-anchor={STACK_LANE} inert={blocked}><StackDisplay /></div>
+              <LogDrawer />
+            </div>
+            <div className="board-pill" inert={unavailable}>
+              <CardObservations />
+            </div>
+          </aside>
+          <div className="board-command" inert={unavailable}>
+            {!blocked && targeting ? <TargetSelector />
+              : !gameOver && ownsChoice ? <div className="board-command-choice"><ChoicePanel /></div>
+              : room?.status === 'playing' && <PhaseBar />}
+          </div>
+          <div className="hand-dock" inert={lockCards || boardChoice}>
+            <Hand />
+          </div>
+          {room?.status === 'playing' && <TargetingLines board={stage} room={room} />}
+          <div className="board-effects" ref={effects} aria-hidden="true" inert />
+        </div>
+        {!blocked && !choiceOpen && <ContextMenu />}
+        {graveyard && graveyardPlayer && <GraveyardPanel opener={graveyard.opener} label={graveyard.label}
+          cards={graveyardPlayer.graveyard} onClose={() => setGraveyard(null)} />}
+        {showResult && result && (
+          <dialog ref={resultDialog} className="game-outcome" data-result={result.kind}
+            aria-labelledby="match-outcome-title" aria-describedby={result.reason ? 'match-outcome-reason' : undefined}
+            onCancel={(event) => { event.preventDefault(); reviewBoard(); }}>
+            <h2 ref={resultHeading} id="match-outcome-title" tabIndex={-1}>{result.title}</h2>
+            {result.reason && <p id="match-outcome-reason">{result.reason}</p>}
+            {!playtest && unavailable && <p role="status">{syncLabel}</p>}
+            <div className="game-outcome-actions">
+              {!playtest && <button className="primary-action" disabled={unavailable} onClick={leaveRoom}>Return to lobby</button>}
+              {!playtest && canRetry && <button onClick={recover}>Retry</button>}
+              <button onClick={reviewBoard}>Review board</button>
+            </div>
+          </dialog>
+        )}
+      </main>
+    </>
+  );
+}

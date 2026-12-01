@@ -11,7 +11,7 @@ import { BuilderApi } from '@builder/api';
 import { PublicSessionClient } from '@card-game/browser-session';
 import { changeCopies, importDeck, exportDeck } from '@builder/model';
 import { gameDeckUrl } from '@builder/handoff';
-import { readDeckHandoff, ownedHandoffDeck } from '@client/deck-handoff';
+import { readDeckHandoff, ownedHandoffDeck } from '@client/features/lobby/deck-handoff';
 import { declarationPlayer } from '@rules/turn-utils';
 
 const password = 'copper lantern river orchard';

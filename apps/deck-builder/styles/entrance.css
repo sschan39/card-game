@@ -1,0 +1,25 @@
+/* ── Page entrance ──────────────────────────────────────────────────────────
+   The fade lives in the shared layer (`packages/ui/src/style.css`): the sections that
+   read from the catalogue carry `data-page-stage`, and only the arrival of
+   `data-entered` — set by `usePageEntrance` once the header artwork has decoded and
+   the catalogue has landed — starts the single fade. Opacity only: a transform on a
+   page container re-projects its fixed backdrop and snaps it on the last frame. */
+
+/* The placeholder must use the catalogue's own grid. The shared .skeleton-grid is
+   `minmax(9rem, 1fr)`, which lays out four columns where the real grid
+   (`minmax(216px, 1fr)`) shows three — that mismatch is the 4 → 3 jump while loading. */
+.catalog-skeleton {
+  /* Must match .catalog-grid exactly, or the placeholder shows a different column count. */
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.9rem;
+}
+
+.catalog-skeleton .skeleton-block {
+  /* 25.5rem = 408px, matching a loaded four-column tile's resting height (408px measured
+     after the tile-in animation settles), so the grid keeps its height at handover. */
+  height: 25.5rem;
+}
+
+.quantity-field { position: relative; display: inline-flex; }
+.quantity-field input { width: 3.6rem; min-width: 0; padding: 0.2rem; text-align: center; }
+.quantity-error { display: block; position: absolute; right: 0; top: 100%; z-index: 5; width: min(15rem, 65vw); padding: 0.5rem; background: #341e1e; color: #ffd1c9; border: 1px solid #c25a4c; font-size: 0.75rem; text-align: left; }

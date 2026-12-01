@@ -6,27 +6,16 @@ import { useAdminRoute } from './hooks';
 import { allowAdminRoute } from './router';
 import Rooms from './pages/Rooms';
 import Scenarios from './pages/Scenarios';
+import SignIn from './pages/SignIn';
 import Logs from './pages/Logs';
 import Accounts from './pages/Accounts';
 import Configuration from './pages/Configuration';
-import { Notice } from './components/common';
+import { Notice } from './components/AdminControls';
 import { Toast, WorkspaceHeader } from '@card-game/ui';
 import '@card-game/ui/style.css';
 import { publicSession } from '@card-game/browser-session';
 import type { PlatformInfo } from '@card-game/protocol';
 
-function Login({ login }: { login: (username: string, password: string) => Promise<void> }) {
-  const [username, setUsername] = useState(''), [password, setPassword] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault(); if (busy) return; setBusy(true); setError(null);
-    try { await login(username, password); } catch (error) { setError(error instanceof Error ? error.message : 'Sign-in failed.'); } finally { setPassword(''); setBusy(false); }
-  };
-  return <main className="login-screen"><section className="login-card"><div className="brand-mark" aria-hidden="true">C</div><p className="eyebrow">Card Game · Administration</p><h1>Welcome back</h1><p>Sign in to inspect matches and manage access.</p>
-    <form onSubmit={event => void submit(event)}><label>Username<input autoComplete="username" required value={username} maxLength={32} onChange={event => setUsername(event.target.value)} /></label>
-      <label>Password<input type="password" autoComplete="current-password" required value={password} maxLength={256} onChange={event => setPassword(event.target.value)} /></label>
-      {error && <Notice message={error} error />}<button className="primary" disabled={busy} type="submit">{busy ? 'Signing in…' : 'Sign in'}</button></form>
-    <p className="login-note">Administrator access only. Use your administrator credentials.</p></section></main>;
-}
 const navigation = [{ id: 'rooms', label: 'Rooms', symbol: '▦' }, { id: 'logs', label: 'Game logs', symbol: '≡' }, { id: 'accounts', label: 'Accounts', symbol: '○' }, { id: 'config', label: 'Configuration', symbol: '⚙' }];
 export default function App() {
   const [platform, setPlatform] = useState<PlatformInfo | null>(null);
@@ -52,7 +41,7 @@ export default function App() {
     const next = await api.login(username, password); saveAdminSession(browserStorage(), next); current.current = next; setSession(next); setClock(Date.now()); setError(null);
   };
   if (!session) return <><WorkspaceHeader navigation={platform?.navigation ?? null} current="admin" scenariosAvailable={!!platform?.capabilities.scenarios} account={null} breadcrumb="Administration / Sign in" />
-    {error && <Toast message={error} tone="error" onDismiss={() => setError(null)} />}<Login login={login} /></>;
+    {error && <Toast message={error} tone="error" onDismiss={() => setError(null)} />}<SignIn login={login} /></>;
   const seconds = Math.max(0, Math.ceil((session.expiresAt - clock) / 1000)), remaining = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   const accounts = <Accounts api={api} actorId={session.account!.id} ended={ended} managed={!!platform?.capabilities.accountManagement} />;
   return <div className="admin-layout"><a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus(); }}>Skip to content</a><aside className="sidebar"><div className="brand"><span className="brand-mark" aria-hidden="true">C</span><div><strong>Card Game</strong><small>Administration</small></div></div>

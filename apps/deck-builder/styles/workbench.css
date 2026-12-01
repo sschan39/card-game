@@ -1,0 +1,10 @@
+/* ── Workbench layout ─────────────────────────────────────────────────────── */
+
+.workbench {
+  display: grid;
+  /* The editor column is 16% narrower than before (400 → 336px at its ceiling), which
+     gives the catalogue the extra width the tiles needed. */
+  grid-template-columns: minmax(0, 1fr) minmax(277px, 336px);
+  gap: 1.6rem;
+  align-items: start;
+}

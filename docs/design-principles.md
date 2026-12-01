@@ -1080,7 +1080,7 @@ primitives or stable references are not. Empty-state constants (`EMPTY_COMBAT`, 
 causes an infinite re-render loop (React error #185). Shallow comparison plus stable empty constants
 keeps subscriptions stable.
 
-**Source.** `apps/game-client/components/Battlefield.tsx:6`
+**Source.** `apps/game-client/features/match/board/Battlefield.tsx:6`
 
 ```tsx
 const myBattlefield = useGameStore(useShallow(selectMyBattlefield));
@@ -1088,7 +1088,7 @@ const opponentBattlefield = useGameStore(useShallow(selectOpponentBattlefield));
 ```
 
 ```tsx
-// apps/game-client/components/CombatDisplay.tsx:14
+// apps/game-client/features/match/decisions/CombatDisplay.tsx:14
 const combat = useGameStore(useShallow((s) => s.room?.combat ?? EMPTY_COMBAT));
 ```
 

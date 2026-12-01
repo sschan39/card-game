@@ -1,0 +1,264 @@
+/* ── Workspace header ──────────────────────────────────────────────────────
+   One bar across all three workspaces. The environment chip is the only
+   place colour is allowed to shout, because it is the one piece of state a
+   demo audience must never misread. */
+
+.workspace-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 1.1rem;
+  padding: 0.65rem 1.15rem;
+  background: linear-gradient(180deg, #101d17, #0a1310);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 0 #ffffff0a inset, 0 12px 24px -22px #000;
+  color: var(--parchment-dim);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+}
+
+.workspace-header .workspace-brand,
+.workspace-header nav,
+.workspace-header .workspace-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.workspace-header .workspace-brand {
+  gap: 0.6rem;
+}
+
+.workspace-header .workspace-brand strong {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--parchment);
+}
+
+.workspace-header .environment {
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--brass-dim);
+  border-radius: var(--radius-sm);
+  background: #0c1712;
+  color: var(--brass-bright);
+  font-family: var(--font-data);
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.workspace-header .environment-lab {
+  border-color: #8a5a2a;
+  background: #3a2410;
+  color: #f0c48a;
+}
+
+.workspace-header nav {
+  gap: 0.15rem;
+}
+
+.workspace-header a {
+  padding: 0.32rem 0.55rem;
+  border-radius: var(--radius-sm);
+  color: var(--parchment-dim);
+  text-decoration: none;
+  transition: background 0.14s, color 0.14s;
+}
+
+.workspace-header a:hover {
+  background: #ffffff0d;
+  color: var(--parchment);
+}
+
+.workspace-header a[aria-current="page"] {
+  background: #ffffff12;
+  box-shadow: inset 0 -2px 0 var(--brass);
+  color: var(--parchment);
+}
+
+.workspace-header a:focus-visible {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 2px;
+}
+
+.workspace-header .workspace-context {
+  margin-left: auto;
+  gap: 0.85rem;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.workspace-room-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.workspace-room-id code { overflow-wrap: anywhere; }
+.workspace-room-id [role="status"] { color: var(--brass-bright); }
+
+/* One row height for the header's pill controls. It is derived from the account
+   avatar rather than hard-coded, so making the pill taller (or the avatar bigger)
+   carries the copy button along with it. */
+.workspace-header {
+  --header-control-height: calc(1.55rem + 0.44rem + 2px);
+}
+
+.workspace-header .workspace-copy-room {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--header-control-height);
+  padding: 0 0.7rem;
+  border: 1px solid var(--brass-dim);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--parchment-dim);
+  font-size: 0.72rem;
+  /* Centring comes from the flex box, so the label stays on the middle line whatever
+     the shared control height becomes. */
+  line-height: 1;
+  cursor: pointer;
+}
+
+.workspace-header .workspace-copy-room:hover {
+  border-color: var(--brass);
+  background: var(--ink-500);
+  color: var(--parchment);
+}
+
+.workspace-header .lab-unavailable {
+  color: #8d7f6a;
+  font-style: italic;
+}
+
+.workspace-header .workspace-pages {
+  flex-basis: 100%;
+  gap: 0.15rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+.workspace-header .workspace-account {
+  position: relative;
+}
+
+.workspace-header .workspace-account summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--header-control-height);
+  gap: 0.45rem;
+  padding: 0.22rem 0.6rem 0.22rem 0.22rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--parchment-dim);
+  cursor: pointer;
+  list-style: none;
+  transition: border-color 0.14s, background 0.14s;
+}
+
+.workspace-header .workspace-account summary:hover {
+  border-color: var(--brass-dim);
+  background: #ffffff08;
+}
+
+/* Default identity mark: a drawn person, not an emoji and not a downloaded asset. */
+.workspace-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 50%;
+  background: #1d3229;
+  color: var(--parchment-dim);
+}
+
+.workspace-avatar svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.workspace-header .workspace-account summary::-webkit-details-marker {
+  display: none;
+}
+
+.workspace-header .workspace-account summary::after {
+  content: " ▾";
+  color: var(--brass);
+}
+
+.workspace-header .workspace-account[open] summary {
+  border-color: var(--brass-dim);
+}
+
+/* The panel is an overlay: it takes no part in the header's layout, so opening the
+   menu cannot change the bar's height or push the page down. */
+/* Identity block at the top of the account pop-over: a centred avatar and the
+   account name, the same in every workspace. Sits on a lighter surface than the
+   panel so the menu below reads as its list. */
+.account-card {
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+  padding: 1.15rem 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: #16261f;
+  text-align: center;
+}
+
+.account-card .workspace-avatar {
+  width: 3.5rem;
+  height: 3.5rem;
+  background: #1d3229;
+}
+
+.account-card .workspace-avatar svg {
+  width: 2.1rem;
+  height: 2.1rem;
+}
+
+.account-card-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--parchment);
+  overflow-wrap: anywhere;
+}
+
+/* Menu rows shared by every workspace's account pop-over: full width, no outer
+   border, hover fill. Keyboard focus comes from the global focus-visible ring. */
+.account-menu-list {
+  display: grid;
+  gap: 2px;
+}
+
+.account-menu-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.account-menu-action {
+  width: 100%;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--parchment-dim);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.account-menu-action:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--ink-500);
+  color: var(--parchment);
+}

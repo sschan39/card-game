@@ -7,7 +7,7 @@ import {
   READABLE_STEP,
   boardCardWidth,
   planDensity,
-} from '@client/layout/density';
+} from '@client/features/match/board/layout/density';
 
 /**
  * The board's one non-negotiable rule: a card never shrinks to make room.

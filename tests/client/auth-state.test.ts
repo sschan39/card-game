@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROTOCOL_VERSION, type AuthResponse } from '@card-game/protocol';
-import { useAuthStore } from '@client/auth-state';
+import { useAuthStore } from '@client/features/account/auth-state';
 import { getStoredAuth, setStoredRoomId, clearStoredRoomId } from '@client/session';
 import { getStoredRoomId } from '@client/session';
 import { publicSession, PublicApiError } from '@card-game/browser-session';

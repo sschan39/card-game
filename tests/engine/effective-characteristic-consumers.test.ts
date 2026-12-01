@@ -11,7 +11,7 @@ import { declareAttackersHandler } from '@engine/handlers/declare-attackers-hand
 import { discoverTriggers } from '@engine/trigger-manager';
 import { manaAbilities } from '@engine/mana-abilities';
 import { reconcileCombatSelection } from '@client/store/combatSelection';
-import { createTargetingState } from '@client/targeting';
+import { createTargetingState } from '@client/features/match/decisions/targeting';
 import { parseCardDefinition } from '@library/card-parser';
 import { applyStructuralZoneChange } from '@engine/effect-resolver';
 import { deriveAppliedEvents } from '@engine/applied-events';

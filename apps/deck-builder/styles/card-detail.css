@@ -1,0 +1,132 @@
+/* ── Card detail ────────────────────────────────────────────────────────────
+   A read-only inspector for one card: picture on the left, every printed field on
+   the right, because the catalog clamps rules text to three lines. */
+
+.card-detail {
+  position: fixed;
+  inset: 0;
+  z-index: 380;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: #070d0acc;
+  backdrop-filter: blur(2px);
+}
+
+.card-detail-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  gap: 1.4rem;
+  width: min(56rem, 100%);
+  max-height: min(38rem, calc(100dvh - 3rem));
+  padding: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--ink-600), var(--ink-800));
+  box-shadow: var(--shadow-panel);
+  overflow: auto;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.card-detail-art .card {
+  width: 100%;
+  max-width: 240px;
+}
+
+.card-detail-info {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.card-detail-info h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.card-detail-id {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-data);
+  font-size: 0.72rem;
+  color: #5c6f65;
+}
+
+.card-detail-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1.2rem;
+  margin: 0;
+}
+
+.card-detail-facts > div {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.card-detail-facts dt {
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.card-detail-facts dd {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--parchment);
+  overflow-wrap: anywhere;
+}
+
+.card-detail-rules {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+.card-detail-rules h3 {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.card-detail-rules p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--parchment-dim);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 780px) {
+  .card-detail-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card-detail-art {
+    justify-self: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-detail-panel {
+    transition: none !important;
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.8rem 0;
+}
+
+.toolbar button {
+  flex: 1;
+  min-width: 8rem;
+  font-size: 0.8rem;
+}

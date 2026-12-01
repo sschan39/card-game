@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadSavedDecks } from '@client/decks';
+import { loadSavedDecks } from '@client/features/lobby/decks';
 
 afterEach(() => vi.unstubAllGlobals());
 describe('saved deck selector data', () => {

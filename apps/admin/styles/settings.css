@@ -1,0 +1,26 @@
+/* ── Settings ─────────────────────────────────────────────────────────────── */
+
+.settings {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 2fr;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.settings dt,
+.settings dd {
+  margin: 0;
+  padding: 15px 10px;
+  border-bottom: 1px solid var(--admin-line-soft);
+}
+
+.settings dt {
+  color: var(--admin-muted);
+}
+
+.settings dd {
+  font-family: var(--font-data);
+  font-size: 0.8rem;
+  color: var(--admin-text);
+  overflow-wrap: anywhere;
+}

@@ -1,5 +1,5 @@
 /**
- * Behavioural coverage for the playtest client session (apps/game-client/playtest/session.ts).
+ * Behavioural coverage for the playtest client session (apps/game-client/features/playtest/session.ts).
  *
  * `socket.io-client` is replaced with two fake seats so both the selected and
  * the background connection can be driven without a live server. Timers are
@@ -41,7 +41,7 @@ import {
   newScenario,
   type PlaytestCredentials,
 } from '@card-game/protocol';
-import { connectPlaytest, playtestRoomId, readPlaytest } from '@client/playtest/session';
+import { connectPlaytest, playtestRoomId, readPlaytest } from '@client/features/playtest/session';
 import { useGameStore } from '@client/store/gameStore';
 import { createTestRoom } from '../helpers/client-view-fixture';
 

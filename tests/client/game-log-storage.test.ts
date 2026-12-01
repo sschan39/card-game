@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '@client/store/gameStore';
 import { setStoredAuth } from '@client/session';
-import { readGameLog, writeGameLog } from '@client/game-log-storage';
+import { readGameLog, writeGameLog } from '@client/features/match/history/game-log-storage';
 import { createTestRoom } from '../helpers/client-view-fixture';
 
 const session = { protocolVersion: 1 as const, scope: 'game' as const, sessionId: 'session', playerId: 'player1',

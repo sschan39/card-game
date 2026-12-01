@@ -4,14 +4,15 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { CardSurface } from '@card-game/ui';
 import { validateDeck, type AuthResponse, type CatalogCard, type DeckInput, type SavedDeck } from '@card-game/protocol';
 import { PublicSessionClient } from '@card-game/browser-session';
-import App, { DeckPreview } from '@builder/App';
+import App from '@builder/App';
+import { DeckPreview } from '@builder/features/editor/DeckPreview';
 import { BuilderApi } from '@builder/api';
-import DeckLibrary from '@builder/components/DeckLibrary';
+import DeckLibrary from '@builder/features/library/DeckLibrary';
 import { builderConfig } from '@builder/config';
 import { changeCopies, setCopies, deckCount, editableDeck, exportDeck, filterCatalog, importDeck, newDraft } from '@builder/model';
 import { gameDeckUrl, gameDestination } from '@builder/handoff';
 import { readDraft, readDraftRecovery, recoverSavedDeck, readSession, writeDraft, writeSession, type StoragePort } from '@builder/storage';
-import { ownedHandoffDeck, readDeckHandoff } from '@client/deck-handoff';
+import { ownedHandoffDeck, readDeckHandoff } from '@client/features/lobby/deck-handoff';
 
 const id = '00000000-0000-4000-8000-000000000001';
 const session: AuthResponse = { protocolVersion: 1, token: 't'.repeat(43), sessionId: 'session', expiresAt: 10000, scope: 'game', playerId: 'account:a', account: { id: 'a', username: 'alice', role: 'player' } };

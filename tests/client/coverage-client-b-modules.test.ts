@@ -3,11 +3,11 @@ import type { CardView, SavedDeck, TargetPointer } from '@card-game/protocol';
 import type { PlayerView } from '@card-game/protocol';
 import { MAX_SAVED_DECKS_PER_ACCOUNT } from '@card-game/protocol';
 import { applyDeltaChanges, removeAtPath, setAtPath } from '@client/store/deltaReducer';
-import { readGameLog, writeGameLog, clearGameLogs } from '@client/game-log-storage';
+import { readGameLog, writeGameLog, clearGameLogs } from '@client/features/match/history/game-log-storage';
 import { setStoredAuth } from '@client/session';
-import { loadSavedDecks } from '@client/decks';
-import { boardCardWidth, planDensity } from '@client/layout/density';
-import { createTargetingState, isLegalTarget, legalTarget, needsTargets, refreshTargeting } from '@client/targeting';
+import { loadSavedDecks } from '@client/features/lobby/decks';
+import { boardCardWidth, planDensity } from '@client/features/match/board/layout/density';
+import { createTargetingState, isLegalTarget, legalTarget, needsTargets, refreshTargeting } from '@client/features/match/decisions/targeting';
 import { createTestRoom, instantiateCard } from '../helpers/client-view-fixture';
 
 const session = {

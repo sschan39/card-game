@@ -1,0 +1,27 @@
+/* The deck list is a fixed block: five rows at the API's page size, whatever the
+   account actually owns. Swapping the skeleton for the list therefore moves
+   nothing below it. */
+.home-decks ul {
+  min-height: calc(5 * 3.6rem + 4 * 0.9rem);
+}
+
+.home-decks li {
+  min-height: 3.6rem;
+}
+
+.home-decks-skeleton {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.home-decks-skeleton .skeleton-block {
+  height: 3.6rem;
+}
+
+/* The skeleton is only a placeholder for the panel's empty state: it keeps just one row,
+   because five rows (5 × 3.6rem + 4 × 0.9rem = 345.6px) plus the heading and note made
+   the panel 489px tall even after it faded out — 113px taller than the play lobby's
+   panel. The panel's own min-height (23.5rem) already holds the height steady. */
+.home-decks-skeleton .skeleton-block:nth-child(n + 2) {
+  display: none;
+}

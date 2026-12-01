@@ -1,9 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { CardDetail, CardSurface, WorkspaceHeader, CardCountControls, CatalogTile, Toast, cardArt, applyManaStyleFromUrl, applyCardFaceFromUrl, usePageEntrance, useConfirmation, openAccountMenu } from '@card-game/ui';
+import { CardDetail, WorkspaceHeader, CardCountControls, Toast, cardArt, applyManaStyleFromUrl, applyCardFaceFromUrl, usePageEntrance, useConfirmation, openAccountMenu } from '@card-game/ui';
 import { publicSession, PublicApiError } from '@card-game/browser-session';
 import { DECK_RULES, validateDeck, type SessionInfo, type PlatformInfo, type CatalogCard, type DeckInput, type SavedDeck } from '@card-game/protocol';
-import { AccountMenu } from './components/AccountMenu';
-import DeckLibrary from './components/DeckLibrary';
+import { AccountMenu } from './features/account/AccountMenu';
+import DeckLibrary from './features/library/DeckLibrary';
+import CardCatalog from './features/editor/CardCatalog';
+import { DeckPreview } from './features/editor/DeckPreview';
+import { ExportDeck, ImportDeck } from './features/transfer/DeckTransfer';
 import deckHeader from './assets/deck-header.webp';
 
 /* Rune treatment is per page load, from `?mana=1..5`. The deck catalogue is where the
@@ -20,24 +23,6 @@ import { readDraftRecovery, recoverSavedDeck, tabStorage, writeDraft, writeSessi
 const api = new BuilderApi(publicSession);
 type Screen = 'library' | 'editor' | 'import' | 'export';
 const message = (error: unknown) => error instanceof Error ? error.message : 'Unable to complete this request.';
-export function DeckPreview({ draft, cards }: { draft: DeckInput; cards: readonly CatalogCard[] }) {
-  const catalog = new Map(cards.map(card => [card.id, card]));
-  const validation = validateDeck({ ...draft, name: draft.name.trim() || 'Draft' }, catalog);
-  const count = eligibleDeckCount(draft, catalog);
-  const excluded = deckCount(draft) - count;
-  const missing = DECK_RULES.minCards - count;
-  const issues = !draft.cards.length || validation.valid ? [] :
-    validation.issues.filter(issue => issue.code !== 'size' || count >= DECK_RULES.minCards);
-  return <section aria-label="Deck validation" className="validation" aria-live="polite">
-    <strong>{count} / {DECK_RULES.minCards} minimum cards · maximum {DECK_RULES.maxCards}</strong>
-    {excluded > 0 && <p>{excluded} {excluded === 1 ? 'card needs' : 'cards need'} correction before counting toward the minimum.</p>}
-    {!draft.name.trim() && <p>Give your deck a name before saving.</p>}
-    {missing > 0 && <p>Add {missing} more {missing === 1 ? 'card' : 'cards'} to reach the minimum.</p>}
-    {validation.valid && draft.name.trim() && <p>Ready to save and play.</p>}
-    {!!issues.length && <ul>{issues.map((issue, index) => <li key={index}>{issue.cardId ? (catalog.get(issue.cardId)?.name ?? issue.cardId) + ' — ' : ''}{issue.message}</li>)}</ul>}
-  </section>;
-}
-
 export default function App() {
   const { confirm, dialog } = useConfirmation();
   const [session, setSession] = useState<SessionInfo | null>(null);
@@ -335,41 +320,11 @@ export default function App() {
         onExport={deck => openExport(deck, 'library')} playUrl={safeDeckUrl} />
     </div>
     {screen === 'editor' && <div className="workbench">
-      <section className="catalog" aria-label="Card catalog">
-        <h2>Card catalog <small>{filtered.length} results</small></h2>
-        <div className="filters">
-          <label>Search <input type="search" placeholder="Name, rules, or card ID" value={filter.search} onChange={event => setFilter({ ...filter, search: event.target.value })} /></label>
-          <label>Type <select value={filter.type} onChange={event => setFilter({ ...filter, type: event.target.value })}><option value="">All types</option>{[...new Set(cards.flatMap(card => card.cardTypes))].sort().map(type => <option key={type}>{type}</option>)}</select></label>
-          <label>Color <select value={filter.color} onChange={event => setFilter({ ...filter, color: event.target.value })}><option value="">All colors</option><option value="colorless">Colorless</option>{[...new Set(cards.flatMap(card => card.colors))].sort().map(color => <option key={color}>{color}</option>)}</select></label>
-          <label className="checkbox"><input type="checkbox" checked={filter.legalOnly} onChange={event => setFilter({ ...filter, legalOnly: event.target.checked })} />Deck-legal only</label>
-        </div>
-        <div className="catalog-stage page-stage-layer">
-          <div className="catalog-skeleton skeleton-grid" data-page-skeleton data-entered={entered} aria-hidden="true">
-            {Array.from({ length: 8 }, (_, index) => <span key={index} className="skeleton-block" />)}
-          </div>
-          <div data-page-stage data-entered={entered}>
-            {catalogError ? <p role="alert">{catalogError} <button onClick={() => setCatalogRevision(value => value + 1)}>Retry catalog</button></p> : !catalogReady ? entered && <p role="status">Loading catalog…</p> : !filtered.length ? <p>No cards match these filters.</p> : null}
-            <div className="catalog-grid">{filtered.map((card, index) => {
-              const quantity = draft.cards.find(entry => entry.cardId === card.id)?.quantity ?? 0;
-              /* What is still addable: copies left under this card's limit, capped by the
-                 room left in the deck as a whole. Recomputed on every render, so the number
-                 follows each add/remove immediately. */
-              const remaining = Math.min(
-                (card.copyLimit ?? DECK_RULES.maxCards) - quantity,
-                DECK_RULES.maxCards - deckCount(draft),
-              );
-              return <CatalogTile key={card.id} index={index} selected={quantity > 0} description={card.rulesText || 'No rules text.'} onClick={(event) => {
-                if ((event.target as Element).closest('button')) return;
-                setDetail({ card, rect: event.currentTarget.getBoundingClientRect() });
-              }} action={
-                <button disabled={locked || !catalogReady || !card.deckLegal || remaining <= 0} onClick={() => edit(changeCopies(draft, card.id, 1))} aria-label={`Add ${card.name} (${Math.max(0, remaining)} left)`} title={card.deckLegal ? undefined : 'Not legal in saved decks'}>{remaining <= 0 ? 'Full' : `+ Add (${remaining})`}</button>
-              }>
-                <CardSurface card={card} art={cardArt(card.id)} />
-              </CatalogTile>;
-            })}</div>
-          </div>
-        </div>
-      </section>
+      <CardCatalog cards={cards} filtered={filtered} draft={draft} filter={filter}
+        ready={catalogReady} error={catalogError} entered={entered} locked={locked}
+        onFilter={setFilter} onRetry={() => setCatalogRevision(value => value + 1)}
+        onInspect={(card, rect) => setDetail({ card, rect })}
+        onAdd={cardId => edit(changeCopies(draft, cardId, 1))} />
       <aside aria-label="Deck editor">
           <h2>Deck list <small>{deckCount(draft)} cards</small></h2>
           {importResult && <p role="status">{importResult}</p>}
@@ -394,26 +349,13 @@ export default function App() {
           {!platform && saved && <p>Game navigation is unavailable. Reload before playing this deck.</p>}
       </aside>
     </div>}
-    {screen === 'import' && <form className="deck-transfer" onSubmit={event => {
-      event.preventDefault();
-      if (catalogReady && text.trim() && !locked) void importDraft();
-    }}>
-          <p>Paste one entry per line in the form <code>4 empire-servant</code>.</p>
-          {!catalogReady && <p>Load the catalog to check card IDs before importing.</p>}
-          {catalogError && <button type="button" onClick={() => setCatalogRevision(value => value + 1)}>Retry catalog</button>}
-          <label>Deck text<textarea rows={10} maxLength={builderConfig.maxImportBytes} value={text} onChange={event => setText(event.target.value)} /></label>
-          <button className="library-primary" type="submit" disabled={locked || !catalogReady || !text.trim()}>Import and edit</button>
-          {importError && <p role="alert">{importError} Your current draft is unchanged.</p>}
-          {importResult && <p role="status">{importResult}</p>}
-    </form>}
-    {screen === 'export' && <section className="deck-transfer" aria-label="Export deck">
-      <h2>{exportName}</h2>
-      <label>Deck text<textarea rows={10} readOnly value={exportText} onFocus={event => event.currentTarget.select()} /></label>
-      <button className="library-primary" onClick={async () => {
-        try { await navigator.clipboard.writeText(exportText); setError(''); setNotice('Deck copied.'); }
-        catch { setError('Clipboard unavailable. Select the deck text and copy it manually.'); }
-      }}>Copy deck text</button>
-    </section>}
+    {screen === 'import' && <ImportDeck text={text} ready={catalogReady} catalogError={catalogError}
+      locked={locked} error={importError} result={importResult} onChange={setText}
+      onRetry={() => setCatalogRevision(value => value + 1)} onImport={() => void importDraft()} />}
+    {screen === 'export' && <ExportDeck name={exportName} text={exportText} onCopy={async () => {
+      try { await navigator.clipboard.writeText(exportText); setError(''); setNotice('Deck copied.'); }
+      catch { setError('Clipboard unavailable. Select the deck text and copy it manually.'); }
+    }} />}
     </main>
     {detail && <CardDetail card={detail.card} art={cardArt(detail.card.id)} origin={detail.rect} onClose={() => setDetail(null)} />}
   </>;

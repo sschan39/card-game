@@ -101,7 +101,7 @@ Five diagnostic channels exist. Only two are durable, and only one is properly m
 
 ## Player-visible game log
 
-Separate from all of the above. `apps/game-client/components/GameLog.tsx` renders the `log` array in `gameStore.ts`, which is built from applied deltas:
+Separate from all of the above. `apps/game-client/features/match/history/GameLog.tsx` renders the `log` array in `gameStore.ts`, which is built from applied deltas:
 
 - One entry per delta: `seq`, `action` (rendered through `ACTION_ID_LABELS`), `playerId`, `commandId`, `summary`, `changes` count.
 - `summary` is composed client-side from the delta diff (phase, turn, priority, stack, life, mana, battlefield entries/departures, combat declarations).

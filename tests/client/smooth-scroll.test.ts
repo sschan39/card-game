@@ -96,7 +96,7 @@ function wheel(target: unknown, deltaY: number, extra: Record<string, unknown> =
 
 async function load() {
   vi.resetModules();
-  return import('@card-game/ui/smooth-scroll');
+  return import('@card-game/ui/motion/smooth-scroll');
 }
 
 beforeEach(() => { install(); });

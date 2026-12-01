@@ -1,0 +1,116 @@
+/* ── Skip link ────────────────────────────────────────────────────────────── */
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+}
+
+.skip-link:focus {
+  top: 10px;
+  left: 20px;
+  z-index: 10;
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--admin-surface);
+  box-shadow: 0 8px 24px -12px #0006;
+}
+
+/* ── Responsive ───────────────────────────────────────────────────────────── */
+
+@media (max-width: 1100px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-layout {
+    grid-template-columns: 196px minmax(0, 1fr);
+  }
+
+  .workspace main {
+    padding: 25px;
+  }
+}
+
+@media (max-width: 680px) {
+  .admin-layout {
+    display: block;
+  }
+
+  .sidebar {
+    padding: 15px;
+  }
+
+  .brand {
+    margin: 0 5px 16px;
+  }
+
+  .sidebar nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .sidebar nav a {
+    padding: 8px 10px;
+    font-size: 0.75rem;
+  }
+
+  .sidebar nav a span,
+  .sidebar-note,
+  .nav-label {
+    display: none;
+  }
+
+  .topbar {
+    height: auto;
+    min-height: 64px;
+    padding: 14px 20px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .topbar > div {
+    gap: 12px;
+  }
+
+  .workspace main {
+    padding: 22px 15px;
+  }
+
+  .panel {
+    padding: 17px;
+  }
+
+  .page-heading {
+    gap: 15px;
+  }
+
+  h1 {
+    font-size: 1.65rem;
+  }
+
+  th,
+  td {
+    padding: 10px 6px;
+  }
+
+  .settings {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .player-zones {
+    grid-template-columns: 1fr;
+  }
+
+  .expiry {
+    font-size: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .sidebar nav a,
+  tbody tr {
+    transition: none;
+  }
+}

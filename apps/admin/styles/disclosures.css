@@ -1,0 +1,49 @@
+/* ── Disclosure lists ─────────────────────────────────────────────────────── */
+
+details {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--admin-line-soft);
+  font-size: 0.82rem;
+}
+
+summary {
+  cursor: pointer;
+  line-height: 1.5;
+  text-transform: capitalize;
+}
+
+summary:hover {
+  color: var(--admin-accent);
+}
+
+details ul {
+  padding-left: 22px;
+  font-size: 0.78rem;
+  line-height: 1.8;
+  color: var(--admin-text-soft);
+}
+
+/* The log page stacks one disclosure per entry; give the stack a rhythm so a
+   long tail of entries still reads as a list rather than a wall. */
+.log-entries {
+  display: grid;
+  gap: 0;
+}
+
+.log-entries details:last-child {
+  border-bottom: 0;
+}
+
+pre {
+  max-height: 520px;
+  padding: 14px;
+  overflow: auto;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--radius);
+  background: var(--admin-surface-sunk);
+  font-family: var(--font-data);
+  font-size: 0.72rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,32 @@
+/* ── Responsive ───────────────────────────────────────────────────────────── */
+
+@media (max-width: 1000px) {
+  main {
+    padding: 0 1.2rem 3rem;
+  }
+
+  .workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  aside {
+    position: static;
+    grid-row: 1;
+  }
+
+  main > header:not(.workspace-header) {
+    align-items: start;
+    padding-top: 1.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .catalog-grid article {
+    transition: none;
+  }
+
+  .catalog-grid article:hover {
+    transform: none;
+  }
+}

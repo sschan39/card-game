@@ -13,7 +13,7 @@ import { recoverBoard } from '@client/socket';
 import { useGameStore } from '@client/store/gameStore';
 import { clientLogger } from '@client/logger';
 import { clientFlags as gameConfig } from '@client/config';
-import { useAuthStore } from '@client/auth-state';
+import { useAuthStore } from '@client/features/account/auth-state';
 import { createTestRoom } from '../helpers/client-view-fixture';
 import type { ViewDelta } from '@card-game/protocol';
 afterEach(() => vi.restoreAllMocks());

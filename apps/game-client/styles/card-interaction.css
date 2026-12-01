@@ -1,0 +1,118 @@
+/* ── Card interaction states ──────────────────────────────────────────────── */
+
+.hand .card,
+.battlefield .card {
+  cursor: pointer;
+  transition: box-shadow 0.14s ease, border-color 0.14s ease, transform 0.22s ease, opacity 0.22s ease;
+}
+
+/* The lift lives on the slot, not the card: overlapping neighbours each own
+   their own transform, so raising one never drags the others with it. */
+.battlefield .card:hover {
+  border-color: var(--brass);
+  box-shadow: 0 1px 0 #ffffff26 inset, 0 22px 34px -18px #000;
+}
+
+.card.tapped {
+  opacity: 0.55;
+  transform: rotate(90deg) scale(0.82);
+}
+
+.card.targetable {
+  border-color: var(--brass-bright);
+  box-shadow: 0 0 0 2px #e8cb7d66, 0 14px 26px -16px #000;
+  animation: target-pulse 1.6s ease-in-out infinite;
+}
+
+.card.targetable.selected {
+  border-color: var(--brass-bright);
+  box-shadow: 0 0 0 3px var(--brass-bright), 0 14px 26px -16px #000;
+  animation: none;
+}
+
+.card.combat-candidate {
+  border-color: #e8cb7d;
+  outline: 1px solid #e8cb7d;
+  outline-offset: 2px;
+}
+
+.card.out-of-target { filter: saturate(.55) brightness(.66); }
+.card.out-of-target:hover, .card.out-of-target:focus-visible { filter: saturate(.85) brightness(.85); }
+
+.card:is(.combat-selected, .is-attacking, .is-blocking) {
+  border-color: #a7d9d9;
+  outline: 2px solid #97d4d4;
+  outline-offset: 2px;
+  box-shadow: 0 0 15px #7ed4d450;
+}
+
+.board-half-you .card:is(.combat-selected, .is-attacking, .is-blocking):not(.tapped) {
+  transform: translateY(-0.45rem);
+}
+
+.board-half-opponent .card:is(.is-attacking, .is-blocking):not(.tapped) {
+  transform: translateY(0.45rem);
+}
+
+.card.pending-blocker {
+  border-color: #d99a4e;
+  box-shadow: 0 0 0 2px #d99a4e66, 0 14px 26px -16px #000;
+  animation: pending-pulse 1.1s ease-in-out infinite;
+}
+
+.card.summoning-sick .card-text-art { filter: saturate(0.72); }
+
+:is(.permanent-slot, .permanent-stack-picker-card) > .card.summoning-sick::after {
+  content: "new";
+  position: absolute;
+  inset: auto auto 4px 4px;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: #0c1712cc;
+  font-family: var(--font-data);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9fb3a6;
+  mix-blend-mode: normal;
+  opacity: 1;
+  transform: none;
+}
+
+.player-info.targetable .life-seal,
+.opponent-info.targetable .life-seal {
+  cursor: pointer;
+  border-color: var(--brass-bright);
+  box-shadow: 0 0 0 2px #e8cb7d66, var(--shadow-panel);
+  animation: target-pulse 1.6s ease-in-out infinite;
+}
+
+.player-info.targetable.selected .life-seal,
+.opponent-info.targetable.selected .life-seal {
+  border-color: var(--brass-bright);
+  box-shadow: 0 0 0 3px var(--brass-bright), var(--shadow-panel);
+  animation: none;
+}
+
+@keyframes target-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px #e8cb7d44, 0 14px 26px -16px #000;
+  }
+
+  50% {
+    box-shadow: 0 0 0 3px #e8cb7d99, 0 14px 26px -16px #000;
+  }
+}
+
+@keyframes pending-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px #d99a4e44, 0 14px 26px -16px #000;
+  }
+
+  50% {
+    box-shadow: 0 0 0 3px #d99a4eaa, 0 14px 26px -16px #000;
+  }
+}

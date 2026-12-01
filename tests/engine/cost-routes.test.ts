@@ -8,7 +8,7 @@ import { instantiateCard } from '@library/card-factory';
 import { parseCardDefinition, parseAbilityDefinition } from '@library/card-parser';
 import { prepareAnnouncement, spellAnnouncementDefinition } from '@engine/announcement-values';
 import { gameReducer } from '@engine/game-reducer';
-import { createTargetingState } from '@client/targeting';
+import { createTargetingState } from '@client/features/match/decisions/targeting';
 import { OptionService } from '@engine/option-service';
 import { GameLogger } from '@rules/game-logger';
 import { vi } from 'vitest';

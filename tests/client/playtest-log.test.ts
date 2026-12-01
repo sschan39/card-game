@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { newScenario, type PlaytestCredentials, type ViewDelta } from '@card-game/protocol';
-import { connectPlaytest } from '@client/playtest/session';
+import { connectPlaytest } from '@client/features/playtest/session';
 import { useGameStore } from '@client/store/gameStore';
 import { createTestRoom } from '../helpers/client-view-fixture';
 

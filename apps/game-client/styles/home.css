@@ -1,0 +1,295 @@
+/* ── Home ─────────────────────────────────────────────────────────────────── */
+
+.home-screen {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  /* Centre both columns instead of letting the right one stretch to the hero's height:
+     the play lobby uses the same alignment, so the two pages' panels can match. */
+  align-content: center;
+  align-items: center;
+  gap: 3rem;
+  width: 100%;
+  max-inline-size: var(--setup-max-inline-size);
+  margin: 0 auto;
+  padding: 4rem 1.5rem 4rem;
+}
+
+.home-hero h1 {
+  margin-bottom: 0.6rem;
+  font-size: clamp(2.55rem, 6vw, 4.7rem);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.home-hero > p {
+  max-width: 40ch;
+  color: var(--parchment-dim);
+}
+
+/* The sticky bar carries the header controls. `data-route` lives on <html>, not
+   <body>: main.tsx writes it before the first paint, and the artwork below is then
+   requested by the first frame instead of after a post-paint effect. */
+html[data-route='home'] .workspace-header {
+  background: linear-gradient(180deg, #101d17d9, #0a1310a6);
+}
+
+/* One soft halo per element instead of one big ellipse. A single ellipse read as a
+   hard blob over the artwork; a per-element shadow follows the actual outline, so the
+   edge fades out naturally on every letter and on the card backs. Radius +15% and a
+   deeper black than the first pass, which was too faint over the brighter areas. */
+.home-hero h1,
+.home-hero > p,
+.home-hero nav,
+.home-hero .home-resume,
+.home-hero .home-note {
+  filter: drop-shadow(0 0 18px #050907e6) drop-shadow(0 2px 5px #050907c4);
+}
+
+.home-hero .card-back {
+  filter: drop-shadow(0 0 18px #050907cc) drop-shadow(0 4px 10px #05090799);
+}
+
+.home-hero nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1.4rem 0;
+}
+
+/* Shortcuts are this page's primary actions, so they wear the product's pill
+   control shape instead of reading like footnotes. First one is the CTA. */
+.home-cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--brass);
+  border-radius: 999px;
+  background: #0d1813e8;
+  color: var(--parchment);
+  font-size: 0.86rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+
+/* Both shortcuts now wear the same brass fill: the second one used to be an outline
+   and read as a lesser control. */
+.home-cta:hover {
+  border-color: var(--brass-bright);
+  background: linear-gradient(180deg, #e8cb7d, #c19a3c);
+  color: #1a1408;
+}
+
+.home-cta-primary {
+  border-color: var(--brass);
+  background: linear-gradient(180deg, #d8b45c, #b08c33);
+  color: #1a1408;
+  font-weight: 650;
+}
+
+.home-cta-primary:hover {
+  border-color: var(--brass-bright);
+  background: linear-gradient(180deg, #e8cb7d, #c19a3c);
+  color: #1a1408;
+}
+
+/* ── Home layout treatments ────────────────────────────────────────────────
+   Three takes on one page while they are on trial. ?variant picks between them
+   (poster by default, ?variant=b split, ?variant=c gallery); they share the same
+   copy, buttons and deck data, so only the composition differs. */
+
+/* The artwork is a body background, not a pseudo-element on the page column. The column
+   is capped at 1040px and centred, so a fixed layer hanging off it inherits that width
+   and leaves the gutters unpainted — which is why two dark bands showed at the sides.
+   A body background always covers the viewport, and the 20% wash on top keeps the
+   picture at the same 80% strength. */
+html[data-route='home'] body {
+  background:
+    linear-gradient(#070d0a33, #070d0a33),
+    url('../assets/home-hero.webp') center / cover no-repeat,
+    var(--ink-900);
+  background-attachment: fixed, fixed, scroll;
+}
+
+/* The play lobby wears its artwork the same way: full-bleed, one dimming layer, fixed so
+   the picture does not slide while the room list scrolls. */
+html[data-route='play'] body {
+  background:
+    linear-gradient(#070d0a33, #070d0a33),
+    url('../assets/play-hero.webp') center / cover no-repeat,
+    var(--ink-900);
+  background-attachment: fixed, fixed, scroll;
+}
+
+html[data-route='play'] .workspace-header {
+  background: linear-gradient(180deg, #101d17d9, #0a1310a6);
+}
+
+/* Decks sit in a plain bordered grid under the copy. The list takes the height left
+   inside the panel and scrolls internally, so a long list can never push the panel taller
+   than the play lobby's. */
+.home-decks ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.9rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* Keep rows at their real height: a lone deck stays a wide row, not a near-square tile. */
+  align-content: start;
+}
+
+.home-decks li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.8rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #0d18138c;
+  font-size: 0.88rem;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.home-decks li strong {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--parchment);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* “name · 120 [card]” on the left, a round play button pinned to the right. */
+.home-deck-cover {
+  flex: none;
+  width: 3.25rem;
+  height: 2.5rem;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  object-position: 50% 35%;
+}
+
+.home-deck-copy { display: grid; min-width: 0; }
+
+.home-deck-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  color: var(--muted);
+  font-family: var(--font-data);
+  font-size: 0.76rem;
+}
+
+.home-deck-icon {
+  width: 0.78rem;
+  height: 0.78rem;
+}
+
+.home-deck-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  margin-left: auto;
+  padding: 0.22rem 0.6rem;
+  border: 1px solid var(--brass-dim);
+  border-radius: 999px;
+  color: var(--parchment-dim);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+
+.home-deck-play:hover {
+  border-color: var(--brass);
+  background: var(--ink-500);
+  color: var(--parchment);
+}
+
+.home-decks li:hover {
+  transform: translateY(-2px);
+  border-color: var(--brass-dim);
+}
+
+
+
+
+
+.home-resume {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--brass-dim);
+  border-radius: var(--radius);
+  background: #1a2413;
+  font-size: 0.85rem;
+}
+
+.home-note {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.home-decks {
+  /* Same panel as the play lobby's .lobby-actions: one column, one gap, one padding,
+     the same frame and shadow. The height is fixed to the lobby's 23.5rem (376px) on
+     purpose: Home follows Play's height, not the other way round, and nothing inside the
+     panel (a long deck list, the loading skeleton) is allowed to grow it. */
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  height: 23.5rem;
+  min-height: 23.5rem;
+  overflow: hidden;
+  padding: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, #101d17, #0a1310);
+  box-shadow: var(--shadow-panel);
+}
+
+/* The staged list takes the height left between the heading and the note; its own grid
+   children then scroll instead of pushing the panel taller. */
+.home-decks .page-stage-layer {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.home-decks h2 {
+  margin-bottom: 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 1.05rem;
+}
+
+.home-decks ul {
+  display: grid;
+  gap: 0.45rem;
+  margin-bottom: 0;
+  list-style: none;
+}
+
+/* The glyph is an SVG with a viewBox now, so width alone keeps 5:7 at any size. */
+.home-decks .card-back,
+.home-decks .home-deck-icon {
+  flex: none;
+  width: 0.85rem;
+  height: auto;
+}
+
+.home-decks li strong {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--parchment);
+}
+
+.home-decks li a {
+  font-size: 0.8rem;
+}

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { describeStackObject as displayStack } from '@client/stack-description';
+import { describeStackObject as displayStack } from '@client/features/match/history/stack-description';
 import { buildPlayerView, buildStackView } from '@server/projection/view-builder';
 function describeStackObject(room: GameRoom, object: StackObject, viewerId = 'player1') { return displayStack(buildPlayerView(room, viewerId), buildStackView(room, viewerId, object), viewerId); }
 import type { GameRoom } from '@shared/game.room.types';

@@ -35,6 +35,7 @@ describe('actual server routing', { timeout: 15_000 }, () => {
   const observed = new Map<string, GameEngine>();
   const committedStartSnapshots: { roomId: string; before: GameRoom; after: GameRoom; beforeJson: string; afterJson: string }[] = [];
   const roomTimers: ReturnType<typeof setTimeout>[] = [];
+  const expiredRoomTimers = new Set<ReturnType<typeof setTimeout>>();
   const originalPort = process.env.PORT;
   const originalLogPath = process.env.DELTA_LOG_PATH;
   let logDirectory: string;
@@ -73,8 +74,14 @@ describe('actual server routing', { timeout: 15_000 }, () => {
     clearSpy = vi.spyOn(globalThis, 'clearTimeout');
     const schedule = globalThis.setTimeout;
     vi.spyOn(globalThis, 'setTimeout').mockImplementation(((callback, ms, ...args) => {
-      const timer = schedule(callback, ms, ...args);
-      if (ms === 30_000 && /apps[\\/]server[\\/]src[\\/]rooms[\\/]room-runtime\.ts/.test(new Error().stack ?? '')) roomTimers.push(timer);
+      if (ms !== 30_000 || !/apps[\\/]server[\\/]src[\\/]rooms[\\/]room-runtime\.ts/.test(new Error().stack ?? '')) {
+        return schedule(callback, ms, ...args);
+      }
+      const timer = schedule(() => {
+        expiredRoomTimers.add(timer);
+        callback(...args);
+      }, ms);
+      roomTimers.push(timer);
       return timer;
     }) as typeof setTimeout);
     live = createGameApplication({ settings: { ...authConfig, guestRateLimit: { ...authConfig.guestRateLimit, limit: 500 } }, gameplay: () => ({ setup: gameConfig.setup, debugMode: gameConfig.debugMode }) });
@@ -92,7 +99,10 @@ describe('actual server routing', { timeout: 15_000 }, () => {
       if (live) await new Promise<void>(resolve => live.io.close(() => resolve()));
       // Server close must own cleanup, including disconnect grace timers.
       expect(roomTimers.length).toBeGreaterThan(0);
-      for (const timer of roomTimers) expect(clearSpy).toHaveBeenCalledWith(timer);
+      const cancellableTimers = roomTimers.filter(timer => !expiredRoomTimers.has(timer));
+      expect(cancellableTimers.length).toBeGreaterThan(0);
+      const cleared = new Set(clearSpy.mock.calls.map(([timer]) => timer));
+      for (const timer of cancellableTimers) expect(cleared.has(timer)).toBe(true);
       for (const engine of new Set(initialized)) {
         expect(disposeSpy.mock.contexts.filter(context => context === engine)).toHaveLength(1);
         emitEnter(engine);

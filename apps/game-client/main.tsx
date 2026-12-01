@@ -5,10 +5,10 @@ import './socket'; // Register handlers; App owns the Play/Home connection lifec
 import { resolvePublicRoute } from '@card-game/browser-session';
 import { getStoredRoomId } from './session';
 import { setPageRouteToken, installSmoothScroll } from '@card-game/ui';
-import { playtestRoomId } from './playtest/session';
+import { playtestRoomId } from './features/playtest/session';
 
-const PlaytestScreen = React.lazy(() => import('./playtest/PlaytestScreen'));
-const OperatorTestRooms = React.lazy(() => import('./playtest/OperatorTestRooms'));
+const PlaytestScreen = React.lazy(() => import('./features/playtest/PlaytestScreen'));
+const OperatorTestRooms = React.lazy(() => import('./features/playtest/OperatorTestRooms'));
 
 /* The route token is written here, in the module body, so it lands before the
    first paint: the page's own artwork (`html[data-route='…'] body`) is therefore

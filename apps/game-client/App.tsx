@@ -1,9 +1,9 @@
 import { useGameStore } from './store/gameStore';
-import StartScreen from './components/StartScreen';
-import GameScreen from './components/GameScreen';
-import AccountControls from './components/AccountControls';
+import StartScreen from './features/lobby/StartScreen';
+import GameScreen from './features/match/GameScreen';
+import AccountControls from './features/account/AccountControls';
 import { useEffect, useState } from 'react';
-import { Toast, WorkspaceHeader, applyManaStyleFromUrl, applyCardFaceFromUrl, usePageRouteToken, LEAVE_DURATION_MS } from '@card-game/ui';
+import { Toast, WorkspaceHeader, applyManaStyleFromUrl, applyCardFaceFromUrl, usePageRouteToken, LEAVE_DURATION_MS, prefersReducedMotion } from '@card-game/ui';
 import '@card-game/ui/style.css';
 
 /* The rune treatment is picked once per page load, from `?mana=1..5`. */
@@ -12,11 +12,11 @@ applyManaStyleFromUrl();
 applyCardFaceFromUrl();
 import { publicSession, resolvePublicRoute, verifyRoomResume } from '@card-game/browser-session';
 import type { PlatformInfo } from '@card-game/protocol';
-import { useAuthStore } from './auth-state';
+import { useAuthStore } from './features/account/auth-state';
 import { getStoredRoomId, setStoredRoomId } from './session';
 import socket from './socket';
 import { useSocket } from './hooks/useSocket';
-import Home from './components/Home';
+import Home from './features/home/Home';
 
 export default function App() {
   const roomId = useGameStore((s) => s.roomId);
@@ -39,7 +39,7 @@ export default function App() {
   useEffect(() => {
     const target: 'lobby' | 'match' = wantsMatch ? 'match' : 'lobby';
     if (view === target) return;
-    const reduceMotion = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion = prefersReducedMotion();
     setViewLeaving(true);
     const timer = window.setTimeout(() => { setView(target); setViewLeaving(false); }, reduceMotion ? 0 : LEAVE_DURATION_MS);
     return () => window.clearTimeout(timer);

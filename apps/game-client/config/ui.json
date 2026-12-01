@@ -9,6 +9,14 @@
     "combatRecoveryMs": 160,
     "impactStaggerMs": 55,
     "maxImpactStaggerMs": 165,
-    "departureAfterContactMs": 65
+    "departureAfterContactMs": 65,
+    "cardFlightMs": 330,
+    "hiddenDrawStaggerMs": 55,
+    "tokenAppearMs": 320,
+    "tokenStackPulseMs": 260,
+    "tokenCeaseMs": 350,
+    "statusPulseMs": 440,
+    "floatingNumberMs": 690,
+    "hitFlashMs": 420
   }
 }

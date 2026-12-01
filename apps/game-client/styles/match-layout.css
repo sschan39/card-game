@@ -1,0 +1,132 @@
+/* ── Wide match layout ──────────────────────────────────────────────────────
+   Equal side lanes keep the combat line, life totals and hand screen-centered. */
+
+.game-screen {
+  position: relative;
+  flex: 1;
+  display: grid;
+  min-height: min-content;
+  grid-auto-rows: minmax(min-content, 1fr);
+  container: match / inline-size;
+  --table-inset: clamp(0.5rem, 1.3cqi, 1.25rem);
+  --table-inset-top: 0.4rem;
+  --table-padding: 0.35rem 0.65rem 0;
+}
+
+/* The board's geometry while the snapshot is in flight: same banner row, both seat
+   rows, the field and a five-card hand dock. The real board fades in over it, so the
+   first snapshot never reflows the page. */
+.board-skeleton {
+  position: absolute;
+  inset: var(--table-inset-top) var(--table-inset) 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  gap: 0.4rem;
+  padding: var(--table-padding);
+  z-index: 1;
+}
+
+.board-skeleton-banner {
+  height: 1.6rem;
+}
+
+.board-skeleton-seat {
+  height: 3.4rem;
+}
+
+.board-skeleton-field {
+  min-height: 0;
+}
+
+.board-skeleton-hand {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.4rem;
+  padding-bottom: 0.5rem;
+}
+
+.board-skeleton-card {
+  width: 4.2rem;
+  height: auto;
+}
+
+.board-stage {
+  /* Match proportions. Width follows the match container, height follows the viewport.
+     The hand shelf follows the same aspect ratio as the card it holds. */
+  --board-side: clamp(6rem, 14cqi, 14rem);
+  --board-field-min: clamp(9rem, 28dvh, 20rem);
+  --permanent-width: clamp(6.25rem, 20dvh, 10.375rem);
+  --crowded-width: clamp(5.125rem, 14dvh, 6.875rem);
+  --support-width: clamp(4.5rem, 12dvh, 6.5rem);
+  --land-width: min(var(--support-width), 5.875rem);
+  --hand-card-width: clamp(4.75rem, min(8.5cqi, 13.5dvh), 8.5rem);
+  --hand-rise: calc(var(--hand-card-width) * 0.13);
+  --hand-edge: calc(var(--hand-card-width) * 0.23);
+  --hand-room: 1.25rem;
+  --hand-shelf: calc(var(--hand-card-width) * var(--card-height-ratio) + var(--hand-rise) + var(--hand-room));
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--board-side) minmax(0, 1fr) var(--board-side);
+  grid-template-rows: [controls] auto [opponent] auto [field] minmax(min-content, 1fr) [player] auto [decision] auto [hand] auto [end];
+  min-height: 0;
+  row-gap: 0.25rem;
+  margin: var(--table-inset-top) var(--table-inset) 0;
+  padding: var(--table-padding);
+  border: 1px solid #37483a;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  /* The artwork is 1672×941; `cover` fills the table without stretching it, so the
+     circles in the picture stay round (the old `100% 100%` squashed them into ovals). */
+  background: #112119 url('../assets/battle-table.webp') center / cover no-repeat;
+  box-shadow: inset 0 0 40px #050907a0;
+  overflow: clip;
+}
+
+.board-seat {
+  display: flex;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.board-top { grid-row: opponent; }
+.board-bottom { grid-row: player; }
+
+.board-banner {
+  display: flex;
+  grid-area: controls / 1 / opponent / -1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-data);
+  font-size: 0.66rem;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+
+.board-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.24rem 0.45rem;
+  white-space: nowrap;
+  color: var(--brass-bright);
+}
+
+.board-sync::before {
+  content: '';
+  width: 0.42rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.board-sync[data-state="live"] {
+  color: #95c5a5;
+}
+
+.board-sync[data-state="paused"],
+.board-sync[data-state="offline"],
+.board-sync[data-state="sync-failed"] {
+  color: #eea394;
+}

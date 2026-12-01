@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { AdminConfigResponseSchema } from '@card-game/protocol';
 import type { AdminApi } from '../api';
 import { useResource } from '../hooks';
-import { Notice } from '../components/common';
+import { Notice } from '../components/AdminControls';
 
 export default function Configuration({ api }: { api: AdminApi }) {
   const [refresh, setRefresh] = useState(0), load = useCallback((signal: AbortSignal) => api.get('/api/admin/config', AdminConfigResponseSchema, signal), [api]);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardView } from '@card-game/protocol';
-import { groupPermanents, groupIdenticalPermanents, permanentCategory, permanentSignature } from '@client/layout/grouping';
+import { groupPermanents, groupIdenticalPermanents, permanentCategory, permanentSignature } from '@client/features/match/board/layout/grouping';
 
 const baseState = {
   zone: 'battlefield',

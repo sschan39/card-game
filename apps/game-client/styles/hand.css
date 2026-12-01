@@ -1,0 +1,129 @@
+/* ── Hand ───────────────────────────────────────────────────────────────────
+   The fan sits on the bottom edge of the table. Cards keep their size as the
+   hand grows; the overlap deepens instead. */
+
+.hand-dock {
+  position: relative;
+  z-index: 1;
+  grid-area: hand / 2 / end / 3;
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+  padding: 0 0.5rem 0.3rem;
+}
+
+.hand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.hand-cards {
+  /* Keep more than half of each card exposed before allowing horizontal overflow. */
+  --hand-step: clamp(calc(var(--hand-card-width) * 0.6),
+    calc((100% - var(--hand-card-width)) / var(--hand-intervals, 1)), calc(var(--hand-card-width) * 0.9));
+  display: flex;
+  align-items: flex-end;
+  justify-content: safe center;
+  min-height: 0;
+  block-size: var(--hand-shelf);
+  padding: 0.35rem var(--hand-edge) 0.5rem;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass-dim) transparent;
+}
+
+.hand-cards:empty {
+  block-size: 1.45rem;
+  padding-block: 0;
+}
+
+/* One bold move: the hand is a real fan, and a card is picked up on hover. */
+.hand-card {
+  position: relative;
+  z-index: var(--hand-order, 1);
+  flex: none;
+  transform: translateY(calc(-0.55 * var(--hand-rise) * var(--lift, 0))) rotate(var(--rot, 0deg));
+  transform-origin: center bottom;
+  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* Highlight each available play, with a solid edge visible without motion. */
+.hand-card::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: calc(var(--radius) + 3px);
+  pointer-events: none;
+  box-shadow:
+    0 0 0 2px #f3d37eaa,
+    0 0 24px 5px #e8b34145;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+.hand-card.is-targeting-source { z-index: 20; }
+
+.hand-card.is-targeting-source::after {
+  box-shadow: 0 0 0 2px #8edbffb0, 0 0 20px #8edbff35;
+  opacity: 1;
+}
+
+.battlefield .card[data-targeting-source="true"] {
+  outline: 2px solid #8edbffb0;
+  outline-offset: 2px;
+}
+
+.hand-card.is-actionable::after {
+  opacity: 1;
+  animation: hand-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes hand-glow {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hand-card.is-actionable::after {
+    animation: none;
+    opacity: 0.51;
+  }
+}
+
+.hand-card .card {
+  inline-size: var(--hand-card-width);
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.hand-card + .hand-card {
+  margin-inline-start: calc(var(--hand-step) - var(--hand-card-width));
+}
+
+.hand-card:hover,
+.hand-card:focus-within {
+  z-index: 30;
+  transform: translateY(calc(-1 * var(--hand-rise))) scale(1.025);
+}
+
+.hand-card:hover .card,
+.hand-card:focus-within .card {
+  border-color: var(--brass);
+  box-shadow: var(--shadow-card), 0 0 0 1px var(--brass-dim), 0 18px 30px -18px #000;
+}
+
+.hand-card:focus-visible {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 3px;
+  border-radius: 10px;
+}

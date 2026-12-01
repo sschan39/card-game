@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import DebugControls from '@client/components/DebugControls';
-import OpeningRound from '@client/components/OpeningRound';
-import PhaseBar from '@client/components/PhaseBar';
+import DebugControls from '@client/features/match/decisions/DebugControls';
+import OpeningRound from '@client/features/lobby/OpeningRound';
+import PhaseBar from '@client/features/match/decisions/PhaseBar';
 import { useGameStore } from '@client/store/gameStore';
 import { createTestRoom } from '../helpers/client-view-fixture';
 import type { DebugMode } from '@shared/debug-mode.types';

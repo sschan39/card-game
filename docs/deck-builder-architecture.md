@@ -28,9 +28,9 @@ flowchart LR
 | `apps/deck-builder/api.ts` | Typed fetch boundary for printed catalog, game-account auth and owned decks. Protocol/Zod schemas reject incompatible replies. No engine or other-app imports. |
 | `apps/deck-builder/storage.ts` | Per-tab draft recovery and legacy credential-key cleanup. Public account access is cookie-managed through browser-session. |
 | `apps/deck-builder/config/ui.json` | Public page size, bounded import size, fixed storage namespaces and default game destinations. |
-| `packages/ui/src/CardSurface.tsx`, `style.css` | Shared printed face and visual rules. Only React/display fields; no stores, auth, sockets or engine. |
-| `apps/game-client/components/CardComponent.tsx` | Wraps the shared face with existing targeting, combat, click/context actions and runtime state/labels. |
-| `apps/game-client/deck-handoff.ts`, `StartScreen.tsx` | Parse a requested UUID, retain it through sign-in, find it in the account's owned list and select it before room creation. |
+| `packages/ui/src/cards/CardSurface.tsx`, `style.css` | Shared printed face and visual rules. Only React/display fields; no stores, auth, sockets or engine. |
+| `apps/game-client/features/match/cards/CardComponent.tsx` | Wraps the shared face with existing targeting, combat, click/context actions and runtime state/labels. |
+| `apps/game-client/features/lobby/deck-handoff.ts`, `StartScreen.tsx` | Parse a requested UUID, retain it through sign-in, find it in the account's owned list and select it before room creation. |
 
 The builder keeps React/Vite/Zod and shared UI. Milestone 6 adds the local browser-session workspace; no external framework was added. TypeScript checks eight projects and Vite builds four applications. Shared packages export source/declarations without a separate runtime build.
 

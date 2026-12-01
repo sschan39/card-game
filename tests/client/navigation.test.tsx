@@ -5,7 +5,7 @@ import { PublicSessionClient, resolvePublicRoute, safeReturnPath, verifyRoomResu
 import { NavigationConfigSchema, BrowserIdentitySchema, type AuthResponse } from '@card-game/protocol';
 import { WorkspaceHeader, workspaceLinks } from '@card-game/ui';
 import App from '@client/App';
-import StartScreen from '@client/components/StartScreen';
+import StartScreen from '@client/features/lobby/StartScreen';
 import { useSocket } from '@client/hooks/useSocket';
 import { useGameStore } from '@client/store/gameStore';
 

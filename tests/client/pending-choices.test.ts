@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import ChoicePanel, { ChoiceForm } from '@client/components/ChoicePanel';
-import CardComponent from '@client/components/CardComponent';
+import ChoicePanel, { ChoiceForm } from '@client/features/match/decisions/ChoicePanel';
+import CardComponent from '@client/features/match/cards/CardComponent';
 import { useGameStore, selectHasPriority } from '@client/store/gameStore';
 import { createTestRoom } from '../helpers/client-view-fixture';
 import type { OwnedChoiceView as PendingChoice } from '@card-game/protocol';
-import ContextMenu from '@client/components/ContextMenu';
-import TargetSelector from '@client/components/TargetSelector';
+import ContextMenu from '@client/features/match/decisions/ContextMenu';
+import TargetSelector from '@client/features/match/decisions/TargetSelector';
 import socket from '@client/socket';
 
 vi.mock('@client/socket', () => {

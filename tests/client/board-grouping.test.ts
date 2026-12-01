@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { CardView } from '@card-game/protocol';
-import { cardAnchor } from '@client/presentation/board-anchors';
+import { cardAnchor } from '@client/features/match/motion/board-anchors';
 import {
   CATEGORY_ORDER,
   groupPermanents,
   groupIdenticalPermanents,
   permanentCategory,
   permanentSignature,
-} from '@client/layout/grouping';
+} from '@client/features/match/board/layout/grouping';
 
 function card(overrides: Partial<CardView> & { uuid: string }): CardView {
   return {

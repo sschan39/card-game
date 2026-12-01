@@ -62,7 +62,7 @@ Acceptance: a fresh guest can identify the next step without triggering a server
 
 **UX-04: Make registration errors specific.** Validate registration with the same password bounds and Unicode normalization/counting as the protocol. Associate feedback with the password field and provide an account-creation message when the server rejects registration. Apply this consistently to the game and builder account menus. Preserve the separate login contract so registration requirements do not accidentally block existing login attempts. Never display raw schema details or echo passwords.
 
-Main locations: `apps/deck-builder/App.tsx`, `model.ts`, `components/AccountMenu.tsx`, `apps/game-client/components/AccountControls.tsx`, `packages/protocol/src/rest/auth.ts`, and `apps/server/src/auth/browser-routes.ts`. Share pure validation helpers where needed; keep each application's network and state adapters local.
+Main locations: `apps/deck-builder/App.tsx`, `model.ts`, `components/AccountMenu.tsx`, `apps/game-client/features/account/AccountControls.tsx`, `packages/protocol/src/rest/auth.ts`, and `apps/server/src/auth/browser-routes.ts`. Share pure validation helpers where needed; keep each application's network and state adapters local.
 
 Acceptance: `2 does-not-exist` shows actionable issues in the panel where it was imported; malformed text preserves the previous draft; an empty draft explains how to become valid; short registration passwords receive inline feedback in both applications. Account expiry during any of these flows preserves the draft.
 
@@ -70,7 +70,7 @@ Acceptance: `2 does-not-exist` shows actionable issues in the panel where it was
 
 **UX-07: Add editable quantities.** Extend shared count controls with an optional quantity-input mode, enabled by the standard builder. Commit on Enter or blur; Escape restores the previous value. Temporary blank input stays local to the control. Zero removes the entry. Reject fractions, negative values, non-numbers and values above either the card's copy limit or the remaining deck capacity with a visible explanation. Keep + and − as shortcuts.
 
-Use a pure quantity operation and the catalog's policy so catalog Add, editor quantities, imports and saves agree. Preserve Scenario Lab's separate rules when extending `packages/ui/src/BuilderControls.tsx`; its existing callers must continue to work without adopting standard-deck limits.
+Use a pure quantity operation and the catalog's policy so catalog Add, editor quantities, imports and saves agree. Preserve Scenario Lab's separate rules when extending `packages/ui/src/builder/BuilderControls.tsx`; its existing callers must continue to work without adopting standard-deck limits.
 
 **UX-08: Add Copy and Download.** Keep the editable export text and add Copy text and Download `.txt` controls using the existing exporter. Report clipboard failure with a manual-copy fallback, and do not announce success before the operation succeeds. Downloaded text must round-trip through the importer, including names with Unicode or line breaks.
 
@@ -78,7 +78,7 @@ Use a pure quantity operation and the catalog's policy so catalog Add, editor qu
 
 **Optional follow-up: starter decks.** Curate at least one playable 60-card list from current legal cards, show its contents, and let the player explicitly save a personal copy. Validate it against the live catalog before offering it. This is a separate content task; an all-land validation fixture should not be presented as a playable starter. Track template identity for an acknowledged save and do not automatically retry ambiguous writes.
 
-Main locations: `packages/ui/src/BuilderControls.tsx`, `apps/deck-builder/App.tsx`, `model.ts`, and `packages/protocol/src/decks/editor.ts`. Copy/download behavior belongs in the owning frontend adapter rather than in protocol code.
+Main locations: `packages/ui/src/builder/BuilderControls.tsx`, `apps/deck-builder/App.tsx`, `model.ts`, and `packages/protocol/src/decks/editor.ts`. Copy/download behavior belongs in the owning frontend adapter rather than in protocol code.
 
 Acceptance: a player can set a land quantity to 60 without 60 clicks or knowing a card ID; copy and deck-size bounds hold; copying and downloading preserve the export format; same-name saved records can be distinguished. Shared Scenario Lab controls retain their existing behavior.
 
@@ -106,7 +106,7 @@ Moving an active match to another tab is a separate design decision involving cr
 
 **Viewport guidance.** Make the waiting view usable at the audited narrow viewport. Before room setup, explain any retained gameplay minimum dimensions using the same configuration as the existing size gate. Do not claim mobile gameplay support from a responsive lobby alone. Verify the reported header-overlap observation before adjusting shared spacing or opacity.
 
-Main locations: `apps/game-client/components/Home.tsx`, `StartScreen.tsx`, `GameScreen.tsx`, `AccountControls.tsx`, `RoomControls.tsx`, `RotateGate.tsx`, `apps/game-client/socket.ts`, `apps/server/src/application.ts`, auth/room lifecycle modules, `packages/protocol/src/rest/platform.ts`, and `packages/browser-session/src/index.ts`. Add a dedicated waiting-room component rather than expanding the board's placeholder state.
+Main locations: `apps/game-client/features/home/Home.tsx`, `StartScreen.tsx`, `GameScreen.tsx`, `AccountControls.tsx`, `RoomControls.tsx`, `RotateGate.tsx`, `apps/game-client/socket.ts`, `apps/server/src/application.ts`, auth/room lifecycle modules, `packages/protocol/src/rest/platform.ts`, and `packages/browser-session/src/index.ts`. Add a dedicated waiting-room component rather than expanding the board's placeholder state.
 
 Acceptance: a sibling tab explains the account's existing room and offers only permitted actions; another account cannot discover or close it; leaving a waiting room frees the account to create another; a concurrent start cannot be closed through the waiting-only action; sign-out and stale links never leave an indefinite loading board.
 

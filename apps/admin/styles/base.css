@@ -1,0 +1,164 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   Administration.
+
+   Deliberately the one light surface in the workspace: operators read dense
+   tables here, and dark-on-light wins for that. The shared workspace header
+   stays dark so the three apps still feel like one product.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* The console is the one light surface in the product, so it re-derives the
+     shared palette for paper rather than reusing the dark tokens directly. */
+  --admin-bg: #f4f2ec;
+  --admin-surface: #fffdf9;
+  --admin-surface-sunk: #f8f6f1;
+  --admin-line: #e2ddd1;
+  --admin-line-soft: #eeeae1;
+  --admin-text: #1f2a24;
+  --admin-text-soft: #5c6b62;
+  --admin-muted: #7d8a82;
+  --admin-accent: #8a6a1f;
+  --admin-accent-soft: #faf5e6;
+
+  font-family: var(--font-ui);
+  color: var(--admin-text);
+  background: var(--admin-bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  padding: 8px 13px;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--radius);
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  font-size: 0.875rem;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+button:hover:not(:disabled) {
+  border-color: #cfc7b6;
+  background: var(--admin-surface-sunk);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+button.primary {
+  border-color: var(--ink-500);
+  background: var(--ink-500);
+  color: var(--parchment);
+}
+
+button.primary:hover:not(:disabled) {
+  border-color: var(--line);
+  background: var(--line);
+}
+
+button.danger {
+  border-color: #a8443a;
+  background: #a8443a;
+  color: #fff;
+}
+
+button.danger:hover:not(:disabled) {
+  border-color: #8f382f;
+  background: #8f382f;
+}
+
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--admin-accent);
+  font-family: var(--font-data);
+  font-weight: 650;
+}
+
+button.link:hover:not(:disabled) {
+  background: none;
+  color: #6b5117;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  margin-bottom: 9px;
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+h2 {
+  margin-bottom: 20px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+h3 {
+  font-size: 0.9rem;
+}
+
+p {
+  line-height: 1.55;
+  color: var(--admin-text-soft);
+}
+
+small {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--admin-muted);
+}
+
+code {
+  padding: 1px 5px;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--radius-sm);
+  background: var(--admin-surface-sunk);
+  font-family: var(--font-data);
+  font-size: 0.78em;
+  color: var(--admin-accent);
+}

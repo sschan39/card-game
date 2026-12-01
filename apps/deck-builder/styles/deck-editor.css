@@ -1,0 +1,22 @@
+/* ── Deck editor aside ────────────────────────────────────────────────────── */
+
+aside {
+  /* Static, not sticky: the editor scrolls with the page like every other block, so
+     a tall panel no longer pins itself over the viewport while you scroll the catalog. */
+  padding: 1.1rem 1.2rem 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, #14231c, #0d1813);
+  box-shadow: var(--shadow-panel);
+}
+
+aside section {
+  margin-top: 1.3rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+aside section > p {
+  font-size: 0.78rem;
+  color: var(--muted);
+}

@@ -33,7 +33,7 @@ vi.mock('socket.io-client', () => ({ io: h.io }));
 
 import socket, { connectWithSession } from '@client/socket';
 import { useGameStore } from '@client/store/gameStore';
-import { useAuthStore } from '@client/auth-state';
+import { useAuthStore } from '@client/features/account/auth-state';
 import { getStoredAuth, setStoredAuth, setStoredRoomId } from '@client/session';
 import { clientLogger } from '@client/logger';
 import { clientFlags as gameConfig } from '@client/config';

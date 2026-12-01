@@ -1,0 +1,64 @@
+/* Match controls stay usable while the board is waiting on a choice. */
+.match-menu { position: relative; z-index: 6; }
+.match-menu summary {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #16261f;
+  color: var(--parchment-dim);
+  cursor: pointer;
+}
+.room-controls {
+  position: absolute;
+  inset: calc(100% + 0.35rem) 0 auto auto;
+  display: grid;
+  gap: 0.25rem;
+  width: max-content;
+  padding: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #101a16;
+  box-shadow: var(--shadow-panel);
+}
+.auto-pass-control {
+  display: grid;
+  gap: 0.25rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--line, #35463d);
+}
+.priority-modes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.2rem;
+}
+.auto-pass-control button {
+  padding: 0.2rem 0.4rem;
+  font-size: 0.76rem;
+  line-height: 1.25;
+}
+.auto-pass-control button[aria-pressed="true"] {
+  background: #3b321e;
+  border-color: var(--brass-dim);
+  color: #ffe5a1;
+}
+
+/* Exit buttons carry a stroke icon that inherits the button's colour. */
+.board-banner > div > button, .room-controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.button-icon {
+  width: 0.9em;
+  height: 0.9em;
+  flex: none;
+}
+
+
+/* Read-only observations remain separate from actionable cards and the chooser's controls. */
+.card-observations { max-height: 15rem; overflow: auto; padding: .5rem; border: 1px solid #596174; border-radius: .4rem; }
+.card-observations h3, .card-observations p { margin: .25rem 0; }
+.card-observation { margin: .5rem 0; }
+.card-observation details { padding: .2rem 0; }
+.card-observation summary { cursor: pointer; }

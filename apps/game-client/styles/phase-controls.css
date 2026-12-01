@@ -1,0 +1,103 @@
+/* ── Phase bar ──────────────────────────────────────────────────────────────
+   A compact pill in the bottom strip. It never floats over the felt, so it can
+   never cover a permanent. */
+
+.phase-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.65rem;
+  width: max-content;
+  max-width: 100%;
+  padding: 0.3rem 0.45rem 0.3rem 0.7rem;
+  border: 1px solid #776443;
+  border-radius: var(--radius);
+  background: #101a16f5;
+  box-shadow: 0 5px 18px #030807ad;
+}
+
+.phase-state {
+  display: grid;
+  gap: 0.12rem;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  color: var(--parchment);
+}
+
+.phase-state span {
+  font-family: var(--font-ui);
+  font-size: 0.65rem;
+  color: var(--muted);
+}
+
+.phase-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.phase-actions:empty { display: none; }
+
+.phase-actions button {
+  min-height: 2.2rem;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.76rem;
+}
+
+:is(.phase-actions, .game-outcome-actions) .primary-action {
+  border-color: var(--brass);
+  background: linear-gradient(180deg, #f2d382, #bb913c);
+  color: #1a1408;
+  font-weight: 700;
+}
+
+:is(.phase-actions, .game-outcome-actions) .primary-action:hover:not(:disabled) {
+  border-color: var(--brass-bright);
+  background: #f4d88e;
+}
+
+.priority-settings summary {
+  cursor: pointer;
+  padding: 0.3rem;
+  font-size: 0.7rem;
+  color: var(--parchment-dim);
+}
+
+.priority-settings .auto-pass-control {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + 0.35rem);
+  right: 0;
+  width: max-content;
+  max-width: 100%;
+  padding: 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #101a16;
+  box-shadow: var(--shadow-panel);
+}
+
+.declaration-error {
+  flex-basis: 100%;
+  color: #ffc4ae;
+  font-size: 0.75rem;
+}
+.debug-controls {
+  flex-basis: 100%;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.debug-controls summary {
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.debug-controls button {
+  margin: 0.4rem 0.3rem 0 0;
+  font-size: 0.7rem;
+}

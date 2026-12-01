@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { deriveBoardCues, deriveImpactCues } from '@client/presentation/board-transitions';
-import { cardAnchor, seatAnchor, STACK_LANE, stackAnchor } from '@client/presentation/board-anchors';
+import { deriveBoardCues, deriveImpactCues } from '@client/features/match/motion/board-transitions';
+import { cardAnchor, seatAnchor, STACK_LANE, stackAnchor } from '@client/features/match/motion/board-anchors';
 import { createTestRoom } from '../helpers/client-view-fixture';
 
 describe('board cues from player views', () => {

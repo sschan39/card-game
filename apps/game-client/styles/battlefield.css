@@ -1,0 +1,349 @@
+/* ── Battlefield ────────────────────────────────────────────────────────────
+   Two halves of felt. Each half measures itself and asks the density engine
+   how wide a card should be, so the board grows into whatever space is left
+   instead of shrinking the cards to fit a fixed grid. */
+
+.board-field {
+  position: relative;
+  z-index: 1;
+  grid-area: field / 1 / player / -2;
+  display: flex;
+  min-height: var(--board-field-min);
+  min-width: 0;
+  padding-inline-end: 0.75rem;
+}
+
+.battlefield {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 0;
+}
+
+.board-half {
+  display: grid;
+  grid-template-columns: min(max(11rem, var(--board-side)), 42%) minmax(0, 1fr);
+  flex: 1 0 auto;
+  min-height: 0;
+}
+
+.permanent-lane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-height: 0;
+  min-width: 0;
+  padding: 0.4rem 0.55rem;
+}
+
+.permanent-front {
+  grid-area: 1 / 2 / 2 / -1;
+  justify-content: end;
+}
+.board-half:not(:has(.permanent-resources)) .permanent-front { grid-column: 1 / -1; }
+.board-half-you .permanent-front { justify-content: start; }
+
+.permanent-resources {
+  grid-area: 1 / 1;
+  align-self: start;
+  flex-direction: row;
+  gap: 0.65rem;
+}
+.board-half-you .permanent-resources { align-self: end; }
+
+.board-half-many-resources { grid-template-columns: minmax(0, 1fr); }
+.board-half-many-resources .permanent-resources { grid-area: 2 / 1; }
+.board-half-many-resources .permanent-front { grid-area: 1 / 1; }
+.board-half-opponent.board-half-many-resources .permanent-resources { grid-area: 1 / 1; }
+.board-half-opponent.board-half-many-resources .permanent-front { grid-area: 2 / 1; }
+.board-half-many-resources .permanent-resources,
+.permanent-front .permanent-band-caption,
+.permanent-front .permanent-line { justify-content: safe center; }
+
+.board-half-empty {
+  margin: auto;
+  font-family: var(--font-ui);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #a1b1a1;
+}
+
+.permanent-band {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-height: 0;
+}
+
+.permanent-band-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-family: var(--font-ui);
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #a1b1a1;
+}
+
+.permanent-band-count {
+  font-family: var(--font-data);
+  font-size: 0.56rem;
+  letter-spacing: 0;
+  color: #899f90;
+}
+
+.permanent-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-height: 0;
+  padding: 0.5rem 0.45rem 0.25rem;
+}
+
+.permanent-front .permanent-line,
+.permanent-resources {
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass-dim) transparent;
+}
+
+.permanent-slot {
+  position: relative;
+  flex: none;
+  width: var(--permanent-width);
+  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.permanent-resources .permanent-slot { width: min(var(--permanent-width), var(--support-width)); }
+.permanent-resources .permanent-band-land .permanent-slot { width: min(var(--permanent-width), var(--land-width)); }
+.permanent-front[data-crowded] .permanent-slot { width: min(var(--permanent-width), var(--crowded-width)); }
+
+.permanent-slot .card {
+  width: 100%;
+}
+
+:is(.permanent-slot, .permanent-stack-picker-card) { --battlefield-tapped-tilt: rotate(12deg) scale(0.92); }
+:is(.permanent-slot, .permanent-stack-picker-card) > .card { aspect-ratio: 7 / 5; }
+
+:is(.permanent-slot, .permanent-stack-picker-card) > .card.tapped {
+  opacity: 1;
+  transform: var(--battlefield-tapped-tilt);
+}
+
+:is(.permanent-slot, .permanent-stack-picker-card) > .card.tapped .card-art-frame {
+  filter: brightness(0.72);
+}
+
+.permanent-slot.is-stack {
+  isolation: isolate;
+  margin-inline-end: 0.625rem;
+  padding-block-end: 0.3125rem;
+}
+
+.permanent-stack-layer {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  aspect-ratio: 7 / 5;
+  transform: translate(calc(var(--layer) * 5px), calc(var(--layer) * 3px)) var(--stack-layer-tilt, scale(1));
+  border: 1px solid #584a34;
+  border-radius: 6px;
+  background: #19241f;
+  pointer-events: none;
+}
+
+.permanent-stack-layer[data-tapped="true"] { --stack-layer-tilt: var(--battlefield-tapped-tilt); }
+.permanent-stack-layer:nth-child(3) { z-index: -2; }
+
+.permanent-slot:hover,
+.permanent-slot:focus-within {
+  z-index: 40;
+}
+
+.permanent-slot:not(.is-stack):is(:hover, :focus-within) {
+  transform: translateY(-6px);
+}
+
+.permanent-slot:focus-visible {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+.stack-badge {
+  position: absolute;
+  inset-inline-end: -0.45rem;
+  top: -0.35rem;
+  z-index: 3;
+  padding: 0.02rem 0.32rem;
+  border: 1px solid var(--brass-dim);
+  border-radius: 999px;
+  background: #0c1712;
+  color: var(--brass-bright);
+  font-family: var(--font-data);
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.stack-badge:hover {
+  border-color: var(--brass-bright);
+  background: #1a2413;
+}
+
+.is-selectable-stack > .stack-badge {
+  border-color: var(--brass-bright);
+  box-shadow: 0 0 0 2px #ffe1a658;
+}
+
+.card-tray-panel {
+  position: fixed;
+  z-index: 90;
+  inset: auto auto 0.75rem 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 0.5rem;
+  width: max-content;
+  max-width: min(46rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  padding: 0.55rem;
+  overflow: auto;
+  border: 1px solid var(--brass-dim);
+  border-radius: var(--radius);
+  background: #0d1813;
+  box-shadow: var(--shadow-panel);
+}
+
+body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 50%; }
+
+.card-tray-panel > header,
+.permanent-stack-picker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.card-tray-scroll {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-color: var(--brass-dim) #0b1511;
+}
+
+.card-tray {
+  display: flex;
+  gap: 0.65rem;
+  width: max-content;
+  margin: 0;
+  padding: 0.45rem;
+  list-style: none;
+}
+
+.card-tray-item { flex: 0 0 9rem; width: 9rem; }
+.card-tray-item .card { width: 100%; }
+.card-tray-item > button {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0.2rem;
+  text-align: left;
+}
+.card-tray-item > button[aria-pressed="true"],
+.card-tray-option > .card[aria-pressed="true"] {
+  outline: 2px solid var(--brass-bright);
+  background: #2a3a2c;
+}
+.card-tray-option { position: relative; }
+.card-tray-option > .card[aria-disabled="true"] { filter: grayscale(0.7); }
+.card-tray-order {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0.3rem 0.3rem auto;
+  padding: 0.15rem 0.4rem;
+  border-radius: 0.25rem;
+  background: var(--brass-bright);
+  color: #1a1408;
+}
+.card-tray-panel.card-choice { z-index: 95; }
+.card-tray-panel.observation-tray { z-index: 96; }
+.card-tray-panel.graveyard-panel {
+  z-index: 97;
+  overscroll-behavior: contain;
+}
+.graveyard-panel .card-tray-scroll { scrollbar-width: thin; }
+.permanent-stack-picker-actions { margin-top: 0.35rem; }
+.permanent-stack-picker-card .card-art-frame { min-height: 1.5rem; }
+.permanent-stack-picker-actions:empty { display: none; }
+.match-card-face[data-permanent-action] {
+  border-color: var(--brass);
+  cursor: pointer;
+}
+
+.card.match-card-face[data-permanent-action]::after {
+  content: '↻';
+  position: absolute;
+  inset: auto;
+  inset-inline-start: 0.2rem;
+  inset-block-end: 0.2rem;
+  display: grid;
+  place-items: center;
+  inline-size: 1.05rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--brass-dim);
+  border-radius: 50%;
+  background: #14251e;
+  color: var(--brass-bright);
+  font: 700 0.8rem/1 var(--font-ui);
+  opacity: 1;
+  transform: none;
+  mix-blend-mode: normal;
+  transition: none;
+  pointer-events: none;
+}
+
+.card.match-card-face[data-permanent-action='abilities']::after { content: '⋯'; }
+
+/* Combat sits between the two halves of the table. */
+.battlefield-center {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-inline: var(--board-side);
+}
+
+
+.battlefield-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  min-height: 0.75rem;
+  color: var(--brass-bright);
+  font-family: var(--font-data);
+  font-size: 0.65rem;
+}
+
+.battlefield-divider::before,
+.battlefield-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #b28a465e);
+}
+
+.battlefield-divider::after {
+  transform: scaleX(-1);
+}
+
+.match-card-face .card-art-frame { margin-block-start: 2px; }
+.match-card-face .card-status { inset-block-start: 1.5rem; }
+.match-card-face:focus-visible { outline: 2px solid var(--brass-bright); outline-offset: 2px; }
+.card-detail-info .card-detail-notes { margin: 0; padding-inline-start: 1.15rem; color: var(--parchment-dim); }

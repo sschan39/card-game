@@ -4,7 +4,7 @@ import { useGameStore } from './store/gameStore';
 import type { ViewDelta } from '@card-game/protocol';
 import { clientLogger } from './logger';
 import { getStoredAuth, getStoredRoomId } from './session';
-import { useAuthStore } from './auth-state';
+import { useAuthStore } from './features/account/auth-state';
 import { SessionInfoSchema } from '@card-game/protocol';
 import { clientFlags as gameConfig } from './config';
 

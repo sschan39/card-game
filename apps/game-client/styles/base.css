@@ -1,0 +1,135 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   Game client.
+
+   The screen is a table: felt in the middle, brass for the one action that
+   matters right now, parchment for anything printed. Everything else stays
+   quiet so the board reads at a glance from across a room.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  color-scheme: dark;
+  --setup-max-inline-size: 65rem;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(1100px 520px at 50% -8%, #172a21 0%, transparent 68%),
+    var(--ink-900);
+  color: var(--parchment-dim);
+  font-family: var(--font-ui);
+  font-size: 93.75%;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  height: 100dvh;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  color: var(--parchment);
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: 1.9rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+h3 {
+  font-size: 0.95rem;
+}
+
+h4 {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+a {
+  color: var(--brass-bright);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--parchment);
+}
+
+/* ── Controls ─────────────────────────────────────────────────────────────── */
+
+button {
+  padding: 0.42rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #16261f;
+  color: var(--parchment-dim);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+
+button:hover:not(:disabled) {
+  background: #1d3229;
+  border-color: #3a5a4a;
+  color: var(--parchment);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 2px;
+}
+
+input,
+select {
+  max-width: 100%;
+  padding: 0.42rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #0b1511;
+  color: var(--parchment);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+input::placeholder {
+  color: #5c6f65;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}

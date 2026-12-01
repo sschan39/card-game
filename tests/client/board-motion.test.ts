@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DamageImpactView, PlayerView } from '@card-game/protocol';
-import { cardAnchor, measureAnchors, seatAnchor, stackAnchor } from '@client/presentation/board-anchors';
-import { playImpact } from '@client/presentation/impact-motion';
+import { cardAnchor, measureAnchors, seatAnchor, stackAnchor } from '@client/features/match/motion/board-anchors';
+import { playImpact } from '@client/features/match/motion/impact-motion';
 import { clientUi } from '@client/config';
 
 const timing = clientUi.boardMotion;
@@ -28,7 +28,7 @@ vi.mock('@client/store/gameStore', async importOriginal => {
   };
 });
 
-const { useBoardMotion } = await import('@client/presentation/useBoardMotion');
+const { useBoardMotion } = await import('@client/features/match/motion/useBoardMotion');
 const { useGameStore } = await import('@client/store/gameStore');
 
 class Motion {

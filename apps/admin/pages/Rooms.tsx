@@ -3,7 +3,7 @@ import { AdminRoomsResponseSchema, AdminRoomResponseSchema } from '@card-game/pr
 import type { AdminApi } from '../api';
 import { adminUi } from '../config';
 import { useResource } from '../hooks';
-import { Notice, Pagination, record, array, label, cardName } from '../components/common';
+import { Notice, Pagination, record, array, label, cardName } from '../components/AdminControls';
 
 export function RoomInspector({ room }: { room: Record<string, unknown> }) {
   const participant = (id: unknown) => id === room.player1Id ? 'Player 1' : id === room.player2Id ? 'Player 2' : '—';

@@ -1,0 +1,19 @@
+/* Scrollbars are hidden product-wide: the design wants a clean edge. The gutter is
+   still reserved so a page that grows tall enough to scroll does not lose ~15px of
+   width and shift the layout when switching between Home, Play and Decks. The inertial
+   wheel scroller lives in `smooth-scroll.ts`, so `scroll-behavior` stays `auto`. */
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+html {
+  scrollbar-gutter: stable;
+  scrollbar-width: none;
+  scroll-behavior: auto;
+}
+
+html,
+body {
+  overflow-x: hidden;
+}

@@ -1,0 +1,188 @@
+/* ── Player seats and zone counts ─────────────────────────────────────────── */
+
+.player-info,
+.opponent-info {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--board-side) minmax(0, 1fr) var(--board-side);
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  font-size: 0.82rem;
+}
+
+.seat-head {
+  grid-area: 1 / 2;
+  display: grid;
+  justify-items: center;
+  position: relative;
+}
+
+.opponent-hand {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + 2rem);
+  display: flex;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.opponent-hand span {
+  width: 1rem;
+  height: 1.4rem;
+  border: 1px solid #51717b;
+  border-radius: 3px;
+  background: radial-gradient(ellipse, #42646c, #182b2f 62%);
+  box-shadow: 0 2px 5px #0008;
+  transform: rotate(8deg);
+}
+
+.opponent-hand span + span { margin-left: -0.45rem; }
+.opponent-info .life-seal { border-color: #537783; background: radial-gradient(circle at top, #253e48, #101a1c); }
+.opponent-info .life-value { color: #cee6eb; }
+
+.seat-turn {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + 1.95rem);
+  transform: translateY(-50%);
+  white-space: nowrap;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--brass-dim);
+  border-radius: var(--radius-sm);
+  background: #241d0d;
+  font-family: var(--font-data);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brass-bright);
+}
+
+.seat-body {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+/* Life is the one number a player reads from across the table, so it gets the
+   seal treatment: a stamped numeral rather than another labelled row. */
+.life-seal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  /* 8% larger than the rest of the seat chrome; the number and the label keep their
+     own sizes, so the seal grows around them instead of scaling its contents. */
+  width: 3.51rem;
+  height: 3.51rem;
+  border: 1px solid var(--brass-dim);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #2a2110, #14100a);
+  box-shadow: inset 0 0 0 2px #0a1310, 0 0 0 1px #00000066;
+}
+
+.life-value {
+  font-family: var(--font-display);
+  /* 12% smaller than the seal's previous content scale; the circle itself stays 3.51rem. */
+  font-size: 1.232rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--brass-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.life-label {
+  font: 600 0.449rem var(--font-ui);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.seat-stats {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.3rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.seat-stats > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.seat-zone {
+  padding: 0.12rem 0.38rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #0b1511;
+}
+
+.seat-graveyard { position: relative; }
+.seat-graveyard button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brass-bright);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+.seat-graveyard button::after { content: ''; position: absolute; inset: 0; }
+.seat-graveyard:focus-within { outline: 1px solid var(--brass-bright); }
+
+.seat-zone:is([data-board-anchor^="deck-"], [data-board-anchor^="graveyard-"], [data-board-anchor^="exile-"]) {
+  box-shadow: 1px 1px 0 #527063, 2px 2px 0 #101c18;
+}
+
+.seat-stats dt {
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.seat-stats dd {
+  margin: 0;
+  font-family: var(--font-data);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--parchment-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.mana-pool {
+  grid-area: 1 / 2;
+  justify-self: start;
+  align-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.mana-pip {
+  display: grid;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  border: 1px solid #00000066;
+  border-radius: 50%;
+  box-shadow: inset 0 1px 0 #ffffff33;
+  font-family: var(--font-data);
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: #0b0f0c;
+  font-variant-numeric: tabular-nums;
+}
+
+.mana-yellow { background: #d9b64a; }
+.mana-white { background: #e6e0cf; }
+.mana-blue { background: #6ea6c4; }
+.mana-black { background: #6b6f74; color: #f1e8d6; }
+.mana-red { background: #c25a4c; }
+.mana-green { background: #6fae86; }
+
+.mana-empty {
+  font-size: 0.68rem;
+  color: var(--muted);
+}

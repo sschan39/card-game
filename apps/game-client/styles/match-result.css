@@ -1,0 +1,62 @@
+.game-outcome[data-result="defeat"] { --result-accent: #e9a394; }
+.game-outcome[data-result="draw"] { --result-accent: var(--parchment); }
+
+.game-outcome::backdrop {
+  background: radial-gradient(ellipse at center, #0a151177, #050b08d9 75%);
+  animation: match-result-veil 360ms 220ms both;
+}
+
+.game-outcome {
+  --result-accent: var(--brass-bright);
+  margin: auto;
+  inline-size: min(30rem, calc(100% - 2rem));
+  max-block-size: calc(100% - 2rem);
+  padding: clamp(1.1rem, 4cqi, 2.3rem);
+  border: 0;
+  border-block: 1px solid var(--result-accent);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--result-accent) 19%, transparent), transparent 72%),
+    #0d1813f5;
+  box-shadow: var(--shadow-panel);
+  text-align: center;
+  color: var(--parchment-dim);
+}
+
+.game-outcome[open] {
+  display: grid;
+  gap: 0.65rem;
+  animation: match-result-enter 400ms 250ms both;
+}
+
+.game-outcome h2 {
+  font-size: clamp(2.1rem, 7cqi, 4.75rem);
+  font-weight: 600;
+  color: var(--result-accent);
+}
+
+.game-outcome h2:focus { outline: none; }
+
+.game-outcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-block-start: 0.6rem;
+}
+
+.game-outcome-actions button { min-block-size: 2.5rem; }
+
+@keyframes match-result-veil {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes match-result-enter {
+  from { opacity: 0; transform: translateY(0.85rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-outcome[open], .game-outcome::backdrop { animation: none; }
+}

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { consumeDeckHandoff, ownedHandoffDeck, readDeckHandoff } from '@client/deck-handoff';
+import { consumeDeckHandoff, ownedHandoffDeck, readDeckHandoff } from '@client/features/lobby/deck-handoff';
 import type { SavedDeck } from '@card-game/protocol';
 
 const deckId = '00000000-0000-4000-8000-000000000001';

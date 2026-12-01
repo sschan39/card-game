@@ -1,0 +1,118 @@
+.permanent-status {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 7 / 5;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: end;
+  align-items: end;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+.permanent-slot:has(.card-stats, .stack-badge) .permanent-status {
+  padding-bottom: 21px;
+}
+
+.permanent-status span {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 3px;
+  border: 1px solid #aac8bd;
+  border-radius: 3px;
+  background: #132b26;
+  color: #dbf5e9;
+  font: 700 .59rem/1.35 var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.permanent-status.is-scorched {
+  box-shadow: inset 0 0 12px #ef6b34a0, 0 0 8px #f1893f64;
+}
+
+.permanent-status [data-tone="scorch"] {
+  border-color: #f98b45;
+  background: #442015;
+  color: #ffdfb7;
+}
+
+.permanent-status [data-tone="damage"] {
+  border-color: #ef837d;
+  background: #49211f;
+  color: #ffe1df;
+}
+
+.permanent-status [data-tone="effect"] {
+  border-color: #91c5ef;
+  background: #192b42;
+  color: #d9edff;
+}
+
+.permanent-status [data-tone="restriction"] {
+  border-color: #c7a4e7;
+  background: #322243;
+  color: #f3e0ff;
+}
+
+.permanent-slot > .card { z-index: 1; }
+
+.permanent-attachments {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  margin: -2px 4px 0;
+}
+
+.permanent-attachment {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid #bc9c5b;
+  border-radius: 3px;
+  background: #352a1c;
+}
+
+.permanent-attachment.is-stack {
+  margin: 0 4px 3px 0;
+  box-shadow: 2px 2px #6e5736, 4px 4px #352a1c;
+}
+
+.permanent-attachment[data-tapped="true"] {
+  border-style: dashed;
+}
+
+.permanent-attachment .stack-badge {
+  position: static;
+  flex: none;
+  min-width: 1.65rem;
+  padding: 0 0.2rem;
+  border-width: 0 0 0 1px;
+  border-radius: 0 2px 2px 0;
+}
+
+.permanent-attachment > .card {
+  flex: 1;
+  min-width: 0;
+  min-height: 24px;
+  aspect-ratio: auto;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.permanent-attachment > .card > :not(.card-top),
+.permanent-attachment .card-mana-row {
+  display: none;
+}
+
+.permanent-attachment .card-top { padding: 0; }
+.permanent-attachment .card-name { color: #ffe3a2; font-size: 0.65rem; }
+.permanent-attachment:hover,
+.permanent-attachment:focus-visible {
+  outline: 1px solid #ffe3a2;
+}

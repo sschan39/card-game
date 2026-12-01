@@ -1,0 +1,131 @@
+/* ── Card detail ────────────────────────────────────────────────────────────
+   Shared by the deck catalogue and the table. It has to live here, not in one
+   workspace's sheet: the play page renders the same dialog, and without these
+   rules the panel collapses into unstyled fragments. */
+
+.card-detail {
+  position: fixed;
+  inset: 0;
+  z-index: 380;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: #070d0acc;
+  backdrop-filter: blur(2px);
+}
+
+.card-detail-panel {
+  --detail-art-width: clamp(10rem, 24vi, 15rem);
+  display: grid;
+  grid-template-columns: minmax(0, var(--detail-art-width)) minmax(0, 1fr);
+  gap: 1.4rem;
+  width: min(56rem, 100%);
+  max-height: min(38rem, calc(100dvh - 3rem));
+  padding: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--ink-600), var(--ink-800));
+  box-shadow: var(--shadow-panel);
+  overflow: auto;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.card-detail-art .card {
+  width: 100%;
+  max-width: var(--detail-art-width);
+}
+
+.card-detail-info {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.card-detail-heading {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.45rem;
+}
+
+.card-detail-info h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  overflow-wrap: anywhere;
+}
+
+.card-detail-id {
+  grid-column: 1 / -1;
+  margin: 0.15rem 0 0;
+  font-family: var(--font-data);
+  font-size: 0.72rem;
+  color: #5c6f65;
+}
+
+.card-detail-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1.2rem;
+  margin: 0;
+}
+
+.card-detail-facts > div {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.card-detail-facts dt {
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.card-detail-facts dd {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--parchment);
+  overflow-wrap: anywhere;
+}
+
+.card-detail-rules {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+.card-detail-rules h3 {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.card-detail-rules p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--parchment-dim);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 48.75rem) {
+  .card-detail-panel {
+    --detail-art-width: clamp(8rem, 19dvh, 11rem);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card-detail-art {
+    justify-self: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-detail-panel {
+    transition: none !important;
+  }
+}

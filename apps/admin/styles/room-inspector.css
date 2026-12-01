@@ -1,0 +1,48 @@
+/* ── Room inspector ───────────────────────────────────────────────────────── */
+
+.identifier {
+  font-family: var(--font-data);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.metrics > div {
+  padding: 13px;
+  border: 1px solid var(--admin-line-soft);
+  border-radius: var(--radius);
+  background: var(--admin-surface-sunk);
+}
+
+.metrics span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--admin-muted);
+}
+
+.metrics strong {
+  font-family: var(--font-data);
+  font-size: 0.8rem;
+  color: var(--admin-text);
+}
+
+.player-zones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.player-zones h3 small {
+  display: inline;
+  margin-left: 8px;
+}

@@ -1,0 +1,11 @@
+/* ── Card back ──────────────────────────────────────────────────────────────
+   Shared: the home shortcuts and the deck panel both show a small card-back glyph.
+   Base size is the hero decoration; rows scale it down with explicit width/height. */
+
+.card-back {
+  display: block;
+  width: 3.1rem;
+  height: auto;
+  filter: drop-shadow(0 1px 2px #00000080);
+  transform-origin: 50% 100%;
+}

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import CardComponent from '@client/components/CardComponent';
-import ContextMenu from '@client/components/ContextMenu';
-import PhaseBar from '@client/components/PhaseBar';
+import CardComponent from '@client/features/match/cards/CardComponent';
+import ContextMenu from '@client/features/match/decisions/ContextMenu';
+import PhaseBar from '@client/features/match/decisions/PhaseBar';
 import { useGameStore } from '@client/store/gameStore';
 import socket from '@client/socket';
 import { createTestRoom, creature, instantiateCard } from '../helpers/client-view-fixture';
