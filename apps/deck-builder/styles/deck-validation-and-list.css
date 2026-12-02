@@ -17,6 +17,14 @@
   color: var(--brass-bright);
 }
 
+.deck-progress {
+  display: block;
+  inline-size: 100%;
+  block-size: 0.45rem;
+  margin-block: 0.35rem 0.5rem;
+  accent-color: var(--brass-bright);
+}
+
 .validation p {
   margin: 0;
   color: var(--success);
@@ -33,7 +41,10 @@
 /* ── Deck list ────────────────────────────────────────────────────────────── */
 
 .deck-list {
-  padding: 0;
+  max-block-size: clamp(8rem, 35dvh, 21rem);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 0.35rem 0 0;
   list-style: none;
 }
 
@@ -126,7 +137,7 @@
   padding: 0.7rem;
   border: 1px solid var(--brass);
   border-radius: var(--radius-sm);
-  background: linear-gradient(180deg, #d8b45c, #b08c33);
+  background: linear-gradient(180deg, #f2d382, #bb913c);
   color: #1a1408;
   font-family: var(--font-display);
   font-size: 0.95rem;

@@ -1,32 +1,31 @@
-/* ── Responsive ───────────────────────────────────────────────────────────── */
-
-@media (max-width: 1000px) {
-  main {
-    padding: 0 1.2rem 3rem;
-  }
+@media (max-width: 52rem) {
+  main { padding-inline: clamp(0.85rem, 3vi, 1.2rem); }
 
   .workbench {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'draft' 'catalog';
+    padding-block-end: calc(2.75rem + env(safe-area-inset-bottom));
   }
 
-  aside {
-    position: static;
-    grid-row: 1;
+  .workbench .deck-draft { position: static; }
+  .workbench .deck-list { max-block-size: 11rem; }
+
+  .workbench-jump {
+    position: fixed;
+    z-index: 10;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding: 0.55rem clamp(0.85rem, 3vi, 1.2rem) calc(0.55rem + env(safe-area-inset-bottom));
+    border-block-start: 1px solid var(--line);
+    background: #101a16f5;
   }
 
-  main > header:not(.workspace-header) {
-    align-items: start;
-    padding-top: 1.6rem;
-  }
+  .workbench-jump button { min-block-size: 2.75rem; }
+  .workbench-jump small { padding-inline-start: 0.3rem; color: var(--brass-bright); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  button,
-  .catalog-grid article {
-    transition: none;
-  }
-
-  .catalog-grid article:hover {
-    transform: none;
-  }
+  button { transition: none; }
 }

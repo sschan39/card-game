@@ -110,7 +110,9 @@ The match renders the latest accepted seat view first. [SyncService](../apps/ser
 
 | Deck library | Deck editor |
 | --- | --- |
-| ![Deck library with the recoverable draft and library actions](screenshots/ui-guide/deck-library.jpg) | ![Deck editor with catalog filters, card tiles and the draft summary](screenshots/ui-guide/deck-editor.jpg) |
+| ![Deck library with saved decks, filters, and the selected deck](screenshots/ui-guide/deck-library.jpg) | ![Deck editor with catalog filters, card tiles and the draft summary](screenshots/ui-guide/deck-editor.jpg) |
+
+The draft stays visible beside the catalog on desktop. On narrow screens, **Browse cards** and **Deck list** jump between the two sections. Each card tile shows one rules excerpt and opens the full inspector from the card face. [Narrow deck editor](screenshots/ui-guide/deck-editor-narrow.jpg)
 
 | Visible area | Component | Design and behavior |
 | --- | --- | --- |

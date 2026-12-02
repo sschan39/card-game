@@ -23,6 +23,12 @@ import { readDraftRecovery, recoverSavedDeck, tabStorage, writeDraft, writeSessi
 const api = new BuilderApi(publicSession);
 type Screen = 'library' | 'editor' | 'import' | 'export';
 const message = (error: unknown) => error instanceof Error ? error.message : 'Unable to complete this request.';
+
+function jumpToEditorPanel(id: 'card-catalog' | 'deck-draft') {
+  const panel = document.getElementById(id);
+  panel?.focus({ preventScroll: true });
+  panel?.scrollIntoView({ block: 'start' });
+}
 export default function App() {
   const { confirm, dialog } = useConfirmation();
   const [session, setSession] = useState<SessionInfo | null>(null);
@@ -320,23 +326,20 @@ export default function App() {
         onExport={deck => openExport(deck, 'library')} playUrl={safeDeckUrl} />
     </div>
     {screen === 'editor' && <div className="workbench">
-      <CardCatalog cards={cards} filtered={filtered} draft={draft} filter={filter}
-        ready={catalogReady} error={catalogError} entered={entered} locked={locked}
-        onFilter={setFilter} onRetry={() => setCatalogRevision(value => value + 1)}
-        onInspect={(card, rect) => setDetail({ card, rect })}
-        onAdd={cardId => edit(changeCopies(draft, cardId, 1))} />
-      <aside aria-label="Deck editor">
-          <h2>Deck list <small>{deckCount(draft)} cards</small></h2>
+      <aside id="deck-draft" className="deck-draft" tabIndex={-1} aria-labelledby="deck-draft-title">
+          <h2 id="deck-draft-title">Deck list <small>{deckCount(draft)} cards</small></h2>
           {importResult && <p role="status">{importResult}</p>}
           <label>Deck name <input maxLength={80} value={draft.name} disabled={locked} onChange={event => edit({ ...draft, name: event.target.value })} placeholder="Give this deck a name" /></label>
-          <div className="toolbar">
-            <button className="library-primary" disabled={saveDisabled || !dirty} onClick={() => void save()}>{busy ? 'Working…' : !dirty ? 'Saved' : 'Save deck'}</button>
+          <div className="toolbar deck-draft-actions">
+            {session
+              ? <button className={!dirty ? undefined : 'library-primary'} disabled={saveDisabled || !dirty}
+                onClick={() => void save()}>{busy ? 'Working…' : !dirty ? 'Saved' : 'Save deck'}</button>
+              : <button className="library-primary" onClick={openAccountMenu}>Sign in to save</button>}
             {playUrl && session && !authorityUnavailable && catalogReady && validation.valid && <a className="primary-link" href={playUrl}>Play deck</a>}
           </div>
           {catalogReady ? <DeckPreview draft={draft} cards={cards} /> : <p>Validation needs the catalog.</p>}
-          {!session && <p>Sign in from the account menu to save your deck.</p>}
           {checkingSavedDeck && <p role="status">Verifying your saved deck. <button onClick={() => setListRevision(value => value + 1)} disabled={listBusy || locked}>Retry</button></p>}
-          <ul className="deck-list">{draft.cards.map(entry => {
+          {draft.cards.length > 0 && <ul className="deck-list">{draft.cards.map(entry => {
             const card = catalog.get(entry.cardId);
             const name = card?.name ?? entry.cardId;
             return <li key={entry.cardId}>
@@ -345,9 +348,18 @@ export default function App() {
                 onQuantity={quantity => { const result = setCopies(draft, entry.cardId, quantity, catalog); if (!result.error && result.deck !== draft) edit(result.deck); return result.error; }} />
               <button aria-label={'Remove all ' + name} disabled={locked} onClick={() => edit(changeCopies(draft, entry.cardId, -entry.quantity))}>×</button>
             </li>;
-          })}</ul>
+          })}</ul>}
           {!platform && saved && <p>Game navigation is unavailable. Reload before playing this deck.</p>}
       </aside>
+      <CardCatalog cards={cards} filtered={filtered} draft={draft} filter={filter}
+        ready={catalogReady} error={catalogError} entered={entered} locked={locked}
+        onFilter={setFilter} onRetry={() => setCatalogRevision(value => value + 1)}
+        onInspect={(card, rect) => setDetail({ card, rect })}
+        onAdd={cardId => edit(changeCopies(draft, cardId, 1))} />
+      <nav className="workbench-jump" aria-label="Deck editor sections">
+        <button type="button" onClick={() => jumpToEditorPanel('card-catalog')}>Browse cards</button>
+        <button type="button" onClick={() => jumpToEditorPanel('deck-draft')}>Deck list <small>{deckCount(draft)}</small></button>
+      </nav>
     </div>}
     {screen === 'import' && <ImportDeck text={text} ready={catalogReady} catalogError={catalogError}
       locked={locked} error={importError} result={importResult} onChange={setText}
@@ -357,6 +369,6 @@ export default function App() {
       catch { setError('Clipboard unavailable. Select the deck text and copy it manually.'); }
     }} />}
     </main>
-    {detail && <CardDetail card={detail.card} art={cardArt(detail.card.id)} origin={detail.rect} onClose={() => setDetail(null)} />}
+    {detail && <CardDetail card={detail.card} art={cardArt(detail.card.id)} origin={detail.rect} showCloseButton onClose={() => setDetail(null)} />}
   </>;
 }

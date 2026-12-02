@@ -1,10 +1,13 @@
-/* ── Workbench layout ─────────────────────────────────────────────────────── */
-
 .workbench {
   display: grid;
-  /* The editor column is 16% narrower than before (400 → 336px at its ceiling), which
-     gives the catalogue the extra width the tiles needed. */
-  grid-template-columns: minmax(0, 1fr) minmax(277px, 336px);
-  gap: 1.6rem;
+  grid-template-columns: minmax(0, 1fr) clamp(17rem, 29%, 23rem);
+  grid-template-areas: 'catalog draft';
+  gap: clamp(1rem, 2.2vi, 1.65rem);
   align-items: start;
 }
+
+.workbench > :is(.deck-draft, .catalog) {
+  scroll-margin-block: 8rem 4.5rem;
+}
+
+.workbench-jump { display: none; }

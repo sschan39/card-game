@@ -11,6 +11,8 @@ export function DeckPreview({ draft, cards }: { draft: DeckInput; cards: readonl
     validation.issues.filter(issue => issue.code !== 'size' || count >= DECK_RULES.minCards);
   return <section aria-label="Deck validation" className="validation" aria-live="polite">
     <strong>{count} / {DECK_RULES.minCards} minimum cards · maximum {DECK_RULES.maxCards}</strong>
+    {missing > 0 && <progress className="deck-progress" aria-label="Minimum deck size"
+      value={count} max={DECK_RULES.minCards} />}
     {excluded > 0 && <p>{excluded} {excluded === 1 ? 'card needs' : 'cards need'} correction before counting toward the minimum.</p>}
     {!draft.name.trim() && <p>Give your deck a name before saving.</p>}
     {missing > 0 && <p>Add {missing} more {missing === 1 ? 'card' : 'cards'} to reach the minimum.</p>}

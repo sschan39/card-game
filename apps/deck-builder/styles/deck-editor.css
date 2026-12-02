@@ -1,22 +1,41 @@
-/* ── Deck editor aside ────────────────────────────────────────────────────── */
-
-aside {
-  /* Static, not sticky: the editor scrolls with the page like every other block, so
-     a tall panel no longer pins itself over the viewport while you scroll the catalog. */
-  padding: 1.1rem 1.2rem 1.4rem;
+.library-selection,
+.deck-draft {
+  min-inline-size: 0;
+  padding: clamp(0.9rem, 1.6vi, 1.35rem);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: linear-gradient(180deg, #14231c, #0d1813);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(155deg, #1b2a21, #101a15 70%);
   box-shadow: var(--shadow-panel);
 }
 
-aside section {
-  margin-top: 1.3rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--line-soft);
+.deck-draft {
+  grid-area: draft;
+  position: sticky;
+  inset-block-start: 4.8rem;
+  display: grid;
+  gap: 0.7rem;
 }
 
-aside section > p {
-  font-size: 0.78rem;
-  color: var(--muted);
+.deck-draft h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin: 0;
 }
+
+.deck-draft h2 small {
+  margin: 0;
+  color: var(--parchment-dim);
+  white-space: nowrap;
+}
+
+.deck-draft p { margin: 0; }
+.deck-draft label { color: var(--parchment-dim); }
+.deck-draft input { min-block-size: 2.55rem; }
+.deck-draft-actions { gap: 0.45rem; }
+.deck-draft-actions > :is(button, a) { min-block-size: 2.65rem; }
+
+.deck-draft .validation { margin: 0; }
+.deck-draft .validation ul { max-block-size: 8rem; overflow-y: auto; }

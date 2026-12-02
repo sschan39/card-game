@@ -21,8 +21,8 @@ export default function CardCatalog({
   cards, filtered, draft, filter, ready: catalogReady, error: catalogError,
   entered, locked, onFilter, onRetry, onInspect, onAdd,
 }: CardCatalogProps) {
-  return <section className="catalog" aria-label="Card catalog">
-      <h2>Card catalog <small>{filtered.length} results</small></h2>
+  return <section id="card-catalog" className="catalog" tabIndex={-1} aria-labelledby="catalog-title">
+      <h2 id="catalog-title">Card catalog <small role="status">{catalogReady ? filtered.length + ' results' : ''}</small></h2>
       <div className="filters">
         <label>Search <input type="search" placeholder="Name, rules, or card ID" value={filter.search} onChange={event => onFilter({ ...filter, search: event.target.value })} /></label>
         <label>Type <select value={filter.type} onChange={event => onFilter({ ...filter, type: event.target.value })}><option value="">All types</option>{[...new Set(cards.flatMap(card => card.cardTypes))].sort().map(type => <option key={type}>{type}</option>)}</select></label>
@@ -34,7 +34,7 @@ export default function CardCatalog({
           {Array.from({ length: 8 }, (_, index) => <span key={index} className="skeleton-block" />)}
         </div>
         <div data-page-stage data-entered={entered}>
-          {catalogError ? <p role="alert">{catalogError} <button onClick={() => onRetry()}>Retry catalog</button></p> : !catalogReady ? entered && <p role="status">Loading catalog…</p> : !filtered.length ? <p>No cards match these filters.</p> : null}
+          {catalogError ? <p role="alert">{catalogError} <button onClick={() => onRetry()}>Retry catalog</button></p> : !catalogReady ? entered && <p role="status">Loading catalog…</p> : !filtered.length ? <p className="catalog-empty">No cards match these filters.</p> : null}
           <div className="catalog-grid">{filtered.map((card, index) => {
             const quantity = draft.cards.find(entry => entry.cardId === card.id)?.quantity ?? 0;
             /* What is still addable: copies left under this card's limit, capped by the
@@ -48,9 +48,13 @@ export default function CardCatalog({
               if ((event.target as Element).closest('button')) return;
               onInspect(card, event.currentTarget.getBoundingClientRect());
             }} action={
-              <button disabled={locked || !catalogReady || !card.deckLegal || remaining <= 0} onClick={() => onAdd(card.id)} aria-label={`Add ${card.name} (${Math.max(0, remaining)} left)`} title={card.deckLegal ? undefined : 'Not legal in saved decks'}>{remaining <= 0 ? 'Full' : `+ Add (${remaining})`}</button>
+              <button className="catalog-add" disabled={locked || !catalogReady || !card.deckLegal || remaining <= 0} onClick={() => onAdd(card.id)} aria-label={`Add ${card.name} (${Math.max(0, remaining)} left)`} title={card.deckLegal ? undefined : 'Not legal in saved decks'}>{remaining <= 0 ? 'Full' : `+ Add (${remaining})`}</button>
             }>
-              <CardSurface card={card} art={cardArt(card.id)} />
+              <div className="catalog-card-face">
+                <CardSurface card={card} art={cardArt(card.id)} showRules={false} />
+                <button type="button" className="catalog-inspect" aria-label={`Inspect ${card.name}`}
+                  onClick={event => onInspect(card, event.currentTarget.getBoundingClientRect())} />
+              </div>
             </CatalogTile>;
           })}</div>
         </div>
