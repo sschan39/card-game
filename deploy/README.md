@@ -9,6 +9,8 @@ The [revised lab plan](../docs/security-lab-plan.md) begins with Node → nginx 
 
 Platform Milestone 4 adds the [dedicated admin-origin nginx example](nginx/admin.conf.example), durable admin auditing and configuration profiles. The logrotate policy now covers diagnostic and admin-audit JSONL files. See [admin setup/deployment](../docs/admin-architecture.md#running-and-deployment) and [configuration precedence](../docs/configuration-architecture.md). nginx/TLS installation and Linux validation are not claimed by the local logic/build checks.
 
+For the game hosted on Ubuntu WSL behind Cloudflare Tunnel, start with the [WSL deployment runbook](wsl/README.md).
+
 ## Workspace build and runtime paths
 
 Milestone 6 adds `/home` and bookmarkable `/play/rooms/:roomId` public routes, browser-family cookies, tab game credentials and instance-bound storage. `npm start` defaults to built-origin links; `npm run dev` explicitly selects Vite frontend destinations. See [current setup/migration](../docs/navigation-session-architecture.md). Take the pre-upgrade rollback backup with the matching old release before opening data with a newer migrator.
