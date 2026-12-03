@@ -93,7 +93,8 @@
   border-radius: 0 2px 2px 0;
 }
 
-.permanent-attachment > .card {
+/* The shared table face can load later, so match its layout attribute here too. */
+.permanent-attachment > .card[data-card-layout='table'] {
   flex: 1;
   min-width: 0;
   min-height: 24px;
