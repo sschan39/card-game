@@ -1,4 +1,4 @@
-import type { EffectVisualView } from '@card-game/protocol';
+import type { EffectVisualView, MarkVisualView } from '@card-game/protocol';
 import { effectMark, setAnimationPalette, type AnimationMark, type AnimationPalette } from '../../../../config/animations';
 import { animateOverlay } from '../animate-overlay';
 import { center, impactAnchor, seatAnchor, type Anchor } from '../board-anchors';
@@ -7,7 +7,7 @@ export function effectAnchor(effect: EffectVisualView): string {
   return effect.kind === 'draw' ? seatAnchor('deck', effect.target.playerId) : impactAnchor(effect.target);
 }
 
-export function playEffectVisual(effect: EffectVisualView, anchor: Anchor, layer: HTMLElement): Animation {
+export function playEffectVisual(effect: MarkVisualView, anchor: Anchor, layer: HTMLElement): Animation {
   return playMark(effectMark(effect.kind), effect.color, center(anchor.rect), layer);
 }
 

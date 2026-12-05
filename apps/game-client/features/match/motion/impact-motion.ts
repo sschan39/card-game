@@ -3,8 +3,11 @@ import { center, type Anchor, type Anchors } from './board-anchors';
 import type { ImpactCue } from './board-transitions';
 import { impactParts, motionTiming as timing, setAnimationPalette, type AnimationPalette } from '../../../config/animations';
 import { playMark } from './effects/effect-motion';
+import { clamp } from './effects/canvas-effect';
+import { playSolarComet, playSolarImpact } from './effects/inferno';
 
 type Point = ReturnType<typeof center>;
+export type ImpactSound = 'impact' | 'inferno';
 
 function position({ x, y }: Point, scale = 1) {
   return `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${scale})`;
@@ -68,11 +71,18 @@ export function playImpact(cue: ImpactCue, before: Anchors, after: Anchors, laye
   const animations: Animation[] = [];
   let contactAt = delay;
   let point = end;
+  let approach = -Math.PI / 4;
+  const cinematic = recipe.projectile?.shape === 'solar-comet' || recipe.burst.shape === 'solar-impact';
+  const scale = cinematic ? clamp(Math.min(window.innerWidth / 1180, window.innerHeight / 700), 0.55, 1.22) : 1;
   if (origin) {
     const start = center(origin.rect);
+    approach = Math.atan2(end.y - start.y, end.x - start.x);
     if (cue.style !== 'combat' && recipe.projectile) {
       const shot = recipe.projectile;
-      animations.push(projectile(layer, start, end, shot.shape, recipe.palette, delay, shot.durationMs));
+      const comet = shot.shape === 'solar-comet'
+        ? playSolarComet(layer, start, end, scale, recipe.palette, delay, shot.durationMs) : undefined;
+      animations.push(comet ?? projectile(layer, start, end, shot.shape === 'solar-comet' ? 'flame' : shot.shape,
+        recipe.palette, delay, shot.durationMs));
       contactAt += shot.durationMs;
     } else if (cue.style === 'combat' && origin.card) {
       contactAt += timing.combatContactMs;
@@ -81,8 +91,12 @@ export function playImpact(cue: ImpactCue, before: Anchors, after: Anchors, laye
     }
   }
   const lunged = cue.style === 'combat' && !!origin?.card;
-  animations.push(burst(layer, point, recipe.burst.shape, recipe.palette, contactAt, recipe.burst.durationMs));
+  const hit = recipe.burst;
+  const eruption = hit.shape === 'solar-impact'
+    ? playSolarImpact(layer, point, approach, scale, recipe.palette, contactAt, hit.durationMs) : undefined;
+  animations.push(eruption ?? burst(layer, point, hit.shape === 'solar-impact' ? 'embers' : hit.shape, recipe.palette, contactAt, hit.durationMs));
   if (recipe.mark) animations.push(playMark(recipe.mark, recipe.palette, point, layer, contactAt));
   return { animations, contactAt, lunged,
+    sound: eruption ? 'inferno' as const : undefined,
     departureAt: contactAt + (lunged ? timing.combatRecoveryMs : timing.departureAfterContactMs) };
 }

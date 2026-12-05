@@ -213,8 +213,8 @@ export function createGameApplication(options: ApplicationOptions = {}) {
   const publicClientDirectory = path.resolve(options.publicClientDirectory ?? path.join(__dirname, '..', '..', 'game-client', 'dist'));
   app.use(express.static(publicClientDirectory));
   app.get(['/home', '/home/', '/play', '/play/', '/play/rooms/:roomId'], (_request, response) => response.sendFile(path.join(publicClientDirectory, 'index.html')));
-  if (scenariosEnabled(config)) app.get('/play/test/:roomId', (_request, response) => response.sendFile(path.join(publicClientDirectory, 'index.html')));
-  if (operatorTestRooms) app.get('/play/test-rooms', (_request, response) => response.sendFile(path.join(publicClientDirectory, 'index.html')));
+  if (scenariosEnabled(config)) app.get(['/lab', '/ui-lab', '/lab/play/:roomId', '/play/test/:roomId'], (_request, response) => response.sendFile(path.join(publicClientDirectory, 'index.html')));
+  if (operatorTestRooms) app.get(['/lab/play', '/play/test-rooms'], (_request, response) => response.sendFile(path.join(publicClientDirectory, 'index.html')));
   app.use('/deck-builder', express.static(path.join(__dirname, '..', '..', 'deck-builder', 'dist')));
   if (config.profile !== 'production') app.use('/admin', express.static(path.join(__dirname, '..', '..', 'admin', 'dist')));
   const errors: ErrorRequestHandler = (error: unknown, request, response, _next) => {

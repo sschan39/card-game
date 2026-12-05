@@ -23,5 +23,5 @@ export function planScorchDestruction(room: GameRoom, card: CardInstance, value:
     ? value.power + value.toughness
     : fixedManaValue(value);
   if (threshold === undefined || counters < threshold) return;
-  return { type: 'DESTROY_CARD', cardUuid: card.uuid, zoneRevision: card.state.zoneRevision ?? 0 };
+  return { type: 'DESTROY_CARD', cardUuid: card.uuid, zoneRevision: card.state.zoneRevision ?? 0, destructionRule: 'scorch' };
 }

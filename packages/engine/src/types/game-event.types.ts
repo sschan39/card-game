@@ -21,7 +21,8 @@ export interface GameEventPayloads {
   CHOICE_COMPLETED: { choiceId: string; playerId: PlayerId; kind: PendingChoice['kind'] };
   CARD_MOVED: { cardUuid: string; from: CardZone; to: CardZone; before: CardInstance; after: CardInstance };
   PERMANENT_ENTERED: { card: CardInstance; controllerId: PlayerId };
-  PERMANENT_LEFT: { card: CardInstance; snapshot: CardSnapshot; controllerId: PlayerId };
+  PERMANENT_LEFT: { card: CardInstance; snapshot: CardSnapshot; controllerId: PlayerId;
+    departure?: { cause: 'scorch'; destination: CardZone } };
   PERMANENT_DIED: GameEventPayloads['PERMANENT_LEFT'];
   PERMANENT_DESTROYED: GameEventPayloads['PERMANENT_LEFT'];
   CREATURE_KILLED: { card: CardInstance; snapshot: CardSnapshot; controllerId: PlayerId; destination: CardZone; outcome: import('./change-cause.types').KillOutcome };

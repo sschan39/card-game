@@ -20,6 +20,22 @@
   box-shadow: 0 8px 24px #000b, 0 0 0 1px var(--brass);
 }
 
+.board-flight-to-graveyard .stack-effect-card { outline: none; }
+
+.board-char-card { isolation: isolate; overflow: hidden; }
+.board-char-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(161deg, transparent 39%, var(--core) 40%, var(--impact) 41%, transparent 43%) 0 82% / 58% 47% no-repeat,
+    linear-gradient(69deg, transparent 48%, var(--impact) 50%, transparent 53%) 64% 100% / 33% 53% no-repeat,
+    radial-gradient(ellipse at 58% 90%, var(--impact), #301910b0 35%, transparent 73%);
+  mix-blend-mode: screen;
+}
+
 .board-flight-label, .board-number {
   padding: 0.18rem 0.45rem;
   border: 1px solid currentColor;

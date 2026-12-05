@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fileURLToPath } from 'node:url';
 import { io as connect, type Socket } from 'socket.io-client';
 import { createGameApplication } from '@server/application';
 import { PublicSessionClient } from '@card-game/browser-session';
@@ -110,6 +111,7 @@ describe('4A-backed game application', () => {
       accountsFetch: fetchAccounts,
       now: () => clock,
       configuration: { lab: { enabled: true }, inspectionEnabled: true, navigation: { purpose: 'lab' } },
+      publicClientDirectory: fileURLToPath(new URL('../../apps/game-client/', import.meta.url)),
     });
     await app.ready;
     await new Promise<void>(resolve => app.server.listen(0, '127.0.0.1', resolve));
@@ -307,6 +309,11 @@ describe('4A-backed game application', () => {
     const rooms = '/api/lab/operator/rooms';
     const playtest = PlaytestCredentialsSchema.parse(await web.request(rooms, { method: 'POST' }));
     const id = playtest.run.roomId;
+    for (const page of ['/lab', '/lab/play', `/lab/play/${id}`, '/ui-lab/', '/play/test-rooms', `/play/test/${id}`]) {
+      const response = await fetch(url + page);
+      expect(response.status, page).toBe(200);
+      expect(await response.text()).toContain('id="root"');
+    }
     const connectSeat = async (token: string, event: 'roomSnapshot' | 'connect_error') => {
       const socket = connect(url, { transports: ['websocket'], reconnection: false, autoConnect: false,
         auth: { protocolVersion: 1, playtestToken: token, roomId: id } });

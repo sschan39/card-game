@@ -3,7 +3,7 @@ import { cardAnchor, impactAnchor, seatAnchor, stackAnchor, STACK_LANE } from '.
 
 type Location = { card: CardView; anchor: string; zone: 'hand' | 'battlefield' | 'stack' | 'graveyard' | 'exile' };
 export type BoardCue =
-  | { kind: 'move'; card: CardView; from: string; to: string }
+  | { kind: 'move'; card: CardView; from: string; to: string; toGraveyard?: true }
   | { kind: 'draw-hidden'; from: string; to: string; count: number }
   | { kind: 'pulse'; at: string; tone?: 'scorch' | 'status' }
   | { kind: 'token-appear'; at: string }
@@ -77,7 +77,8 @@ export function deriveBoardCues(before: PlayerView, after: PlayerView): BoardCue
     if (location.card.isToken && location.zone === 'battlefield' && old?.anchor !== location.anchor) {
       cues.push({ kind: 'token-appear', at: location.anchor });
     } else if (old && old.zone !== location.zone) {
-      cues.push({ kind: 'move', card: location.card, from: old.anchor, to: location.anchor });
+      cues.push({ kind: 'move', card: location.card, from: old.anchor, to: location.anchor,
+        ...(location.zone === 'graveyard' ? { toGraveyard: true } : {}) });
     } else if (drew && newHandIds.has(id)) {
       // The projection supplies a deck count, so the deck origin is inferred.
       cues.push({ kind: 'move', card: location.card, from: seatAnchor('deck', after.viewerId), to: location.anchor });

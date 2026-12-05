@@ -8,17 +8,32 @@ Run this from the repository root with the project's npm dependencies installed.
 npm run ui:lab
 ```
 
-The page opens on the local address printed in the terminal. It runs the frontend with sample match data and needs no game server, account, or database.
+The command opens **Lab → Design Preview** at `http://127.0.0.1:5176/lab`. Design Preview uses sample match data and needs no game server, account, or database.
 
 - Pick **Sparse** or **Crowded** to inspect the real match layout. Resize your browser to check other window sizes. Edits to the client styles and components show up as you save them.
-- Select a **Cue** and click **Play cue** to replay a spell hit, combat clash, draw, token entry, tap, or heal. Each replay starts from a fresh board.
-- Open **Recipe editor** to browse the pieces, combine them, and preview the result on a creature or player. In **Export recipe**, give your combination a name and description. Copy the JSON, then paste the named entry into `impactRecipes` in [animations.json](../apps/game-client/config/animations.json). The export panel displays the JSON for manual copying too.
+- Select a **Cue** and click **Play cue** to replay a spell hit, combat clash, graveyard move, Scorch death, draw, token entry, tap, or heal. Each replay starts from a fresh board.
+- Open **Recipe editor** to browse the pieces, combine them, and preview the result on a creature or player. Use **Timing** to override travel and impact duration for this recipe, and **Inspect timeline** to scrub and jump between beats. The contact marker follows the travel duration.
+- In **Export recipe**, give your combination a name and description. Copy the JSON, then paste the named entry into `impactRecipes` in [animations.json](../apps/game-client/config/animations.json). The export panel displays the JSON for manual copying too.
+
+**Broken Fireball** is the showcase cue. **Play cue** runs it through the match animation path and shows the damage result. The recipe editor starts with `inferno`, which combines `solar-comet` and `solar-impact`. The palette and timing can be changed from the editor. Particle paths, fire texture, and compositing are authored in [inferno.ts](../apps/game-client/features/match/motion/effects/inferno.ts) and [fire-texture.ts](../apps/game-client/features/match/motion/effects/fire-texture.ts), with live reload in Design Preview.
 
 To create another sample position, edit [preview-match.ts](../apps/game-client/ui-lab/preview-match.ts). It supplies the same view shape the match screen already understands.
+
+Choose **Play Both Seats** in the same Lab header to open a Test Room, switch seats, or edit a live board. This mode uses the [Lab server and its Tester or Admin sign-in](scenario-lab-architecture.md#start-the-local-lab). From a live room, choose **Design Preview** to check a cue, then follow **Play Both Seats** back to that room. The room is retained on the server while the preview uses its own sample board. Export any recipe draft you want to keep before switching.
+
+The development Lab forwards live requests to `http://127.0.0.1:3001`. If using a custom lab server, set `CARD_GAME_LAB_SERVER` when starting `npm run ui:lab` and include `http://127.0.0.1:5176` in that server's allowed origins. The built Lab is also available at `/lab` on the Lab server.
 
 ## Edit the animation settings
 
 Edit [animations.json](../apps/game-client/config/animations.json) to change match effects. Cards can share pieces, and each piece and recipe has a description you can search for in that file. These settings change what the player sees and hears. The game continues to use the same rules and network messages.
+
+The [animation schema](../apps/game-client/config/animation-schema.ts) validates the version, piece names, references and timing when the client loads the file. Departure recipes also declare the confirmed event, cause and destination they respond to. Each combination can select one recipe.
+
+### Tune a Scorch death
+
+1. Select **Scorch death** and click **Play cue** to see the creature leave the battlefield and the graveyard count increase.
+2. Open **Recipe editor** to see the matching recipe. Adjust the palette or each track's start and duration. Use **Inspect timeline** to jump to the char, embers or pile pulse.
+3. Open **Export recipe** to copy the validated recipe. Paste its `recipe` object under the matching ID in `departureRecipes`. The normal graveyard flight is the fallback whenever a confirmed departure has no matching recipe.
 
 ## Find an existing animation
 

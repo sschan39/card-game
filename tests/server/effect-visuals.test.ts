@@ -95,3 +95,28 @@ it('does not send extra effect marks for ordinary draws, hidden sources, or zero
     engine.dispose();
   }
 });
+
+it.each([true, false])('projects the committed Scorch departure only when Scorch actually won (%s)', scorch => {
+  const victim = card('winter-drake', 'battlefield');
+  victim.state.counters = { scorch: 1 };
+  const room = createEmptyTestRoom({ battlefield: [victim] });
+  room.setup = { ...room.setup!, scorch: true };
+  fillTestLibraries(room);
+  const engine = new GameEngine(room);
+  try {
+    engine.initRoom();
+    engine.drainEventBatches();
+    const before = engine.roomState;
+    engine.applyMutations(scorch
+      ? [{ type: 'ADD_COUNTER', cardUuid: victim.uuid, counterType: 'scorch', amount: 99 }]
+      : [{ type: 'SET_DAMAGE', cardUuid: victim.uuid, amount: 99, combat: true }]);
+    expect(engine.roomState.players.player1.graveyard.some(value => value.uuid === victim.uuid)).toBe(true);
+    const projected = cuesFor(engine, before, 'player2');
+    expect(projected.effectVisuals?.filter(visual => visual.kind === 'departure') ?? []).toEqual(scorch ? [{
+      kind: 'departure', cause: 'scorch', destination: 'graveyard',
+      target: { kind: 'permanent', cardUuid: victim.uuid, zoneRevision: 0 },
+    }] : []);
+  } finally {
+    engine.dispose();
+  }
+});

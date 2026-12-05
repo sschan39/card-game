@@ -3,6 +3,7 @@ import { PublicApiError, publicSession } from '@card-game/browser-session';
 import { OperatorTestRoomsSchema, PlaytestCredentialsSchema, PLAYTEST_SESSION_KEY,
   type BrowserIdentity, type PlatformInfo } from '@card-game/protocol';
 import { WorkspaceHeader, useConfirmation } from '@card-game/ui';
+import { labRoomPath } from '../../ui-lab/routes';
 import './playtest.css';
 
 const roomsPath = '/api/lab/operator/rooms';
@@ -20,10 +21,12 @@ export default function OperatorTestRooms() {
   useEffect(() => {
     const controller = new AbortController();
     const signal = controller.signal;
+    let platformLoaded = false;
     setLoading(true);
     void (async () => {
       const config = await publicSession.platform(signal);
       if (signal.aborted) return;
+      platformLoaded = true;
       setPlatform(config);
       if (!config.capabilities.operatorTestRooms) return;
       const current = await publicSession.me(signal);
@@ -34,7 +37,9 @@ export default function OperatorTestRooms() {
         if (!signal.aborted) setRooms(listing.rooms);
       } else setRooms([]);
     })().catch(cause => {
-      if (!signal.aborted) setError(cause instanceof Error ? cause.message : 'Could not load Test Rooms.');
+      if (!signal.aborted) setError(!platformLoaded && import.meta.env.MODE === 'lab'
+        ? 'Could not load Test Rooms. Start the Lab server and retry.'
+        : cause instanceof Error ? cause.message : 'Could not load Test Rooms.');
     }).finally(() => { if (!signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [refresh]);
@@ -61,7 +66,7 @@ export default function OperatorTestRooms() {
   const open = (id?: string) => perform(async () => {
     const access = PlaytestCredentialsSchema.parse(await publicSession.request(id ? roomsPath + '/' + id + '/resume' : roomsPath, { method: 'POST' }));
     sessionStorage.setItem(PLAYTEST_SESSION_KEY + ':' + access.run.roomId, JSON.stringify(access));
-    window.location.assign('/play/test/' + access.run.roomId);
+    window.location.assign(labRoomPath(access.run.roomId));
   });
   const close = async (id: string, name: string) => {
     if (!await confirm({ title: 'Close ' + name + '?', message: 'Closing this room discards its board and checkpoints.', confirmLabel: 'Close room' })) return;
@@ -73,7 +78,7 @@ export default function OperatorTestRooms() {
   };
 
   return <>
-    <WorkspaceHeader key={identity?.session?.sessionId ?? 'guest'} navigation={platform?.navigation ?? null} current="play" breadcrumb="Play / Test Rooms"
+    <WorkspaceHeader key={identity?.session?.sessionId ?? 'guest'} navigation={platform?.navigation ?? null} current="play" breadcrumb="Lab / Test Rooms"
       account={identity?.session?.account ?? null} accountMenu={identity?.session && <button className="account-menu-action" type="button" disabled={busy} onClick={() => void perform(async () => {
         try { await publicSession.logout(); }
         finally { setRefresh(value => value + 1); }

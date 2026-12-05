@@ -291,7 +291,8 @@ export function deriveAppliedEvents(
 
           const tokenCeased =
             departed.isToken === true && !after.battlefield.some((card) => card.uuid === departed.uuid);
-          add('PERMANENT_LEFT', payload);
+          add('PERMANENT_LEFT', m.destructionRule
+            ? { ...payload, departure: { cause: m.destructionRule, destination: m.to } } : payload);
           if (tokenCeased) add('TOKEN_CEASED', { ...payload, destination: m.to });
           if (
             (newCard || tokenCeased) &&

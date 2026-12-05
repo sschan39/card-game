@@ -2,6 +2,8 @@
   height: 100%;
 }
 
+.board-vfx-canvas { position: absolute; pointer-events: none; }
+
 .board-burst, .board-projectile {
   position: absolute;
   top: 0;

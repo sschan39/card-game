@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DamageImpactView, EffectVisualView, PlayerView } from '@card-game/protocol';
+import type { DamageImpactView, EffectVisualView, MarkVisualView, PlayerView } from '@card-game/protocol';
 import { cardAnchor, measureAnchors, seatAnchor, stackAnchor } from '@client/features/match/motion/board-anchors';
 import { playImpact } from '@client/features/match/motion/impact-motion';
 import { effectMark, impactParts, motionTiming as timing } from '@client/config/animations';
@@ -198,7 +198,7 @@ it('measures visible anchors and maps grouped tokens to a single visible card', 
 describe('confirmed effect motion', () => {
   const player = { kind: 'player', playerId: 'player1' } as const;
   const permanent = { kind: 'permanent', cardUuid: 'creature', zoneRevision: 0 } as const;
-  const effects: { visual: EffectVisualView; key: string }[] = [
+  const effects: { visual: MarkVisualView; key: string }[] = [
     { visual: { color: 'blue', kind: 'draw', target: player }, key: seatAnchor('deck', 'player1') },
     { visual: { color: 'yellow', kind: 'heal', target: player }, key: seatAnchor('life', 'player1') },
     { visual: { color: 'white', kind: 'counter', target: permanent }, key: 'battlefield:creature:0' },
@@ -430,7 +430,7 @@ it('moves a card between visible zones and falls back to a pulse when its origin
   const card = player.hand[0];
   const hand = cardAnchor('hand', card);
   const graveKey = seatAnchor('graveyard', player.id);
-  const grave = anchor(graveKey, rect(150, 10));
+  const grave = anchor(graveKey, rect(150, 30, 20, 30));
   const { commit } = mount(initial);
   const discarded = { ...initial, players: { ...initial.players,
     player1: { ...player, hand: player.hand.slice(1), graveyard: [card] },
@@ -458,12 +458,42 @@ it('moves a card between visible zones and falls back to a pulse when its origin
   commit();
   const departing = layer.children.find(element => element.children.some(face => face.textContent === hand));
   expect(departing).toBeDefined();
+  expect(hasClass(departing!, 'board-flight-to-graveyard')).toBe(true);
+  expect(departing!.motions[0].options.duration).toBe(timing.graveyardFlightMs);
+  expect(departing!.motions[0].frames).toEqual([
+    { transform: 'translate3d(35px, 40px, 0) translate(-50%, -50%) scale(1)', opacity: 1, easing: 'ease-out' },
+    { transform: 'translate3d(160px, 45px, 0) translate(-50%, -50%) scale(0.5)', opacity: 1, offset: .85 },
+    { transform: 'translate3d(160px, 45px, 0) translate(-50%, -50%) scale(0.5)', opacity: 0 },
+  ]);
   departing!.motions[0].finish();
 
   publish(initial, 5);
   board.anchors = [anchor(hand)];
   commit();
   expect(layer.children.find(element => hasClass(element, 'board-flight-label'))?.textContent).toBe(card.name);
+});
+
+it('uses the departure recipe once in place of the ordinary move and destroy mark', () => {
+  const base = createTestRoom();
+  const victim = creature('scorched', 'player1');
+  const before = { ...base, battlefield: [victim] };
+  const origin = anchor(cardAnchor('battlefield', victim), rect(10, 10), true);
+  const pile = anchor(seatAnchor('graveyard', 'player1'), rect(120, 210));
+  board.anchors = [origin, pile];
+  const { commit } = mount(before);
+  const after = { ...before, battlefield: [], players: { ...before.players,
+    player1: { ...before.players.player1, graveyard: [{ ...victim, state: { ...victim.state, zone: 'graveyard' as const } }] },
+  } };
+  const target = { kind: 'permanent', cardUuid: victim.uuid, zoneRevision: 0 } as const;
+  const departure = { kind: 'departure', cause: 'scorch', destination: 'graveyard', target } as const;
+  publish(after, 2, 'delta', [], [departure, { kind: 'destroy', target, color: 'red' }, departure]);
+  board.anchors = [pile];
+  commit();
+  const visuals = layer.children.map(element => element.className);
+  expect(visuals).toEqual(['board-flight board-char-card']);
+  expect(pile.motions[0].options).toMatchObject({ delay: 495, duration: 155 });
+  layer.children[0].motions[0].finish();
+  expect(layer.children).toHaveLength(0);
 });
 
 

@@ -29,6 +29,13 @@ export function projectEffectVisual(event: AppliedGameEvent, before: GameRoom | 
     : undefined;
 
   switch (event.eventId) {
+    case 'PERMANENT_LEFT': {
+      const departure = event.payload.departure;
+      if (departure?.destination !== 'graveyard' && departure?.destination !== 'exile') return;
+      const target = targetPermanent(event.payload.card);
+      if (target) return { kind: 'departure', cause: departure.cause, destination: departure.destination, target };
+      return;
+    }
     case 'CARD_DRAWN':
     case 'LIFE_GAINED': {
       const target = targetPlayer(event.payload.playerId);

@@ -30,18 +30,30 @@ export function playTokenCue(kind: 'token-appear' | 'token-cease', anchor: Ancho
   ], { duration: timing.tokenCeaseMs, delay, easing: 'ease-in', ...(holdOrigin ? { fill: 'backwards' } : {}) });
 }
 
-export function playFlight(visual: HTMLElement, origin: Anchor, destination: Anchor, layer: HTMLElement, delay: number, landingFace?: HTMLElement, holdOrigin = false) {
+export function playFlight(visual: HTMLElement, origin: Anchor, destination: Anchor, layer: HTMLElement, delay: number,
+  { landingFace, holdOrigin = false, toGraveyard = false }: { landingFace?: HTMLElement; holdOrigin?: boolean; toGraveyard?: boolean } = {}) {
   const start = center(origin.rect);
   const end = center(destination.rect);
-  const duration = timing.cardFlightMs;
+  const duration = toGraveyard ? timing.graveyardFlightMs : timing.cardFlightMs;
   const position = (x: number, y: number, scale: number) =>
     `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${scale})`;
+  const graveyardFit = Math.min(1, destination.rect.width / origin.rect.width, destination.rect.height / origin.rect.height);
+  const settled = position(end.x, end.y, graveyardFit);
   let landing: Animation | undefined;
-  const animation = animateOverlay(layer, visual, [
+  const frames = toGraveyard ? [
+    { transform: position(start.x, start.y, 1), opacity: 1, easing: 'ease-out' },
+    // Reach the pile before fading so the destination reads clearly.
+    { transform: settled, opacity: 1, offset: .85 },
+    { transform: settled, opacity: 0 },
+  ] : [
     { transform: position(start.x, start.y, origin.card ? 0.9 : 0.55), opacity: 0.9 },
     { transform: position(start.x + (end.x - start.x) * .82, start.y + (end.y - start.y) * .82 - 14, 1), opacity: 1, offset: .66 },
     { transform: position(end.x, end.y, destination.card ? 1 : .55), opacity: 0 },
-  ], { duration, delay, ...(holdOrigin ? { fill: 'backwards' } : {}), easing: 'cubic-bezier(.2, .65, .3, 1)' }, () => landing?.cancel());
+  ];
+  const animation = animateOverlay(layer, visual, frames, {
+    duration, delay, ...(holdOrigin ? { fill: 'backwards' } : {}),
+    easing: toGraveyard ? 'linear' : 'cubic-bezier(.2, .65, .3, 1)',
+  }, () => landing?.cancel());
   // Keep the confirmed card in the layout and available to the game. Only
   // its face fades in as the copy lands. Shared stack faces stay visible.
   landing = landingFace?.animate([
@@ -78,7 +90,7 @@ export function playCue(cue: Exclude<BoardCue, { kind: 'token-appear' | 'token-c
     const origin = before.get(cue.from);
     if (!origin) return playCue({ kind: 'pulse', at: cue.to }, before, after, layer);
     const face = destination.card ?? origin.card;
-    visual.className = 'board-flight';
+    visual.className = cue.toGraveyard ? 'board-flight board-flight-to-graveyard' : 'board-flight';
     if (face) {
       visual.append(face.cloneNode(true));
       visual.style.width = `${face.offsetWidth || (destination.card ? destination.rect.width : origin.rect.width)}px`;
@@ -87,6 +99,6 @@ export function playCue(cue: Exclude<BoardCue, { kind: 'token-appear' | 'token-c
       visual.textContent = cue.card.name;
     }
     const landingFace = destination.tokenMembers ? undefined : destination.card ?? undefined;
-    return playFlight(visual, origin, destination, layer, delay, landingFace, holdOrigin);
+    return playFlight(visual, origin, destination, layer, delay, { landingFace, holdOrigin, toGraveyard: cue.toGraveyard });
   }
 }

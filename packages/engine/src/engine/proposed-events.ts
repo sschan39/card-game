@@ -80,6 +80,7 @@ function proposeBody(room: GameRoom, mutation: GameMutation): ProposedEvent[] | 
               from: 'battlefield',
               to: 'graveyard',
               reason: mutation.type === 'DESTROY_CARD' ? 'destroy' : 'sacrifice',
+              ...(mutation.type === 'DESTROY_CARD' && mutation.destructionRule ? { destructionRule: mutation.destructionRule } : {}),
               sourceSnapshot: captureSourceInformation(room, card),
               zoneRevision: mutation.zoneRevision,
             },

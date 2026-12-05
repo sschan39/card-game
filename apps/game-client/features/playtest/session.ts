@@ -6,10 +6,6 @@ import { GAME_LOG_LIMIT, type GameLogEntry } from '../match/history/game-log-sto
 import { applyDeltaChanges } from '../../store/deltaReducer';
 import { useGameStore } from '../../store/gameStore';
 
-export function playtestRoomId(path: string) {
-  return /^\/play\/test\/([0-9a-f-]{36})\/?$/i.exec(path)?.[1];
-}
-
 export function readPlaytest(roomId: string) {
   try {
     const access = PlaytestCredentialsSchema.parse(JSON.parse(sessionStorage.getItem(`${PLAYTEST_SESSION_KEY}:${roomId}`) ?? 'null'));

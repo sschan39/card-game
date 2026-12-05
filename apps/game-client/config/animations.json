@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "timing": {
     "combatContactMs": 180,
     "combatRecoveryMs": 160,
@@ -6,6 +7,7 @@
     "maxImpactStaggerMs": 165,
     "departureAfterContactMs": 65,
     "cardFlightMs": 330,
+    "graveyardFlightMs": 430,
     "hiddenDrawStaggerMs": 55,
     "tokenAppearMs": 320,
     "tokenStackPulseMs": 260,
@@ -25,17 +27,20 @@
   },
   "projectiles": {
     "bolt": { "description": "A short streak of light that travels directly to the target.", "shape": "bolt", "durationMs": 220 },
-    "fireball": { "description": "A glowing core that charges briefly before taking flight with a flame tail.", "shape": "flame", "durationMs": 540 }
+    "fireball": { "description": "A glowing core that charges briefly before taking flight with a flame tail.", "shape": "flame", "durationMs": 540 },
+    "solar-comet": { "description": "Gathers heat at the source and accelerates into a curved trail of plasma and sparks.", "shape": "solar-comet", "durationMs": 650 }
   },
   "bursts": {
     "ring": { "description": "An expanding flash with sparks around the rim.", "shape": "ring", "durationMs": 420 },
     "embers": { "description": "A warm central flash with a wide spray of embers.", "shape": "embers", "durationMs": 620 },
     "frost": { "description": "An angular flash with a square outline.", "shape": "frost", "durationMs": 420 },
-    "clash": { "description": "An uneven flash at the point of combat contact.", "shape": "clash", "durationMs": 420 }
+    "clash": { "description": "An uneven flash at the point of combat contact.", "shape": "clash", "durationMs": 420 },
+    "solar-impact": { "description": "Directional hot debris, an expanding pressure wave, cooling fractures, and drifting smoke.", "shape": "solar-impact", "durationMs": 1080 }
   },
   "impactRecipes": {
     "standard": { "description": "A quick bolt followed by a flash in the source color.", "projectile": "bolt", "burst": "ring" },
     "fire": { "description": "A charged fireball followed by a longer ember burst.", "projectile": "fireball", "burst": "embers" },
+    "inferno": { "description": "Broken Fireball gathers into a molten comet and ruptures on contact.", "projectile": "solar-comet", "burst": "solar-impact", "palette": "red" },
     "frost": { "description": "A quick bolt with an angular hit flash.", "projectile": "bolt", "burst": "frost" },
     "combat": { "description": "The combat lunge ends in a close-range clash.", "burst": "clash" }
   },
@@ -43,7 +48,19 @@
     "red": "fire",
     "blue": "frost"
   },
-  "damageByCard": {},
+  "damageByCard": { "broken-fireball": "inferno" },
+  "departureRecipes": {
+    "scorch-death": {
+      "description": "A permanent chars and crumbles in place. Embers drift to its graveyard.",
+      "when": { "kind": "departure", "cause": "scorch", "destination": "graveyard" },
+      "palette": "red",
+      "tracks": [
+        { "piece": "char-card", "atMs": 0, "durationMs": 400 },
+        { "piece": "embers", "atMs": 145, "durationMs": 410, "count": 23 },
+        { "piece": "pile-pulse", "atMs": 495, "durationMs": 155 }
+      ]
+    }
+  },
   "marks": {
     "ripple": {
       "description": "Two expanding ripples above a deck.",

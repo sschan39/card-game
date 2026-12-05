@@ -4,15 +4,17 @@ import type { DamageImpactView, EffectVisualView, PlayerView } from '@card-game/
 import { useGameStore } from '../../../store/gameStore';
 import { deriveBoardCues, deriveImpactCues, type BoardCue } from './board-transitions';
 import { impactAnchor, measureAnchors, type Anchor, type Anchors } from './board-anchors';
-import { playImpact } from './impact-motion';
+import { playImpact, type ImpactSound } from './impact-motion';
 import { effectAnchor, playEffectVisual } from './effects/effect-motion';
+import { playDeparture } from './effects/departure-motion';
 import { playCue, playFlight, playTokenCue } from './card-motion';
-import { motionTiming as timing } from '../../../config/animations';
+import { departureRecipeFor, motionTiming as timing } from '../../../config/animations';
 
 /** Measure the old board before React commits and play against the new DOM.
  * Several deltas in one render produce one visual diff. State updates never wait for motion.
  */
-export function useBoardMotion(board: RefObject<HTMLDivElement | null>, layer: RefObject<HTMLDivElement | null>, room: PlayerView | null, impactSound?: (delay: number) => void) {
+export function useBoardMotion(board: RefObject<HTMLDivElement | null>, layer: RefObject<HTMLDivElement | null>, room: PlayerView | null,
+  impactSound?: (delay: number, sound?: ImpactSound) => void) {
   const seq = useGameStore(state => state.lastSeq);
   const pending = useRef<{ view: PlayerView; anchors: Anchors; cues: BoardCue[]; impacts: DamageImpactView[]; effectVisuals: EffectVisualView[] } | null>(null);
   const active = useRef(new Set<Animation>());
@@ -68,11 +70,13 @@ export function useBoardMotion(board: RefObject<HTMLDivElement | null>, layer: R
     const contact = new Map<string, number>();
     const departures = new Map<string, { delay: number; holdOrigin: boolean }>();
     let impactsPlayed = 0;
+    let firstImpact: { at: number; sound?: ImpactSound } | undefined;
     for (const cue of deriveImpactCues(frame.impacts, frame.view, room)) {
       const delay = Math.min(impactsPlayed * timing.impactStaggerMs, timing.maxImpactStaggerMs);
       const beat = playImpact(cue, frame.anchors, after, effects, delay);
       if (!beat) continue;
       impactsPlayed++;
+      if (!firstImpact || beat.contactAt < firstImpact.at) firstImpact = { at: beat.contactAt, sound: beat.sound };
       animations.push(...beat.animations);
       contact.set(cue.at, Math.max(beat.contactAt, contact.get(cue.at) ?? 0));
       if (cue.reciprocal && cue.from) contact.set(cue.from, Math.max(beat.contactAt, contact.get(cue.from) ?? 0));
@@ -85,7 +89,8 @@ export function useBoardMotion(board: RefObject<HTMLDivElement | null>, layer: R
         });
       }
     }
-    if (frame.impacts.length) impactSound?.(contact.size ? Math.min(...contact.values()) : 0);
+    if (firstImpact?.sound) impactSound?.(firstImpact.at, firstImpact.sound);
+    else if (frame.impacts.length) impactSound?.(firstImpact?.at ?? 0);
     const damage = new Map<string, number>();
     for (const hit of frame.impacts) {
       // Life seals show the authoritative life change, which can differ from damage dealt.
@@ -97,10 +102,30 @@ export function useBoardMotion(board: RefObject<HTMLDivElement | null>, layer: R
       const animation = playCue({ kind: 'number', at, amount: -amount }, frame.anchors, after, effects, contact.get(at));
       if (animation) animations.push(animation);
     }
+    const customDepartures = new Set<string>();
+    for (const visual of frame.effectVisuals) {
+      if (visual.kind !== 'departure') continue;
+      const at = effectAnchor(visual);
+      const origin = frame.anchors.get(at);
+      const chosen = departureRecipeFor(visual);
+      if (!origin || !chosen || after.has(at) || customDepartures.has(at)) continue;
+      const move = frame.cues.find(cue => cue.kind === 'move' && cue.from === at && cue.card.state.zone === visual.destination);
+      const tokenCeased = frame.cues.some(cue => cue.kind === 'token-cease' && cue.at === at);
+      if (!move && !tokenCeased) continue;
+      if (tokenCeased && origin.tokenMembers?.some(member => after.has(member))) continue;
+      const departure = departures.get(at);
+      const played = playDeparture(chosen.recipe, origin, move?.kind === 'move' ? after.get(move.to) : undefined,
+        effects, departure?.delay ?? contact.get(at), departure?.holdOrigin);
+      if (played.length) {
+        customDepartures.add(at);
+        animations.push(...played);
+      }
+    }
     const effectMarks = new Map<Anchor, Set<string>>();
     const enhancedPulses = new Set<string>();
     for (const visual of frame.effectVisuals) {
       const at = effectAnchor(visual);
+      if (visual.kind === 'departure' || customDepartures.has(at)) continue;
       const anchor = after.get(at) ?? frame.anchors.get(at);
       if (!anchor) continue;
       if (visual.kind === 'counter' || visual.kind === 'grow') enhancedPulses.add(at);
@@ -136,6 +161,7 @@ export function useBoardMotion(board: RefObject<HTMLDivElement | null>, layer: R
         continue;
       }
       const anchor = cue.kind === 'move' ? cue.from : cue.at;
+      if ((cue.kind === 'move' || cue.kind === 'token-cease') && customDepartures.has(anchor)) continue;
       const departure = departures.get(anchor);
       const delay = cue.kind === 'number' ? contact.get(anchor) ?? 0 : departure?.delay ?? 0;
       let animation: Animation | undefined;

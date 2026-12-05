@@ -25,7 +25,7 @@ type GameMutationBody =
   | { type: 'UNATTACH_CARD'; cardUuid: string }
   | { type: 'ATTACH_CARD'; cardUuid: string; zoneRevision: number; hostUuid: string; hostRevision: number; controllerId: string }
   | { type: 'SET_BATTLE_PROTECTOR'; cardUuid: string; playerId: PlayerId }
-  | { type: 'DESTROY_CARD'; cardUuid: string; zoneRevision: number; requiredPayment?: true }
+  | { type: 'DESTROY_CARD'; cardUuid: string; zoneRevision: number; requiredPayment?: true; destructionRule?: 'scorch' }
   | { type: 'SACRIFICE_CARD'; cardUuid: string; zoneRevision: number }
   | { type: 'REGENERATE_CARD'; cardUuid: string; zoneRevision: number }
   | { type: 'CHANGE_LIFE'; playerId: PlayerId; amount: number; healing?: true; replacementProcessed?: boolean }
@@ -50,7 +50,7 @@ type GameMutationBody =
   // playerId identifies the source zone's holder, or the owner in shared zones.
   // Hand entry can name another recipient. Other private destinations use the owner.
   | { type: 'MOVE_CARD'; cardUuid: string; playerId: PlayerId; from: CardZone; to: CardZone; toIndex?: number; handRecipientId?: PlayerId;
-      zoneRevision?: number; libraryPlacement?: LibraryPlacement; requiredPayment?: true;
+      zoneRevision?: number; libraryPlacement?: LibraryPlacement; requiredPayment?: true; destructionRule?: 'scorch';
       fromHost?: import('./proposed-event.types').ObjectReference;
       toHost?: import('./card.types').HostedCardBinding & { visibility: import('./card.types').CardVisibility };
       /** Required at runtime for atomic insertion into the spell stack. */

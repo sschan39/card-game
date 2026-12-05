@@ -41,7 +41,8 @@ import {
   newScenario,
   type PlaytestCredentials,
 } from '@card-game/protocol';
-import { connectPlaytest, playtestRoomId, readPlaytest } from '@client/features/playtest/session';
+import { connectPlaytest, readPlaytest } from '@client/features/playtest/session';
+import { labRoomPath, resolveLabRoute } from '@client/ui-lab/routes';
 import { useGameStore } from '@client/store/gameStore';
 import { createTestRoom } from '../helpers/client-view-fixture';
 
@@ -134,11 +135,19 @@ afterEach(() => {
 
 describe('playtest URL and stored credential helpers', () => {
   it('extracts a room id only from a valid playtest path', () => {
-    expect(playtestRoomId(`/play/test/${ROOM}`)).toBe(ROOM);
-    expect(playtestRoomId(`/play/test/${ROOM}/`)).toBe(ROOM);
-    expect(playtestRoomId(`/play/test/${ROOM}/extra`)).toBeUndefined();
-    expect(playtestRoomId('/play/test/not-a-room')).toBeUndefined();
-    expect(playtestRoomId('/play/room')).toBeUndefined();
+    expect(resolveLabRoute(labRoomPath(ROOM), '')).toEqual({ mode: 'play', roomId: ROOM });
+    expect(resolveLabRoute(`/play/test/${ROOM}/`, '')).toEqual({ mode: 'play', roomId: ROOM });
+    expect(resolveLabRoute(`/play/test/${ROOM}/extra`, '')).toBeUndefined();
+    expect(resolveLabRoute('/lab/play/not-a-room', '')).toBeUndefined();
+    expect(resolveLabRoute('/play/room', '')).toBeUndefined();
+  });
+
+  it('keeps both entry points and accepts only a room id as the preview return destination', () => {
+    expect(resolveLabRoute('/play/test-rooms', '')).toEqual({ mode: 'play' });
+    expect(resolveLabRoute('/lab/play', '')).toEqual({ mode: 'play' });
+    expect(resolveLabRoute('/ui-lab/', '')).toEqual({ mode: 'preview' });
+    expect(resolveLabRoute('/lab', `?room=${ROOM}`)).toEqual({ mode: 'preview', returnRoomId: ROOM });
+    expect(resolveLabRoute('/lab', '?room=https://example.com')).toEqual({ mode: 'preview' });
   });
 
   it('reads a matching stored credential and rejects missing, malformed or mismatched entries', () => {

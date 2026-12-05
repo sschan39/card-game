@@ -10,6 +10,8 @@ From the repository root, install dependencies and build normally. Then set ADMI
 
 Run `npm run start:lab`. The built server selects [scenario-lab.example.json](../deploy/profiles/scenario-lab.example.json), binds loopback on port 3001 and requires lab identity, scenario capability and inspection. Open http://localhost:3001/admin/ and sign in with fresh admin scope. Public game/Home/Decks share this lab origin. Use localhost consistently; cookies are host-specific.
 
+Open `http://localhost:3001/lab` for **Design Preview** and **Play Both Seats**. Sign in as a Tester or Admin in **Play Both Seats** to create or resume a Test Room. Use **Scenarios** in the admin workspace for saved scenarios and custom launches. Existing Test Room bookmarks also open in the Lab.
+
 To play alone, open **Scenarios**. Choose **Play both seats** to use your draft, **Start with an empty board** to build a position from scratch, or **Start combat practice** to start with an attacker and blocker ready. The room opens in the same tab with two synthetic seats and one lab operator sign-in. Use the **Controlled seat** radios to switch sides, or turn on **Follow action** to switch to the seat that needs to respond. The room shows the active turn, selected seat and who needs to act. Both hands are available through an explicit opt-in.
 
 For assigned-seat testing, select two distinct enabled lab accounts in the editor. Use separate browser profiles or independent game tabs for their public sign-ins. The lab operator may use a separate public game sign-in for one seat.

@@ -4,6 +4,7 @@ import { AuthErrorSchema, declarationPlayer, PlaytestStateSchema, PROTOCOL_VERSI
 import GameScreen from '../match/GameScreen';
 import { MatchConnectionContext } from '../../match-connection';
 import { useGameStore } from '../../store/gameStore';
+import { labRoomsPath } from '../../ui-lab/routes';
 import Editor from './Editor';
 import { connectPlaytest, readPlaytest } from './session';
 import './playtest.css';
@@ -27,7 +28,7 @@ export default function PlaytestScreen({ roomId }: { roomId: string }) {
   const [access] = useState(() => readPlaytest(roomId));
   if (!access) return <main className="playtest-header"><h1>Playtest sign-in required</h1>
     <p>Open or resume the room to get fresh controls in this tab.</p>
-    <a href="/play/test-rooms">Test Rooms</a> · <a href="/admin/#test-rooms">Scenario Lab</a>
+    <a href={labRoomsPath}>Test Rooms</a> · <a href="/admin/#test-rooms">Scenario Lab</a>
   </main>;
   return <ActivePlaytest access={access} />;
 }
@@ -110,7 +111,7 @@ function ActivePlaytest({ access }: { access: PlaytestCredentials }) {
 
   return <>
     <header className="playtest-header">
-      <div className="playtest-title"><a href={access.retained ? '/play/test-rooms' : '/admin/#test-rooms'}>Back to Test Rooms</a><h1>Playtest · {access.run.snapshot.name}</h1></div>
+      <div className="playtest-title"><a href={access.retained ? labRoomsPath : '/admin/#test-rooms'}>Back to Test Rooms</a><h1>Playtest · {access.run.snapshot.name}</h1></div>
       <div className="playtest-toolbar" aria-label="Playtest controls">
         <fieldset className="playtest-seats" disabled={!connection || editing || busy}>
           <legend>Controlled seat</legend>

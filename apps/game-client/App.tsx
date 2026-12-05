@@ -17,6 +17,7 @@ import { getStoredRoomId, setStoredRoomId } from './session';
 import socket from './socket';
 import { useSocket } from './hooks/useSocket';
 import Home from './features/home/Home';
+import { labRoomsPath } from './ui-lab/routes';
 
 export default function App() {
   const roomId = useGameStore((s) => s.roomId);
@@ -96,7 +97,7 @@ export default function App() {
   return <>
     <WorkspaceHeader navigation={platform?.navigation ?? null} scenariosAvailable={!!platform?.capabilities.scenarios} current={route.kind === 'home' ? 'home' : 'play'} account={roomId ? session?.account ?? identity?.account ?? null : identity?.account ?? session?.account ?? null} activeRoomId={roomId} breadcrumb={roomId ? 'Play / Match' : route.kind === 'home' ? 'Home' : 'Play / Lobby'} accountMenu={<AccountControls browserAccount={identity?.account} />} />
     {!roomId && identity && labOperator && platform?.capabilities.operatorTestRooms &&
-      <div className="test-room-context"><a href="/play/test-rooms">Test Rooms</a></div>}
+      <div className="test-room-context"><a href={labRoomsPath}>Lab</a></div>}
     {roomId&&testContext&&<p className="test-room-context" role="status">Test Lab · {testContext.name} · revision {testContext.revision} · source {testContext.scenarioId}</p>}
     {error && <Toast message={error} tone="error" onDismiss={() => setError(null)} />}
     {/* The out-then-in switch is driven by `view`: entering a room keeps the lobby

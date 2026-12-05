@@ -1,6 +1,8 @@
 import { useId, useState } from 'react';
 import { animationLibrary, type AnimationPalette, type ImpactRecipe } from '../config/animations';
+import { ImpactRecipeSchema } from '../config/animation-schema';
 import type { PreviewTarget } from './preview-match';
+import PreviewTimeline, { type PreviewTimelineState } from './PreviewTimeline';
 
 const library = animationLibrary;
 
@@ -27,18 +29,38 @@ function PiecePicker({ label, entries, value, empty, change }: {
   </div>;
 }
 
-export default function RecipeEditor({ preview }: {
-  preview: (recipe: ImpactRecipe, target: PreviewTarget) => string;
+export default function RecipeEditor({ preview, timeline, seek, clearPreview }: {
+  preview: (recipe: ImpactRecipe, target: PreviewTarget, inspect: boolean) => string;
+  timeline?: PreviewTimelineState;
+  seek: (time: number) => void;
+  clearPreview: () => void;
 }) {
-  const initial = library.damageByColor.red ?? 'standard';
+  const initial = library.damageByCard['broken-fireball'] ?? library.damageByColor.red ?? 'standard';
   const [startingRecipe, setStartingRecipe] = useState(initial);
   const [recipe, setRecipe] = useState(() => preset(initial));
   const [target, setTarget] = useState<PreviewTarget>('creature');
   const [name, setName] = useState('my-impact');
   const [status, setStatus] = useState('');
   const validName = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name);
-  const canCopy = validName && Boolean(recipe.description.trim());
+  const canCopy = validName && ImpactRecipeSchema.safeParse(recipe).success;
   const json = JSON.stringify({ [name]: { ...recipe, description: recipe.description.trim() } }, null, 2);
+
+  function updateRecipe(change: Partial<ImpactRecipe>) {
+    clearPreview();
+    setRecipe(current => ({ ...current, ...change }));
+  }
+
+  function updateTiming(part: 'projectileMs' | 'burstMs', input: HTMLInputElement) {
+    if (!input.validity.valid) return;
+    const timing = { ...recipe.timing };
+    if (input.value === '') delete timing[part];
+    else timing[part] = input.valueAsNumber;
+    updateRecipe({ timing: Object.keys(timing).length ? timing : undefined });
+  }
+
+  function start(inspect: boolean) {
+    setStatus(preview(recipe, target, inspect));
+  }
 
   async function copy() {
     try {
@@ -53,27 +75,48 @@ export default function RecipeEditor({ preview }: {
     <h2>Animation recipe</h2>
     <PiecePicker label="Starting recipe" entries={Object.fromEntries(Object.entries(library.impactRecipes)
       .filter(([name]) => name !== 'combat'))} value={startingRecipe}
-      change={value => { setStartingRecipe(value); setRecipe(preset(value)); setStatus(''); }} />
+      change={value => { clearPreview(); setStartingRecipe(value); setRecipe(preset(value)); setStatus(''); }} />
     <PiecePicker label="Projectile" entries={library.projectiles} value={recipe.projectile ?? ''} empty="None"
-      change={projectile => setRecipe(current => ({ ...current, projectile: projectile || undefined }))} />
+      change={projectile => updateRecipe({ projectile: projectile || undefined })} />
     <PiecePicker label="Burst" entries={library.bursts} value={recipe.burst}
-      change={burst => setRecipe(current => ({ ...current, burst }))} />
+      change={burst => updateRecipe({ burst })} />
     <PiecePicker label="Contact mark" entries={library.marks} value={recipe.mark ?? ''} empty="None"
-      change={mark => setRecipe(current => ({ ...current, mark: mark || undefined }))} />
+      change={mark => updateRecipe({ mark: mark || undefined })} />
     <div className="lab-fields">
       <label className="lab-field">Palette
-        <select value={recipe.palette} onChange={event => setRecipe(current => ({ ...current, palette: event.target.value as AnimationPalette }))}>
+        <select value={recipe.palette} onChange={event => updateRecipe({ palette: event.target.value as AnimationPalette })}>
           {Object.keys(library.palettes).map(color => <option key={color}>{color}</option>)}
         </select>
       </label>
       <label className="lab-field">Target
-        <select value={target} onChange={event => setTarget(event.target.value as PreviewTarget)}>
+        <select value={target} onChange={event => { clearPreview(); setTarget(event.target.value as PreviewTarget); }}>
           <option value="creature">Creature</option>
           <option value="player">Player</option>
         </select>
       </label>
     </div>
-    <button className="primary-action" type="button" onClick={() => setStatus(preview(recipe, target))}>Preview recipe</button>
+    <details className="lab-export">
+      <summary>Timing</summary>
+      <div className="lab-fields">
+        {recipe.projectile && <label className="lab-field">Travel (ms)
+          <input type="number" min={1} max={5000} value={recipe.timing?.projectileMs ?? ''}
+            placeholder={String(library.projectiles[recipe.projectile].durationMs)}
+            onChange={event => updateTiming('projectileMs', event.currentTarget)} />
+        </label>}
+        <label className="lab-field">Impact (ms)
+          <input type="number" min={1} max={5000} value={recipe.timing?.burstMs ?? ''}
+            placeholder={String(library.bursts[recipe.burst].durationMs)}
+            onChange={event => updateTiming('burstMs', event.currentTarget)} />
+        </label>
+      </div>
+    </details>
+    <div className="lab-preview-actions">
+      <button className="primary-action" type="button" onClick={() => start(false)}>Preview recipe</button>
+      <button type="button" aria-expanded={!!timeline} onClick={() => timeline ? clearPreview() : start(true)}>
+        {timeline ? 'Close timeline' : 'Inspect timeline'}
+      </button>
+    </div>
+    {timeline && <PreviewTimeline timeline={timeline} seek={seek} />}
     <details className="lab-export">
       <summary>Export recipe</summary>
       <label className="lab-field">Recipe name

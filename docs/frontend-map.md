@@ -34,7 +34,7 @@ The [navigation and session architecture](navigation-session-architecture.md) ex
 
 ## Match board
 
-Run `npm run ui:lab` to edit and preview the match UI with local sample data. See the [UI Lab guide](match-animation-guide.md#open-the-ui-lab) for the board controls and visual recipe editor.
+Run `npm run ui:lab` and open **Design Preview** to edit and preview the match UI with local sample data. **Play Both Seats** in the same Lab opens real Test Rooms when the Lab server is running. See the [Lab guide](match-animation-guide.md#open-the-ui-lab) for the board controls, recipe editor, and server connection.
 
 [card-interaction.css](../apps/game-client/styles/card-interaction.css) owns the match card edge palette and proportional title sizes. The shared title multiplier lives in [match-layout.css](../apps/game-client/styles/match-layout.css).
 

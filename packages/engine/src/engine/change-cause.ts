@@ -280,6 +280,7 @@ export function attributedLethalMoves(room: GameRoom, causeId: string): GameMuta
             zoneRevision: card.state.zoneRevision ?? 0,
             cause: causes[0],
             kill: attributedKillOutcome(room, card, 'lethal', causes),
+            ...(planScorchDestruction(room, card, value) ? { destructionRule: 'scorch' as const } : {}),
           },
     ];
   });

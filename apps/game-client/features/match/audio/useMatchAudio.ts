@@ -2,6 +2,7 @@ import { reducedMotionQuery } from '@card-game/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../../store/gameStore';
 import { matchSounds } from '../../../config/animations';
+import type { ImpactSound } from '../motion/impact-motion';
 
 const preference = 'card-game.match-sound';
 type Cue = keyof typeof matchSounds;
@@ -25,6 +26,49 @@ function play(context: AudioContext, cue: Cue) {
   oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
 }
 
+const noiseByContext = new WeakMap<AudioContext, AudioBuffer>();
+
+function playInferno(context: AudioContext) {
+  const level = matchSounds.impact.volume;
+  if (!level) return;
+  const start = context.currentTime;
+  const duration = 0.52;
+  let buffer = noiseByContext.get(context);
+  if (!buffer) {
+    buffer = context.createBuffer(1, Math.ceil(context.sampleRate * duration), context.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    noiseByContext.set(context, buffer);
+  }
+
+  const noise = context.createBufferSource();
+  noise.buffer = buffer;
+  const filter = context.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(5800, start);
+  filter.frequency.exponentialRampToValueAtTime(290, start + 0.36);
+  const crunch = context.createGain();
+  crunch.gain.setValueAtTime(0.001, start);
+  crunch.gain.exponentialRampToValueAtTime(level * 1.05, start + 0.012);
+  crunch.gain.exponentialRampToValueAtTime(0.001, start + duration);
+  noise.connect(filter).connect(crunch).connect(context.destination);
+  noise.start(start);
+  noise.onended = () => { noise.disconnect(); filter.disconnect(); crunch.disconnect(); };
+
+  const bass = context.createOscillator();
+  bass.type = 'triangle';
+  bass.frequency.setValueAtTime(132, start);
+  bass.frequency.exponentialRampToValueAtTime(44, start + 0.24);
+  const rumble = context.createGain();
+  rumble.gain.setValueAtTime(0.001, start);
+  rumble.gain.exponentialRampToValueAtTime(level, start + 0.018);
+  rumble.gain.exponentialRampToValueAtTime(0.001, start + 0.34);
+  bass.connect(rumble).connect(context.destination);
+  bass.start(start);
+  bass.stop(start + 0.34);
+  bass.onended = () => { bass.disconnect(); rumble.disconnect(); };
+}
+
 export function useMatchAudio() {
   const [enabled, setEnabled] = useState(() => {
     try { return typeof window !== 'undefined' && localStorage.getItem(preference) === 'on'; }
@@ -32,15 +76,16 @@ export function useMatchAudio() {
   });
   const context = useRef<AudioContext | null>(null);
   const pending = useRef(new Set<number>());
-  const impactAt = useCallback((delay: number) => {
+  const impactAt = useCallback((delay: number, sound: ImpactSound = 'impact') => {
     if (!enabled || context.current?.state !== 'running') return;
+    const playHit = (audio: AudioContext) => sound === 'inferno' ? playInferno(audio) : play(audio, 'impact');
     if (delay <= 0) {
-      play(context.current, 'impact');
+      playHit(context.current);
       return;
     }
     const timer = window.setTimeout(() => {
       pending.current.delete(timer);
-      if (context.current?.state === 'running') play(context.current, 'impact');
+      if (context.current?.state === 'running') playHit(context.current);
     }, delay);
     pending.current.add(timer);
   }, [enabled]);
