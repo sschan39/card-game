@@ -8,6 +8,7 @@ import { assertContinuousNumericDefinition, assertNoNumericExpressions } from '.
 export { roomCards, effectSource, effectIsActive } from './continuous-effect-state';
 export { characteristicScope, scopeMatches } from './effect-scopes';
 
+/** Advance beyond persisted effect and card timestamps, including restored match state. */
 export function nextEffectTimestamp(room: GameRoom): number {
   return Math.max(
     room.effectTimestamp ?? 0,

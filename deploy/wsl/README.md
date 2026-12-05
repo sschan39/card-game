@@ -3,6 +3,7 @@
 Start here when you need to find the running release, a service, or a database.
 
 - [Install and update the deployment](SETUP.md)
+- [CI, release delivery, and promotion](DELIVERY.md)
 - [Check status, stop services, and recover data](OPERATIONS.md)
 
 ## How it runs
