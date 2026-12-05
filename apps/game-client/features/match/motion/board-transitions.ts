@@ -1,4 +1,4 @@
-import type { CardView, DamageImpactView, ManaColor, PlayerView } from '@card-game/protocol';
+import type { CardView, DamageImpactView, ImpactAnchor, ManaColor, PlayerView } from '@card-game/protocol';
 import { cardAnchor, impactAnchor, seatAnchor, stackAnchor, STACK_LANE } from './board-anchors';
 
 type Location = { card: CardView; anchor: string; zone: 'hand' | 'battlefield' | 'stack' | 'graveyard' | 'exile' };
@@ -9,10 +9,22 @@ export type BoardCue =
   | { kind: 'token-appear'; at: string }
   | { kind: 'token-cease'; at: string }
   | { kind: 'number'; at: string; amount: number };
-export type ImpactCue = { at: string; from?: string; style: 'combat' | 'neutral' | ManaColor; reciprocal?: true };
+export type ImpactCue = { at: string; from?: string; style: 'combat' | 'neutral' | ManaColor; reciprocal?: true; sourceCardId?: string };
+
+function visibleSourceId(source: ImpactAnchor | undefined, views: readonly PlayerView[]) {
+  for (const view of views) {
+    if (source?.kind === 'stack') {
+      const card = view.stack.find(entry => entry.uuid === source.stackUuid)?.source;
+      if (card) return card.definitionId;
+    } else if (source?.kind === 'permanent') {
+      const card = view.battlefield.find(card => card.uuid === source.cardUuid && (card.state.zoneRevision ?? 0) === source.zoneRevision);
+      if (card) return card.definitionId;
+    }
+  }
+}
 
 /** A mutual combat hit shows one collision. Both damage events still reached the engine. */
-export function deriveImpactCues(impacts: readonly DamageImpactView[]): ImpactCue[] {
+export function deriveImpactCues(impacts: readonly DamageImpactView[], ...views: PlayerView[]): ImpactCue[] {
   const seen = new Map<string, ImpactCue>();
   for (const { source, target, combat, color } of impacts) {
     const at = impactAnchor(target);
@@ -24,7 +36,8 @@ export function deriveImpactCues(impacts: readonly DamageImpactView[]): ImpactCu
       if (pair && earlier.from === at && earlier.at === from) earlier.reciprocal = true;
       continue;
     }
-    seen.set(key, { at, from, style: combat ? 'combat' : color ?? 'neutral' });
+    const sourceCardId = combat ? undefined : visibleSourceId(source, views);
+    seen.set(key, { at, from, style: combat ? 'combat' : color ?? 'neutral', ...(sourceCardId ? { sourceCardId } : {}) });
   }
   return [...seen.values()];
 }

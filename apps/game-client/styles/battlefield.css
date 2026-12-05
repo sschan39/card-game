@@ -133,8 +133,7 @@
   width: 100%;
 }
 
-.permanent-slot > .card { container-type: inline-size; }
-.permanent-slot > .card .card-name { font-size: clamp(0.39rem, 12cqi, 0.69rem); font-weight: 600; }
+.permanent-slot > .card .card-name { font-weight: 600; }
 .permanent-slot .card-stats--split > span { font-size: clamp(0.35rem, 14cqi, 1.4rem); }
 
 :is(.permanent-slot, .permanent-stack-picker-card) { --battlefield-tapped-tilt: rotate(-8deg) scale(0.9); }

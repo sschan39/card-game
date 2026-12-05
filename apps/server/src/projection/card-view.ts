@@ -40,7 +40,7 @@ export function buildCardView(room: GameRoom, viewerId: string, card: CardInstan
     label: onBoard || state.zone === 'graveyard' ? battlefieldCardLabel(room, card, effective.name) : effective.name,
     cardTypes: [...effective.cardTypes],
     subTypes: [...effective.subTypes], keywords: [...effective.keywords],
-    rulesText: effective.rulesText, manaCost: symbols.join(''),
+    rulesText: effective.rulesText, manaCost: symbols.join(''), colors: [...effective.colors],
     ...(creature ? { power: effective.power, toughness: effective.toughness } : {}),
     ...(onBoard && creature && card.blueprint.power !== undefined ? { basePower: card.blueprint.power } : {}),
     ...(onBoard && creature && card.blueprint.toughness !== undefined ? { baseToughness: card.blueprint.toughness } : {}),

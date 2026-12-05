@@ -1,0 +1,111 @@
+{
+  "timing": {
+    "combatContactMs": 180,
+    "combatRecoveryMs": 160,
+    "impactStaggerMs": 55,
+    "maxImpactStaggerMs": 165,
+    "departureAfterContactMs": 65,
+    "cardFlightMs": 330,
+    "hiddenDrawStaggerMs": 55,
+    "tokenAppearMs": 320,
+    "tokenStackPulseMs": 260,
+    "tokenCeaseMs": 350,
+    "statusPulseMs": 440,
+    "floatingNumberMs": 690,
+    "destroyDepartureMs": 150
+  },
+  "palettes": {
+    "neutral": { "glow": "#ffd997", "core": "#fff2c4" },
+    "red": { "glow": "#ff6928", "core": "#ffdd89" },
+    "blue": { "glow": "#55c5ff", "core": "#ddf9ff" },
+    "white": { "glow": "#d7ddff", "core": "#fffef1" },
+    "black": { "glow": "#bd73ec", "core": "#f3d5ff" },
+    "green": { "glow": "#69d391", "core": "#e5ffbf" },
+    "yellow": { "glow": "#ffcc42", "core": "#fff9b6" }
+  },
+  "projectiles": {
+    "bolt": { "description": "A short streak of light that travels directly to the target.", "shape": "bolt", "durationMs": 220 },
+    "fireball": { "description": "A glowing core that charges briefly before taking flight with a flame tail.", "shape": "flame", "durationMs": 540 }
+  },
+  "bursts": {
+    "ring": { "description": "An expanding flash with sparks around the rim.", "shape": "ring", "durationMs": 420 },
+    "embers": { "description": "A warm central flash with a wide spray of embers.", "shape": "embers", "durationMs": 620 },
+    "frost": { "description": "An angular flash with a square outline.", "shape": "frost", "durationMs": 420 },
+    "clash": { "description": "An uneven flash at the point of combat contact.", "shape": "clash", "durationMs": 420 }
+  },
+  "impactRecipes": {
+    "standard": { "description": "A quick bolt followed by a flash in the source color.", "projectile": "bolt", "burst": "ring" },
+    "fire": { "description": "A charged fireball followed by a longer ember burst.", "projectile": "fireball", "burst": "embers" },
+    "frost": { "description": "A quick bolt with an angular hit flash.", "projectile": "bolt", "burst": "frost" },
+    "combat": { "description": "The combat lunge ends in a close-range clash.", "burst": "clash" }
+  },
+  "damageByColor": {
+    "red": "fire",
+    "blue": "frost"
+  },
+  "damageByCard": {},
+  "marks": {
+    "ripple": {
+      "description": "Two expanding ripples above a deck.",
+      "shape": "draw",
+      "durationMs": 460,
+      "frames": [
+        { "at": 0, "scale": 0.4, "opacity": 0.7 },
+        { "at": 0.35, "scale": 1, "opacity": 0.9 },
+        { "at": 1, "scale": 1.65, "opacity": 0 }
+      ]
+    },
+    "halo": {
+      "description": "A rising halo with a plus sign at the center.",
+      "shape": "heal",
+      "durationMs": 460,
+      "frames": [
+        { "at": 0, "scale": 0.75, "opacity": 0, "riseRem": 0.3 },
+        { "at": 0.28, "scale": 1, "opacity": 0.9 },
+        { "at": 1, "scale": 1.12, "opacity": 0, "riseRem": -1.35 }
+      ]
+    },
+    "crystal": {
+      "description": "A crystal lands on a permanent as it gains a counter.",
+      "shape": "counter",
+      "durationMs": 460,
+      "frames": [
+        { "at": 0, "scale": 0.45, "opacity": 0, "riseRem": -0.65 },
+        { "at": 0.28, "scale": 1, "opacity": 0.95 },
+        { "at": 1, "scale": 1.15, "opacity": 0 }
+      ]
+    },
+    "spiral": {
+      "description": "A growing spiral turns and rises around a permanent.",
+      "shape": "grow",
+      "durationMs": 460,
+      "frames": [
+        { "at": 0, "scale": 0.5, "opacity": 0, "riseRem": 0.5, "rotationDeg": -35 },
+        { "at": 0.32, "scale": 1, "opacity": 0.9, "rotationDeg": 20 },
+        { "at": 1, "scale": 1.4, "opacity": 0, "riseRem": -0.9, "rotationDeg": 105 }
+      ]
+    },
+    "collapse": {
+      "description": "A dark ring closes in before a permanent departs.",
+      "shape": "destroy",
+      "durationMs": 460,
+      "frames": [
+        { "at": 0, "scale": 1.24, "opacity": 0.25 },
+        { "at": 0.25, "scale": 1, "opacity": 0.9, "rotationDeg": 12 },
+        { "at": 1, "scale": 0.28, "opacity": 0, "rotationDeg": 45 }
+      ]
+    }
+  },
+  "effectRecipes": {
+    "draw": "ripple",
+    "heal": "halo",
+    "counter": "crystal",
+    "grow": "spiral",
+    "destroy": "collapse"
+  },
+  "sounds": {
+    "card": { "startHz": 380, "endHz": 510, "durationMs": 120, "volume": 0.038 },
+    "trigger": { "startHz": 530, "endHz": 790, "durationMs": 190, "volume": 0.034 },
+    "impact": { "startHz": 160, "endHz": 57, "durationMs": 180, "volume": 0.07 }
+  }
+}

@@ -19,7 +19,7 @@ For a creature impact, attack with 諸界火術士 and choose 火槍團下等兵
 
 - [CardSurface](../packages/ui/src/cards/CardSurface.tsx) owns the frame, nameplate, artwork, and type badge across the hand, battlefield, stack, inspection, and catalog. The battlefield layout uses a wider crop. It keeps the same framing and focal point as the portrait face. The hand, stack, inspector, and catalog all loaded the same Fireball illustration in the browser.
 - [CardStackDepth](../apps/game-client/features/match/cards/CardStackDepth.tsx) draws up to three decorative edges. Grouped battlefield cards still show the exact count and open the existing picker. Spell order and targeting still use the stack entries and their own identities.
-- [Impact playback](../apps/game-client/features/match/motion/impact-motion.ts) draws the charge, projectile, and burst from the existing confirmed damage cue. Red damage uses a rounded core and flame tail. Measured source and target anchors drive travel, and the existing contact time coordinates the number, sound, and departure. [Player UI config](../apps/game-client/config/ui.json) owns the timings.
+- [Impact playback](../apps/game-client/features/match/motion/impact-motion.ts) draws the charge, projectile, and burst from the existing confirmed damage cue. Red damage uses a rounded core and flame tail. Measured source and target anchors drive travel, and the existing contact time coordinates the number, sound, and departure. The [match animation guide](match-animation-guide.md) shows how to reuse and combine the pieces.
 
 ## Animation plan
 

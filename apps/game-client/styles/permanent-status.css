@@ -11,6 +11,7 @@
 .permanent-slot > .card { z-index: 1; }
 
 .permanent-attachment {
+  --match-card-title-padding: 0;
   position: absolute;
   inset: auto 4px 0;
   display: flex;
@@ -53,7 +54,7 @@
 }
 
 .permanent-attachment .card-top { padding: 0; }
-.permanent-attachment .card-name { color: #ffe3a2; font-size: 0.65rem; }
+.permanent-attachment .card-name { color: var(--frame-fg); }
 .permanent-attachment:hover,
 .permanent-attachment:focus-visible {
   outline: 1px solid #ffe3a2;

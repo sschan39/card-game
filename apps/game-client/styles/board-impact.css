@@ -11,13 +11,6 @@
   --core: #fff2c4;
 }
 
-[data-impact="red"]    { --impact: #ff6928; --core: #ffdd89; }
-[data-impact="blue"]   { --impact: #55c5ff; --core: #ddf9ff; }
-[data-impact="white"]  { --impact: #d7ddff; --core: #fffef1; }
-[data-impact="black"]  { --impact: #bd73ec; --core: #f3d5ff; }
-[data-impact="green"]  { --impact: #69d391; --core: #e5ffbf; }
-[data-impact="yellow"] { --impact: #ffcc42; --core: #fff9b6; }
-
 .board-projectile {
   inline-size: clamp(3.25rem, 7cqi, 5.625rem);
   block-size: clamp(0.75rem, 1.4cqi, 1.125rem);
@@ -26,7 +19,7 @@
   filter: drop-shadow(0 0 8px var(--impact));
 }
 
-.board-projectile[data-impact="red"] {
+.board-projectile[data-projectile="flame"] {
   inline-size: clamp(4.25rem, 10cqi, 7.25rem);
   block-size: clamp(1.35rem, 3.4cqi, 2.6rem);
   background: none;
@@ -34,20 +27,20 @@
   filter: none;
 }
 
-.board-projectile[data-impact="red"]::before {
+.board-projectile[data-projectile="flame"]::before {
   content: '';
   position: absolute;
   inset: 3% 12% 5% 0;
   background:
-    radial-gradient(ellipse at 92% 50%, #ffed9f 4%, #ffbc4a 20%, #fa6118 35%, transparent 73%),
-    radial-gradient(ellipse at 54% 48%, #ff9b2fe8, #da3d05b0 27%, transparent 66%),
-    radial-gradient(ellipse at 67% 69%, #ffd467, #ff5a12c7 24%, transparent 61%);
+    radial-gradient(ellipse at 92% 50%, var(--core) 4%, color-mix(in srgb, var(--core), var(--impact)) 20%, var(--impact) 35%, transparent 73%),
+    radial-gradient(ellipse at 54% 48%, var(--impact), color-mix(in srgb, var(--impact) 72%, transparent) 27%, transparent 66%),
+    radial-gradient(ellipse at 67% 69%, var(--core), color-mix(in srgb, var(--impact) 81%, transparent) 24%, transparent 61%);
   clip-path: polygon(0 39%, 23% 44%, 11% 19%, 42% 35%, 53% 8%, 76% 20%, 100% 0, 100% 100%, 70% 78%, 36% 95%, 45% 69%, 11% 62%);
   transform-origin: right center;
   animation: fire-tail 150ms ease-in-out infinite alternate;
 }
 
-.board-projectile[data-impact="red"]::after {
+.board-projectile[data-projectile="flame"]::after {
   content: '';
   position: absolute;
   inset: 5% 2% auto auto;
@@ -55,8 +48,9 @@
   aspect-ratio: 1;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 63% 40%, #fff9db 5%, #ffe481 21%, #ff961f 39%, #e94a0e 58%, #a62a06 73%, #7e140200 78%);
-  box-shadow: 0 0 0.65rem #ff7912, 0 0 1.4rem #f34205a6;
+    radial-gradient(circle at 63% 40%, color-mix(in srgb, var(--core), white 65%) 5%, var(--core) 21%, var(--impact) 39%,
+      color-mix(in srgb, var(--impact) 86%, black) 58%, color-mix(in srgb, var(--impact) 65%, black) 73%, transparent 78%);
+  box-shadow: 0 0 0.65rem var(--impact), 0 0 1.4rem color-mix(in srgb, var(--impact) 68%, transparent);
 }
 
 @keyframes fire-tail {
@@ -81,28 +75,30 @@
   content: '';
 }
 
-.board-burst[data-impact="red"] {
-  border: 1px solid #ff973b;
+.board-burst[data-burst="embers"] {
+  border: 1px solid var(--impact);
   background:
-    radial-gradient(circle, #fffcda 1%, #ffc64f 15%, #ff5a20 31%, #aa26096b 47%, transparent 71%);
-  box-shadow: 0 0 1.35rem #ff561d9c, inset 0 0 1.1rem #ffb34489;
+    radial-gradient(circle, color-mix(in srgb, var(--core), white 70%) 1%, var(--core) 15%, var(--impact) 31%,
+      color-mix(in srgb, var(--impact) 42%, transparent) 47%, transparent 71%);
+  box-shadow: 0 0 1.35rem color-mix(in srgb, var(--impact) 62%, transparent),
+    inset 0 0 1.1rem color-mix(in srgb, var(--core) 54%, transparent);
 }
 
-.board-burst[data-impact="red"]::after {
+.board-burst[data-burst="embers"]::after {
   inset: -27%;
-  background: repeating-conic-gradient(from 13deg, #ffbd63 0 1.5deg, #ff6717 2.5deg, transparent 4deg 33deg);
+  background: repeating-conic-gradient(from 13deg, var(--core) 0 1.5deg, var(--impact) 2.5deg, transparent 4deg 33deg);
   mask-image: radial-gradient(circle, transparent 30%, #000 49%, transparent 73%);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .board-projectile[data-impact="red"]::before { animation: none; }
+  .board-projectile[data-projectile="flame"]::before { animation: none; }
 }
 
-.board-burst[data-impact="blue"] {
+.board-burst[data-burst="frost"] {
   border-radius: 20%;
 }
 
-.board-burst[data-impact="combat"] {
+.board-burst[data-burst="clash"] {
   border-radius: 50% 28%;
 }
 

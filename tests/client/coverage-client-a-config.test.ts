@@ -21,9 +21,7 @@ describe('client interface configuration', () => {
     vi.resetModules();
     const config = await import('@client/config');
     expect(config.clientFlags).toEqual({ logging: { actions: true } });
-    expect(config.clientUi).toMatchObject({ savedDeckPageSize: 100, defaultAutoPass: true, gameLogMaxEntries: 100, gameLogSummaryMaxLength: 8000,
-      boardMotion: { spellTravelMs: expect.any(Number), combatContactMs: expect.any(Number) } });
-    expect(Object.isFrozen(config.clientUi.boardMotion)).toBe(true);
+    expect(config.clientUi).toMatchObject({ savedDeckPageSize: 100, defaultAutoPass: true, gameLogMaxEntries: 100, gameLogSummaryMaxLength: 8000 });
     expect(Object.isFrozen(config.clientUi)).toBe(true);
     expect(Object.isFrozen(config.clientFlags)).toBe(false);
   });

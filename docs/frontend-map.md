@@ -34,6 +34,10 @@ The [navigation and session architecture](navigation-session-architecture.md) ex
 
 ## Match board
 
+Run `npm run ui:lab` to edit and preview the match UI with local sample data. See the [UI Lab guide](match-animation-guide.md#open-the-ui-lab) for the board controls and visual recipe editor.
+
+[card-interaction.css](../apps/game-client/styles/card-interaction.css) owns the match card edge palette and proportional title sizes. The shared title multiplier lives in [match-layout.css](../apps/game-client/styles/match-layout.css).
+
 ![Annotated player view showing both life totals, creatures, the land lane, hand, spell stack, and phase dock](screenshots/ui-guide/battlefield-annotated.jpg)
 
 The callouts use the same names as the source map below. Creatures face the center, with lands on the left and other permanents on the right of each back row. Watch the stack's target highlight when reviewing a pending effect.
@@ -96,13 +100,15 @@ The current choice leads with a gold action. Eligible cards keep a steady edge, 
 
 [Static impact screenshot](screenshots/card-visuals/fireball-player.jpg) · [Six-color examples and setup](card-visuals-demo.md)
 
+Start with the [match animation guide](match-animation-guide.md) to find existing pieces, combine them, and assign them in [animations.json](../apps/game-client/config/animations.json).
+
 | Edit | Owner |
 | --- | --- |
 | Hover, focus, badges, or a local panel transition | Start in the feature stylesheet. Page entrance uses [page-transition.tsx](../packages/ui/src/motion/page-transition.tsx) and [page-motion.css](../packages/ui/src/styles/page-motion.css). |
 | Detect a draw, card move, token appearance, or state pulse | [board-transitions.ts](../apps/game-client/features/match/motion/board-transitions.ts) compares accepted player views. [card-motion.ts](../apps/game-client/features/match/motion/card-motion.ts) plays the cue. [board-motion.css](../apps/game-client/styles/board-motion.css) styles movement overlays. |
 | Fireball travel, hit burst, or combat contact | [damage-impacts.ts](../apps/server/src/projection/damage-impacts.ts) projects applied public damage. [impact-motion.ts](../apps/game-client/features/match/motion/impact-motion.ts) plays it and [board-impact.css](../apps/game-client/styles/board-impact.css) owns the palette and damage shapes. |
-| Draw, heal, counter, buff, and destruction accents | [effect-visuals.ts](../apps/server/src/projection/effect-visuals.ts) projects confirmed effects from visible single-color sources. [effect-motion.ts](../apps/game-client/features/match/motion/effects/effect-motion.ts) owns the keyframes and [effect-marks.css](../apps/game-client/styles/effect-marks.css) owns the shapes. |
-| Timing, visual anchors, cleanup, or sound | [ui.json](../apps/game-client/config/ui.json) owns motion durations in milliseconds. [board-anchors.ts](../apps/game-client/features/match/motion/board-anchors.ts) measures cards, life totals, and piles. [useBoardMotion.ts](../apps/game-client/features/match/motion/useBoardMotion.ts) coordinates playback and reset. [animate-overlay.ts](../apps/game-client/features/match/motion/animate-overlay.ts) removes finished or canceled overlays. [useMatchAudio.ts](../apps/game-client/features/match/audio/useMatchAudio.ts) owns the sound toggle and playback. |
+| Draw, heal, counter, buff, and destruction accents | [effect-visuals.ts](../apps/server/src/projection/effect-visuals.ts) projects confirmed effects from visible single-color sources. [animations.json](../apps/game-client/config/animations.json) picks the marks and their keyframes. [effect-motion.ts](../apps/game-client/features/match/motion/effects/effect-motion.ts) plays them and [effect-marks.css](../apps/game-client/styles/effect-marks.css) owns their shapes. |
+| Timing, visual anchors, cleanup, or sound | [animations.json](../apps/game-client/config/animations.json) owns motion durations and sound settings. [board-anchors.ts](../apps/game-client/features/match/motion/board-anchors.ts) measures cards, life totals, and piles. [useBoardMotion.ts](../apps/game-client/features/match/motion/useBoardMotion.ts) coordinates playback and reset. [animate-overlay.ts](../apps/game-client/features/match/motion/animate-overlay.ts) removes finished or canceled overlays. [useMatchAudio.ts](../apps/game-client/features/match/audio/useMatchAudio.ts) owns the sound toggle and playback. |
 
 The match renders the latest accepted seat view first. [SyncService](../apps/server/src/rooms/sync-service.ts) attaches confirmed public cues to the [view delta](../packages/protocol/src/deltas/view-delta.ts). [gameStore.ts](../apps/game-client/store/gameStore.ts) takes the accepted update and the motion hook measures the rendered board. Keep transient effects pointer-transparent and leave priority and commands independent of animation. Give each cue a static equivalent through the board state, a status badge, or the log. Use the [shared reduced-motion preference](../packages/ui/src/motion/reduced-motion.ts) for JavaScript and the media query for CSS. [Board motion tests](../tests/client/board-motion.test.ts), [transition tests](../tests/client/board-transitions.test.ts), and [server effect tests](../tests/server/effect-visuals.test.ts) cover the trigger and playback boundaries.
 

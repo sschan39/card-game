@@ -100,8 +100,6 @@
   cursor: pointer;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
-.hand-card .card { container-type: inline-size; }
-.hand-card .card-name { font-size: clamp(0.5rem, 12cqi, 0.81rem); }
 
 .hand-card + .hand-card {
   margin-inline-start: calc(var(--hand-step) - var(--hand-card-width));
@@ -116,7 +114,6 @@
 
 .hand-card:hover .card,
 .hand-card:focus-within .card {
-  border-color: var(--brass);
   box-shadow: var(--shadow-card), 0 0 0 1px var(--brass-dim), 0 18px 30px -18px #000;
 }
 

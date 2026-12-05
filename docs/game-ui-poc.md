@@ -15,7 +15,7 @@ The board always renders the latest accepted view. The motion hook measures the 
 
 - **Targeting** uses the legal targets and selected targets in the local draft. One available target gets a dashed guide. Hover or focus previews a target when there are several. A selected link stays solid until the draft closes.
 - **Combat and spell hits** use the optional `impacts` field on accepted deltas. [damage-impacts.ts](../apps/server/src/projection/damage-impacts.ts) projects applied damage into visible source and target references. Reciprocal damage produces one clash. An unblocked attacker lunges toward the defending seat. The hit can use the previous layout when a card died in that update.
-- **Elemental art** uses the visible source's single card color. To change the look of a red hit, edit `[data-impact="red"]` in the effects stylesheet. Mixed-color, colorless, and private sources use the neutral preset. The [shared color treatments](card-visuals-demo.md#shared-color-treatments) also accent confirmed draws, healing, added counters, stat increases, and destruction.
+- **Elemental art** uses [animations.json](../apps/game-client/config/animations.json) for palettes and combinations of projectiles, bursts, and marks. The [match animation guide](match-animation-guide.md) explains the fallbacks for mixed-color, colorless, and private sources and shows how to set a visual recipe for one card.
 
 ### Tokens, attachments, and ongoing effects
 

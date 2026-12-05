@@ -14,6 +14,19 @@ import { buildStackEffects } from '@engine/effect-resolver';
 import type { StackObject } from '@shared/effect.types';
 
 describe('player projection boundary', () => {
+  it('projects the effective color of a visible land with no mana cost', () => {
+    const room = createTestRoom();
+    const land = instantiateCard('land-red');
+    land.state = { ...land.state, zone: 'battlefield', ownerId: 'player1', controllerId: 'player1' };
+    room.battlefield = [land];
+    expect(buildPlayerView(room, 'player2').battlefield[0]).toMatchObject({ manaCost: '', colors: ['red'] });
+    const changed = gameReducer(room, { type: 'ADD_CONTINUOUS_EFFECT', entry: {
+      source: 'global', requiredZone: null, duration: 'PERMANENT', layer: 5,
+      scope: { cardUuid: land.uuid }, effect: { type: 'COLOR', set: ['blue'] },
+    } });
+    expect(buildPlayerView(changed, 'player2').battlefield[0]).toMatchObject({ manaCost: '', colors: ['blue'] });
+  });
+
   it('preserves an individual card number through departure, recovery and re-entry', () => {
     const initial = createTestRoom();
     initial.battlefieldSequence = 0;

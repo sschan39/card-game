@@ -1,4 +1,4 @@
-import type { CardState, CardZone } from '@card-game/engine/types/card.types';
+import type { CardState, CardZone, ManaColor } from '@card-game/engine/types/card.types';
 import type { Phase, GameStatus } from '@card-game/engine/types/game.state.types';
 import type { DebugMode } from '@card-game/engine/types/debug-mode.types';
 import type { GameOutcome } from '@card-game/engine/types/game.room.types';
@@ -31,6 +31,8 @@ export type PermanentEffectView = {
 export interface CardView {
   uuid: string; definitionId: string; name: string; label: string; cardTypes: string[];
   subTypes: string[]; keywords: string[]; rulesText: string; manaCost: string;
+  /** Effective colors of this visible card. Older views can fall back to mana cost. */
+  colors?: ManaColor[];
   power?: number; toughness?: number; isToken?: boolean;
   /** Printed stats for comparison with the battlefield display. */
   basePower?: number; baseToughness?: number;
@@ -54,7 +56,7 @@ export interface CombatView {
 }
 interface ChoiceBase { id: string; playerId: string; prompt: string; cancellable: boolean; sourceLabel?: string; numericBindings?: Record<string, number> }
 export type CardFaceView = Pick<CardView, 'definitionId' | 'name' | 'cardTypes' | 'rulesText' | 'power' | 'toughness' | 'isToken'>
-  & Partial<Pick<CardView, 'manaCost'>>;
+  & Partial<Pick<CardView, 'manaCost' | 'colors'>>;
 export interface ListedChoiceView extends ChoiceBase {
   kind: 'modes' | 'targets' | 'selection' | 'options' | 'discard' | 'payment' | 'optional' | 'search' | 'distribution' | 'ordering';
   options: { id: string; label: string; card?: CardFaceView; limit?: number; weight?: number; distinctGroup?: string; target?: TargetPointer }[]; min: number; max: number;

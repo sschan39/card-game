@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { PlayerView, StackView, TargetPointer } from '@card-game/protocol';
-import { cardArt } from '@card-game/ui';
+import { cardArt, cardDisplayColor } from '@card-game/ui';
 import { useGameStore } from '../../../store/gameStore';
 import { stackTarget } from '../decisions/targeting';
 import { stackAnchor } from '../motion/board-anchors';
@@ -75,6 +75,7 @@ export default function StackDisplay({ room, onPreview }: {
         return <li key={effect.uuid} data-board-anchor={stackAnchor(effect.uuid)}
           data-stack-depth={depth} style={{ '--effect-depth': depth } as CSSProperties}>
           <button type="button" className="stack-effect-card"
+            data-color={cardDisplayColor(effect.source?.manaCost, effect.source?.colors)}
             data-effect-kind={effect.type} data-preview={preview === effect || undefined}
             data-targetable={targetable || undefined} data-inactive={effect.countered || effect.fizzled || undefined}
             aria-label={[effect === ordered[0] ? 'Resolves next' : 'Waiting', name, kind, text, targets].filter(Boolean).join(', ')}

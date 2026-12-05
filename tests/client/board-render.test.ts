@@ -53,6 +53,17 @@ function renderBattlefield(cards: CardView[], room: Partial<PlayerView> = {}, ta
 describe('battlefield board', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('uses projected colors for cards without mana costs and keeps differently colored copies separate', () => {
+    const original = permanent('land-a', { manaCost: '', colors: ['red'] });
+    const altered = permanent('land-b', { manaCost: '', colors: ['blue'] });
+    const legacy = permanent('land-c', { manaCost: '{G}', colors: undefined });
+    const html = renderBattlefield([original, altered, legacy]);
+    expect(html.match(/permanent-slot/g)).toHaveLength(3);
+    for (const color of ['red', 'blue', 'green']) {
+      expect(html).toContain(`data-color="${color}" data-card-layout="table"`);
+    }
+  });
+
   it('shows Scorch from a snapshot and removes the overlay when its counters are cleared', () => {
     const card = permanent('scorched');
     card.state.counters.scorch = 2;

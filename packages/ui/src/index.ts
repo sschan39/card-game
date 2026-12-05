@@ -2,6 +2,7 @@ export { CardDetail, type CardDetailData, type CardDetailProps } from './cards/C
 export { ManaCost, manaTokens, applyManaStyleFromUrl, type ManaStyle } from './cards/ManaCost';
 export { CardBack } from './cards/CardBack';
 export { CardSurface, applyCardFaceFromUrl, type CardSurfaceData, type CardSurfaceProps } from './cards/CardSurface';
+export { cardDisplayColor } from './cards/card-colors';
 export { CARD_ART, cardArt } from './cards/card-art';
 export { deckCoverArt } from './cards/deck-cover';
 export { WorkspaceHeader, workspaceLinks, openAccountMenu, type WorkspaceNavigation, type WorkspaceLink } from './navigation/WorkspaceHeader';

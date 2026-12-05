@@ -2,6 +2,7 @@
    Equal side lanes keep the combat line, life totals and hand screen-centered. */
 
 .game-screen {
+  --match-card-title-scale: 0.7;
   position: relative;
   flex: 1;
   display: grid;

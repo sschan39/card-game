@@ -7,7 +7,5 @@ if (typeof diagnostics.logging.actions !== 'boolean' || typeof ui.defaultAutoPas
 if (!Number.isInteger(ui.gameLogMaxEntries) || ui.gameLogMaxEntries < 1 || ui.gameLogMaxEntries > 500 ||
     !Number.isInteger(ui.gameLogSummaryMaxLength) || ui.gameLogSummaryMaxLength < 100 || ui.gameLogSummaryMaxLength > 8000)
   throw new Error('Invalid game log configuration');
-if (!ui.boardMotion || Object.values(ui.boardMotion).some(duration => !Number.isFinite(duration) || duration <= 0))
-  throw new Error('Invalid board motion timing');
 export const clientFlags = structuredClone(diagnostics);
-export const clientUi = Object.freeze({ ...ui, boardMotion: Object.freeze(ui.boardMotion) });
+export const clientUi = Object.freeze(ui);

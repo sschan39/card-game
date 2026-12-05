@@ -31,6 +31,7 @@ function projectObservation(
       definitionId: card.blueprint.id,
       name: value.name,
       cardTypes: [...value.cardTypes],
+      ...(value.colors ? { colors: [...value.colors] } : {}),
       subTypes: [...(value.subTypes ?? [])],
       rulesText: value.rulesText,
       ...(value.power !== undefined ? { power: value.power } : {}),

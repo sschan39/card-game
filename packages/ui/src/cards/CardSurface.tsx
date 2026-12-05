@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from 'react';
-import { cardColorFromMana } from './card-colors';
+import { cardDisplayColor } from './card-colors';
 import { ManaCost } from './ManaCost';
 
 /** `?card=original` puts the pre-redesign face back: no artwork, no colour tint and a
@@ -18,6 +18,7 @@ export function applyCardFaceFromUrl(): void {
 export interface CardSurfaceData {
   name: string;
   manaCost: string;
+  colors?: readonly string[];
   cardTypes: readonly string[];
   rulesText: string;
   power?: number;
@@ -46,9 +47,7 @@ function statTrend(value: number, base: number | undefined) {
 export function CardSurface({ card, label, art, layout = 'portrait', showRules = true, showType = true, battlefieldStats, className = '', ...props }: CardSurfaceProps) {
   const legacy = legacyFace();
   const name = label ?? card.name;
-  /* Tint follows the card's own mana symbols, so the face reads as the colour the
-     player already associates with it. */
-  const color = cardColorFromMana(card.manaCost);
+  const color = cardDisplayColor(card.manaCost, card.colors);
   const tint = legacy ? {} : { 'data-color': color };
   const illustration = legacy ? undefined : art;
   const showStats = card.cardTypes.includes('Creature');

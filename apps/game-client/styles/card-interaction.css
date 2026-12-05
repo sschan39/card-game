@@ -1,5 +1,37 @@
 /* ── Card interaction states ──────────────────────────────────────────────── */
 
+[data-color='white'] { --match-card-edge: #e4e0ce; }
+[data-color='blue'] { --match-card-edge: #74add3; }
+[data-color='black'] { --match-card-edge: #ad91c5; }
+[data-color='red'] { --match-card-edge: #d77e68; }
+[data-color='green'] { --match-card-edge: #82b77c; }
+[data-color='yellow'] { --match-card-edge: #dfbd65; }
+[data-color='colorless'] { --match-card-edge: #919a9c; }
+
+.card.match-card-face[data-color], .match-card-preview .card[data-color] {
+  border-color: var(--match-card-edge);
+  --frame-rim: var(--match-card-edge);
+}
+
+.card.match-card-face[data-color] { container-type: inline-size; }
+.card.match-card-face[data-card-layout='table'] { --match-card-title-size: 9cqi; }
+
+/* Each title follows its own card's width, including on a mixed-density board. */
+.card.match-card-face[data-color] .card-name {
+  font-size: calc(var(--match-card-title-size, 12cqi) * var(--match-card-title-scale, 0.7));
+}
+.card.match-card-face[data-color] .card-top {
+  min-height: 0;
+  gap: 1.8cqi;
+  padding: var(--match-card-title-padding, 1.45cqi 2.6cqi);
+}
+.card.match-card-face[data-color] .mana-icon {
+  width: min(11px, 12cqi);
+  height: min(11px, 12cqi);
+  font-size: min(6px, 7cqi);
+}
+.card.match-card-face[data-color] .mana-count { font-size: min(6px, 7cqi); }
+
 .hand .card,
 .battlefield .card {
   cursor: pointer;
@@ -9,7 +41,6 @@
 /* The lift lives on the slot, not the card: overlapping neighbours each own
    their own transform, so raising one never drags the others with it. */
 .battlefield .card:hover {
-  border-color: var(--brass);
   box-shadow: 0 1px 0 #ffffff26 inset, 0 22px 34px -18px #000;
 }
 
@@ -19,17 +50,14 @@
 }
 
 .card.targetable {
-  border-color: var(--brass-bright);
   box-shadow: 0 0 0 2px #e8cb7d66, 0 14px 26px -16px #000;
 }
 
 .card.targetable.selected {
-  border-color: var(--brass-bright);
   box-shadow: 0 0 0 3px var(--brass-bright), 0 14px 26px -16px #000;
 }
 
 .card.combat-candidate {
-  border-color: #e8cb7d;
   outline: 1px solid #e8cb7d;
   outline-offset: 2px;
 }
@@ -38,7 +66,6 @@
 .card.out-of-target:hover, .card.out-of-target:focus-visible { filter: saturate(.85) brightness(.85); }
 
 .card:is(.combat-selected, .is-attacking, .is-blocking) {
-  border-color: #a7d9d9;
   outline: 2px solid #97d4d4;
   outline-offset: 2px;
   box-shadow: 0 0 15px #7ed4d450;
@@ -53,7 +80,6 @@
 }
 
 .card.pending-blocker {
-  border-color: #d99a4e;
   box-shadow: 0 0 0 2px #d99a4e66, 0 14px 26px -16px #000;
   animation: pending-pulse 1.1s ease-in-out infinite;
 }

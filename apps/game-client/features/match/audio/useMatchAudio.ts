@@ -1,23 +1,21 @@
 import { reducedMotionQuery } from '@card-game/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../../store/gameStore';
+import { matchSounds } from '../../../config/animations';
 
 const preference = 'card-game.match-sound';
-type Cue = 'card' | 'trigger' | 'impact';
-const tones = {
-  card: { start: 380, end: 510, duration: .12, volume: .038 },
-  trigger: { start: 530, end: 790, duration: .19, volume: .034 },
-  impact: { start: 160, end: 57, duration: .18, volume: .07 },
-};
+type Cue = keyof typeof matchSounds;
 
 function play(context: AudioContext, cue: Cue) {
-  const { start, end, duration, volume } = tones[cue];
+  const { startHz, endHz, durationMs, volume } = matchSounds[cue];
+  if (volume === 0) return;
+  const duration = durationMs / 1000;
   const now = context.currentTime;
   const oscillator = context.createOscillator();
   const gain = context.createGain();
   oscillator.type = cue === 'impact' ? 'triangle' : 'sine';
-  oscillator.frequency.setValueAtTime(start, now);
-  oscillator.frequency.exponentialRampToValueAtTime(end, now + duration);
+  oscillator.frequency.setValueAtTime(startHz, now);
+  oscillator.frequency.exponentialRampToValueAtTime(endHz, now + duration);
   gain.gain.setValueAtTime(.001, now);
   gain.gain.exponentialRampToValueAtTime(volume, now + .02);
   gain.gain.exponentialRampToValueAtTime(.001, now + duration);

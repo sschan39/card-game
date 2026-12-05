@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "vite",
+    "ui:lab": "vite --host 127.0.0.1 --port 5176 --open /ui-lab/",
     "build": "vite build"
   },
   "dependencies": {

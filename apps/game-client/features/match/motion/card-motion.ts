@@ -1,9 +1,7 @@
 import { center, type Anchor, type Anchors } from './board-anchors';
 import type { BoardCue } from './board-transitions';
 import { animateOverlay } from './animate-overlay';
-import { clientUi } from '../../../config';
-
-const timing = clientUi.boardMotion;
+import { motionTiming as timing } from '../../../config/animations';
 
 export function playTokenCue(kind: 'token-appear' | 'token-cease', anchor: Anchor, after: Anchors, layer: HTMLElement, delay: number, holdOrigin = true) {
   if (kind === 'token-appear') {

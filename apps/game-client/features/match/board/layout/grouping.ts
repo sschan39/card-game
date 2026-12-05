@@ -87,6 +87,7 @@ export function permanentSignature(card: CardView): string {
     card.name,
     card.rulesText,
     card.manaCost,
+    card.colors && [...card.colors].sort(),
     [...card.cardTypes].sort(),
     [...card.subTypes].sort(),
     [...card.keywords].sort(),

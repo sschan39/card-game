@@ -91,8 +91,8 @@ export function buildChoiceView(room: GameRoom, viewerId: string): ChoiceView | 
       canChooseCapturedCard(room, continuation.stackObj, from, card);
     const ownLibrary = search?.zone === 'library' && card.state.zone === 'library' && card.state.ownerId === viewerId;
     if (!ownLibrary && !captured && !baseCardVisibleTo(card, viewerId)) return null;
-    const { definitionId, name, cardTypes, rulesText, manaCost, power, toughness, isToken } = buildCardView(room, viewerId, card);
-    return { definitionId, name, cardTypes, rulesText, manaCost, power, toughness, isToken };
+    const { definitionId, name, cardTypes, rulesText, manaCost, colors, power, toughness, isToken } = buildCardView(room, viewerId, card);
+    return { definitionId, name, cardTypes, rulesText, manaCost, colors, power, toughness, isToken };
   };
   const boardTargets = choice.kind === 'targets' && choice.options.length > 0 &&
     source && baseCardVisibleTo(source, viewerId) && (source.state.zone === 'hand' || source.state.zone === 'battlefield') &&

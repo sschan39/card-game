@@ -7,9 +7,7 @@ import { impactAnchor, measureAnchors, type Anchor, type Anchors } from './board
 import { playImpact } from './impact-motion';
 import { effectAnchor, playEffectVisual } from './effects/effect-motion';
 import { playCue, playFlight, playTokenCue } from './card-motion';
-import { clientUi } from '../../../config';
-
-const timing = clientUi.boardMotion;
+import { motionTiming as timing } from '../../../config/animations';
 
 /** Measure the old board before React commits and play against the new DOM.
  * Several deltas in one render produce one visual diff. State updates never wait for motion.
@@ -70,7 +68,7 @@ export function useBoardMotion(board: RefObject<HTMLDivElement | null>, layer: R
     const contact = new Map<string, number>();
     const departures = new Map<string, { delay: number; holdOrigin: boolean }>();
     let impactsPlayed = 0;
-    for (const cue of deriveImpactCues(frame.impacts)) {
+    for (const cue of deriveImpactCues(frame.impacts, frame.view, room)) {
       const delay = Math.min(impactsPlayed * timing.impactStaggerMs, timing.maxImpactStaggerMs);
       const beat = playImpact(cue, frame.anchors, after, effects, delay);
       if (!beat) continue;

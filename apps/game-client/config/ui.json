@@ -2,25 +2,5 @@
   "savedDeckPageSize": 100,
   "defaultAutoPass": true,
   "gameLogMaxEntries": 100,
-  "gameLogSummaryMaxLength": 8000,
-  "boardMotion": {
-    "spellTravelMs": 220,
-    "fireTravelMs": 540,
-    "fireHitFlashMs": 620,
-    "combatContactMs": 180,
-    "combatRecoveryMs": 160,
-    "impactStaggerMs": 55,
-    "maxImpactStaggerMs": 165,
-    "departureAfterContactMs": 65,
-    "cardFlightMs": 330,
-    "hiddenDrawStaggerMs": 55,
-    "tokenAppearMs": 320,
-    "tokenStackPulseMs": 260,
-    "tokenCeaseMs": 350,
-    "statusPulseMs": 440,
-    "floatingNumberMs": 690,
-    "hitFlashMs": 420,
-    "effectVisualMs": 460,
-    "destroyDepartureMs": 150
-  }
+  "gameLogSummaryMaxLength": 8000
 }

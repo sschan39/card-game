@@ -2,15 +2,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DamageImpactView, EffectVisualView, PlayerView } from '@card-game/protocol';
 import { cardAnchor, measureAnchors, seatAnchor, stackAnchor } from '@client/features/match/motion/board-anchors';
 import { playImpact } from '@client/features/match/motion/impact-motion';
-import { clientUi } from '@client/config';
+import { effectMark, impactParts, motionTiming as timing } from '@client/config/animations';
+import settings from '@client/config/animations.json';
 
-const timing = clientUi.boardMotion;
+const fire = impactParts('red');
+const combat = impactParts('combat');
 import { createTestRoom, creature } from '../helpers/client-view-fixture';
 
 type LayoutEffect = () => void | (() => void);
 let layout: LayoutEffect[] = [];
 let refs: { current: unknown }[] = [];
 let refIndex = 0;
+
+vi.mock('@client/config/animations.json', async importOriginal => {
+  const { default: config } = await importOriginal<typeof import('@client/config/animations.json')>();
+  return { default: {
+    ...config,
+    impactRecipes: { ...config.impactRecipes, 'test-composition': {
+      description: 'Flame flight, frost impact, and crystal mark', projectile: 'fireball', burst: 'frost', mark: 'crystal', palette: 'blue',
+    } },
+    damageByCard: { ...config.damageByCard, 'test-composition-source': 'test-composition' },
+  } };
+});
 
 vi.mock('react', async importOriginal => ({
   ...await importOriginal<typeof import('react')>(),
@@ -51,7 +64,10 @@ function rect(left = 0, top = 0, width = 40, height = 60) {
 
 class Element {
   readonly dataset: Record<string, string> = {};
-  readonly style: Record<string, string> = {};
+  readonly styles: Record<string, string> = {};
+  readonly style = {
+    setProperty: (name: string, value: string) => { this.styles[name] = value; },
+  } as { setProperty: (name: string, value: string) => void } & Record<string, unknown>;
   readonly motions: Motion[] = [];
   readonly children: Element[] = [];
   readonly classList = { add: (name: string) => { this.className += ' ' + name; } };
@@ -200,9 +216,9 @@ describe('confirmed effect motion', () => {
 
     expect(layer.children).toHaveLength(1);
     const [mark] = layer.children;
-    expect(mark.dataset).toEqual({ effect: visual.kind, impact: visual.color });
+    expect(mark.dataset).toEqual({ effect: effectMark(visual.kind).shape, impact: visual.color });
     expect(mark.motions[0].frames[0].transform).toContain('120px, calc(150px');
-    expect(mark.motions[0].options.duration).toBe(timing.effectVisualMs);
+    expect(mark.motions[0].options.duration).toBe(effectMark(visual.kind).durationMs);
     expect(impactSound).not.toHaveBeenCalled();
     mark.motions[0].finish();
     expect(layer.children).toEqual([]);
@@ -218,7 +234,7 @@ describe('board damage motion', () => {
     board.anchors = [attacker];
     const after = measureAnchors(dom(board));
     const animations = playImpact({ from: 'attacker', at: 'defeated', style: 'combat' }, before, after, dom(layer))?.animations as unknown as Motion[];
-    expect(layer.children).toHaveLength(3);
+    expect(layer.children).toHaveLength(3 + Number(Boolean(combat.mark)));
     const lunges = layer.children.filter(element => hasClass(element, 'board-lunge'));
     expect(lunges).toHaveLength(2);
     expect(lunges.some(element => element.children.some(face => face.textContent === 'defeated'))).toBe(true);
@@ -240,18 +256,22 @@ describe('board damage motion', () => {
     board.anchors = [spell, target];
     const after = measureAnchors(dom(board));
     expect(playImpact({ from: 'spell', at: 'hidden', style: 'red' }, before, after, dom(layer))).toBeUndefined();
-    expect(playImpact({ from: 'spell', at: 'target', style: 'red' }, before, after, dom(layer))?.animations).toHaveLength(2);
+    expect(playImpact({ from: 'spell', at: 'target', style: 'red' }, before, after, dom(layer))?.animations)
+      .toHaveLength(1 + Number(Boolean(fire.projectile)) + Number(Boolean(fire.mark)));
     const projectile = layer.children.find(element => hasClass(element, 'board-projectile'));
     const burst = layer.children.find(element => hasClass(element, 'board-burst'));
-    expect(projectile?.dataset.impact).toBe('red');
-    expect(projectile?.motions[0].frames.at(-1)?.transform).toContain('translate3d(120px, 40px, 0)');
-    expect(projectile?.motions[0].frames[0].transform).toContain('scale(.45)');
-    expect(burst?.motions[0].options).toMatchObject({ delay: timing.fireTravelMs, duration: timing.fireHitFlashMs });
-
+    if (fire.projectile) {
+      expect(projectile?.dataset.impact).toBe(fire.palette);
+      expect(projectile?.dataset.projectile).toBe(fire.projectile.shape);
+      expect(projectile?.styles['--impact']).toBe(settings.palettes[fire.palette].glow);
+      expect(projectile?.motions[0].frames.at(-1)?.transform).toContain('translate3d(120px, 40px, 0)');
+    }
+    expect(burst?.dataset.burst).toBe(fire.burst.shape);
+    expect(burst?.motions[0].options).toMatchObject({ delay: fire.projectile?.durationMs ?? 0, duration: fire.burst.durationMs });
     const selfHit = playImpact({ from: 'target', at: 'target', style: 'neutral' }, before, after, dom(layer))?.animations as unknown as Motion[];
-    expect(selfHit.map(motion => motion.options.delay)).toEqual([0]);
+    expect(selfHit.map(motion => motion.options.delay)).toEqual(impactParts('neutral').mark ? [0, 0] : [0]);
     const combatHit = playImpact({ from: 'spell', at: 'target', style: 'combat' }, before, after, dom(layer))?.animations as unknown as Motion[];
-    expect(combatHit.map(motion => motion.options.delay)).toEqual([0]);
+    expect(combatHit.map(motion => motion.options.delay)).toEqual(combat.mark ? [0, 0] : [0]);
   });
 
   it('coalesces live updates and plays one life total change alongside the hit after render', async () => {
@@ -270,7 +290,7 @@ describe('board damage motion', () => {
     publish(current, 4);
     expect(layer.children).toHaveLength(0);
     commit();
-    expect(layer.children).toHaveLength(4);
+    expect(layer.children).toHaveLength(4 + Number(Boolean(combat.mark)));
     expect(layer.children.map(element => [element.className, element.textContent, element.motions[0].options.delay])).toEqual(expect.arrayContaining([
       ['board-flight board-lunge', '', 0], ['board-burst', '', timing.combatContactMs],
       ['board-number is-gain', '+2', 0], ['board-number is-damage', '-3', timing.combatContactMs],
@@ -305,9 +325,9 @@ describe('board damage motion', () => {
     expect(layer.children.filter(element => hasClass(element, 'board-burst'))).toHaveLength(1);
   });
 
-  it('launches from the old stack, shows life change on contact, then moves the spell away', () => {
+  it('plays the configured recipe from the old stack and keeps its pieces and feedback together on contact', () => {
     const base = createTestRoom();
-    const source = creature('burn-spell', 'player1');
+    const source = { ...creature('burn-spell', 'player1'), definitionId: 'test-composition-source' };
     const initial = { ...base, stack: [{ uuid: 'burn', type: 'spell' as const, controllerId: 'player1', source, description: 'Burn' }] };
     const stack = anchor(stackAnchor('burn'), rect(240, 100), true);
     const seat = anchor(seatAnchor('life', 'player2'), rect(20, 40));
@@ -324,14 +344,22 @@ describe('board damage motion', () => {
     commit();
 
     const projectile = layer.children.find(element => hasClass(element, 'board-projectile'));
+    const burst = layer.children.find(element => hasClass(element, 'board-burst'));
+    const mark = layer.children.find(element => hasClass(element, 'board-effect-mark'));
     const number = layer.children.find(element => hasClass(element, 'board-number'));
     const departure = layer.children.find(element => hasClass(element, 'board-flight'));
-    expect(projectile?.motions[0].options.duration).toBe(timing.fireTravelMs);
+    const travel = settings.projectiles.fireball.durationMs;
+    expect(projectile?.dataset).toMatchObject({ projectile: settings.projectiles.fireball.shape, impact: 'blue' });
+    expect(projectile?.motions[0].options.duration).toBe(travel);
+    expect(burst?.dataset.burst).toBe(settings.bursts.frost.shape);
+    expect(burst?.motions[0].options.delay).toBe(travel);
+    expect(mark?.dataset.effect).toBe(settings.marks.crystal.shape);
+    expect(mark?.motions[0].options.delay).toBe(travel);
     expect(number?.textContent).toBe('-3');
-    expect(number?.motions[0].options.delay).toBe(timing.fireTravelMs);
-    expect(impactSound).toHaveBeenCalledExactlyOnceWith(timing.fireTravelMs);
+    expect(number?.motions[0].options.delay).toBe(travel);
+    expect(impactSound).toHaveBeenCalledExactlyOnceWith(travel);
     expect(departure?.motions[0].options).toMatchObject({
-      delay: timing.fireTravelMs + timing.departureAfterContactMs, fill: 'backwards',
+      delay: travel + timing.departureAfterContactMs, fill: 'backwards',
     });
   });
 
@@ -455,7 +483,7 @@ it('plays anonymous backs for an opposing draw, caps the burst, and cleans up on
   commit();
   expect(layer.children.slice().sort((a, b) => Number(a.motions[0].options.delay) - Number(b.motions[0].options.delay))
     .map(element => [element.className, element.children.length, element.textContent, element.motions[0].options.delay]))
-    .toEqual([0, 55, 110].map(delay => ['board-flight board-flight-back', 0, '', delay]));
+    .toEqual([0, 1, 2].map(index => ['board-flight board-flight-back', 0, '', index * timing.hiddenDrawStaggerMs]));
 
   publish(after, 3, 'snapshot');
   commit();

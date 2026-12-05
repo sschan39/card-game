@@ -17,11 +17,7 @@ const SYMBOLS: Record<string, CardColor> = {
 const ORDER: CardColor[] = ['white', 'blue', 'black', 'red', 'green', 'yellow'];
 
 /**
- * The card's dominant colour, read from its mana symbols.
- *
- * Mana is the only colour information a card view is guaranteed to carry, and it is
- * what the player already associates with the card, so the face is tinted from it
- * rather than from the catalogue's colour list.
+ * The dominant colour of a printed mana cost, also used for older card views.
  */
 export function cardColorFromMana(manaCost: string): CardColor {
   const counts = new Map<CardColor, number>();
@@ -40,4 +36,11 @@ export function cardColorFromMana(manaCost: string): CardColor {
     }
   }
   return best;
+}
+
+/** Prefer the dominant mana color when it matches a known color of the card. */
+export function cardDisplayColor(manaCost = '', colors?: readonly string[]): CardColor {
+  const printed = cardColorFromMana(manaCost);
+  if (colors === undefined || colors.includes(printed)) return printed;
+  return ORDER.find(color => colors.includes(color)) ?? 'colorless';
 }
