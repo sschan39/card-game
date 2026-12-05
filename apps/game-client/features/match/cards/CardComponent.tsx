@@ -6,7 +6,7 @@ import { ACTION_IDS } from '@card-game/protocol';
 import { battlefieldTarget, createTargetingState } from '../decisions/targeting';
 import { battlefieldCardLabel } from './card-label';
 import { showsSummoningSickness } from '../board/card-status';
-import { battlefieldAttachments, permanentBadges } from '../board/permanent-statuses';
+import { battlefieldAttachments, permanentStatusDetails } from '../board/permanent-statuses';
 import { cardAnchor } from '../motion/board-anchors';
 import { MatchCardFace } from './MatchCardFace';
 
@@ -129,11 +129,21 @@ export default function CardComponent({ card, zone, onOpenStack, onSelection }: 
   const label = room && zone === 'battlefield' ? battlefieldCardLabel(room, card) : card.name;
   const disabledReason = zone === 'hand' ? card.actions.find(option => option.actionId === card.defaultActionId)?.disabledReason : undefined;
   const actionDescription = mana?.label ?? (opensAbilities ? 'Open abilities' : disabledReason);
+  const battlefieldStats = zone === 'battlefield' && card.cardTypes.includes('Creature') &&
+    card.power !== undefined && card.toughness !== undefined ? {
+      power: card.power,
+      health: card.toughness - card.state.damageTaken,
+      basePower: card.basePower,
+      baseHealth: card.baseToughness ?? card.toughness,
+      damaged: card.state.damageTaken > 0,
+    } : undefined;
+  const description = [actionDescription,
+    battlefieldStats ? `${battlefieldStats.power} power, ${battlefieldStats.health} health remaining` : undefined].filter(Boolean).join('. ');
   const detailNotes = () => [
     ...card.keywords.filter(keyword => keyword !== 'ImmediateFriendlyCreatures'),
     ...(card.state.isTapped ? ['Tapped'] : []),
     ...(showsSummoningSickness(card) ? ['Summoning sick'] : []),
-    ...permanentBadges(card).map(badge => badge.detail),
+    ...permanentStatusDetails(card).map(status => status.detail),
     ...(room && zone === 'battlefield' ? (battlefieldAttachments(room.battlefield).get(cardAnchor('battlefield', card)) ?? [])
       .map(source => `${source.name} attached`) : []),
   ];
@@ -141,10 +151,12 @@ export default function CardComponent({ card, zone, onOpenStack, onSelection }: 
     <MatchCardFace
       card={card}
       layout={zone === 'battlefield' ? 'table' : 'portrait'}
+      showType={zone !== 'battlefield'}
+      battlefieldStats={battlefieldStats}
       label={label}
       role="button"
       aria-label={label}
-      aria-description={actionDescription}
+      aria-description={description || undefined}
       data-permanent-action={mana ? 'mana' : opensAbilities ? 'abilities' : undefined}
       detailNotes={detailNotes}
       aria-pressed={isTargetable ? isSelected : isCombatCandidate ? isCombatSelected || isPendingBlocker : undefined}

@@ -72,6 +72,25 @@ describe('action feedback and tracing', () => {
     expect(html).toContain('Effective &lt;label&gt;'); expect(html).toContain('tapped'); expect(html).toContain('summoning-sick');
     expect(html).not.toContain('card-rules');
   });
+  it('shows separate battlefield stats colored against printed values', () => {
+    const source = createTestRoom().players.player1.hand[0];
+    const wolf = { ...source, cardTypes: ['Creature'], power: 3, toughness: 2, basePower: 3, baseToughness: 2,
+      state: { ...source.state, zone: 'battlefield' as const, damageTaken: 0 } };
+    const equipped = { ...wolf, power: 5 };
+    const damaged = { ...equipped, state: { ...equipped.state, damageTaken: 1 } };
+    const render = (card: typeof wolf, zone: 'battlefield' | 'hand' = 'battlefield') =>
+      renderToStaticMarkup(createElement(CardComponent, { card, zone }));
+    expect(render(wolf)).toContain('class="card-stat-power">3</span><span class="card-stat-health">2</span>');
+    expect(render(equipped)).toContain('class="card-stat-power" data-trend="higher">5</span><span class="card-stat-health">2</span>');
+    const battle = render(damaged);
+    expect(battle).toContain('class="card-stat-health" data-trend="lower" data-damaged="true">1</span>');
+    expect(battle).toMatch(/aria-description="[^"]*1 health remaining"/);
+    expect(render(damaged, 'hand')).toContain('class="card-stats">5/2');
+    expect(render({ ...damaged, state: { ...damaged.state, damageTaken: 0 } })).toContain('class="card-stat-health">2</span>');
+    const weakened = render({ ...damaged, power: 2, toughness: 4 });
+    expect(weakened).toContain('class="card-stat-power" data-trend="lower">2</span>');
+    expect(weakened).toContain('class="card-stat-health" data-trend="higher" data-damaged="true">3</span>');
+  });
   it('keeps a requested deck pending for account sign-in and blocks accidental room creation', () => {
     vi.stubGlobal('window', { location: { search: '?deckId=00000000-0000-4000-8000-000000000001' } });
     try {

@@ -14,6 +14,7 @@ export interface CardDetailData {
   rulesText: string;
   power?: number;
   toughness?: number;
+  isToken?: boolean;
   /** Catalogue id, when the caller has one. */
   id?: string;
   colors?: readonly string[];
@@ -112,7 +113,7 @@ export function CardDetail({ card, art, origin, onClose, notes, showCloseButton 
     };
   }, [closing, onClose]);
 
-  const typeLine = [...card.cardTypes, ...(card.subTypes ?? [])].join(' ') || '—';
+  const typeLine = [card.isToken ? 'Token' : '', ...card.cardTypes, ...(card.subTypes ?? [])].filter(Boolean).join(' ') || '—';
 
   return (
     <div className="card-detail" role="dialog" aria-modal="true" aria-label={`${card.name} details`} onClick={() => setClosing(true)}>
@@ -136,10 +137,13 @@ export function CardDetail({ card, art, origin, onClose, notes, showCloseButton 
             {card.copyLimit !== undefined && <div><dt>Copy limit</dt><dd>{card.copyLimit === null ? 'Unlimited' : card.copyLimit}</dd></div>}
           </dl>
           {card.rulesText && <section className="card-detail-rules">
-            <h3>Rules</h3>
+            <h3>Rules text</h3>
             <p>{card.rulesText}</p>
           </section>}
-          {!!notes?.length && <ul className="card-detail-notes">{notes.map((note, index) => <li key={index}>{note}</li>)}</ul>}
+          {!!notes?.length && <section className="card-detail-rules">
+            <h3>Card status</h3>
+            <ul className="card-detail-notes">{notes.map((note, index) => <li key={index}>{note}</li>)}</ul>
+          </section>}
         </div>
       </div>
     </div>

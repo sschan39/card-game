@@ -22,8 +22,8 @@
 }
 
 .hand-cards {
-  /* Keep more than half of each card exposed before allowing horizontal overflow. */
-  --hand-step: clamp(calc(var(--hand-card-width) * 0.6),
+  /* Fan the cards more closely before showing the paging controls. */
+  --hand-step: clamp(calc(var(--hand-card-width) * 0.38),
     calc((100% - var(--hand-card-width)) / var(--hand-intervals, 1)), calc(var(--hand-card-width) * 0.9));
   display: flex;
   align-items: flex-end;
@@ -32,8 +32,7 @@
   block-size: var(--hand-shelf);
   padding: 0.35rem var(--hand-edge) 0.5rem;
   overflow: auto hidden;
-  scrollbar-width: thin;
-  scrollbar-color: var(--brass-dim) transparent;
+  scrollbar-width: none;
 }
 
 .hand-cards:empty {
@@ -41,12 +40,24 @@
   padding-block: 0;
 }
 
+@container match (width > 44rem) {
+  .hand-dock { align-items: end; z-index: auto; padding-block-end: 0; pointer-events: none; }
+  .hand-cards:not(:empty) {
+    block-size: calc(var(--hand-card-height) + var(--hand-rise) + 0.35rem);
+    padding-block: 0;
+    pointer-events: auto;
+  }
+  .hand-card {
+    --hand-idle-drop: calc(var(--hand-card-height) * 0.32);
+  }
+}
+
 /* One bold move: the hand is a real fan, and a card is picked up on hover. */
 .hand-card {
   position: relative;
-  z-index: var(--hand-order, 1);
+  z-index: min(18, var(--hand-order, 1));
   flex: none;
-  transform: translateY(calc(-0.55 * var(--hand-rise) * var(--lift, 0))) rotate(var(--rot, 0deg));
+  transform: translateY(calc(var(--hand-idle-drop, 0px) - 0.35 * var(--hand-rise) * var(--lift, 0))) rotate(var(--rot, 0deg));
   transform-origin: center bottom;
   transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
@@ -65,7 +76,7 @@
   transition: opacity 320ms ease;
 }
 
-.hand-card.is-targeting-source { z-index: 20; }
+.hand-card.is-targeting-source { z-index: 26; }
 
 .hand-card.is-targeting-source::after {
   box-shadow: 0 0 0 2px #8edbffb0, 0 0 20px #8edbff35;
@@ -89,13 +100,16 @@
   cursor: pointer;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
+.hand-card .card { container-type: inline-size; }
+.hand-card .card-name { font-size: clamp(0.5rem, 12cqi, 0.81rem); }
 
 .hand-card + .hand-card {
   margin-inline-start: calc(var(--hand-step) - var(--hand-card-width));
 }
 
 .hand-card:hover,
-.hand-card:focus-within {
+.hand-card:focus-within,
+.hand-card.is-targeting-source {
   z-index: 30;
   transform: translateY(calc(-1 * var(--hand-rise))) scale(1.025);
 }

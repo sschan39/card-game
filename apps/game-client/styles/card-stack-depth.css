@@ -23,14 +23,3 @@
     translate(calc(var(--layer) * 0.23rem), calc(var(--layer) * 0.17rem))
     rotate(calc(var(--layer) * 1.2deg));
 }
-
-.permanent-attachment.is-stack {
-  --stack-card-ratio: auto;
-  isolation: isolate;
-}
-
-.permanent-attachment > .card-stack-depth { inset-block-end: 0; }
-
-.permanent-attachment .card-stack-layer {
-  transform: translate(calc(var(--layer) * 0.11rem), calc(var(--layer) * -0.14rem));
-}

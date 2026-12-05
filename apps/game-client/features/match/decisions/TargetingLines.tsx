@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import { useId, useLayoutEffect, useState, type RefObject } from 'react';
 import type { PlayerView, TargetPointer } from '@card-game/protocol';
 import { useGameStore } from '../../../store/gameStore';
 import { cardAnchor, center, measureAnchors, seatAnchor, stackAnchor } from '../motion/board-anchors';
@@ -15,13 +15,59 @@ function targetAnchor(room: PlayerView, pointer: TargetPointer) {
 }
 
 type Link = { from: string; to: string; kind: 'attack' | 'block' | 'skill'; draft?: boolean };
-type Line = { id: string; link: Link; x: number; y: number; length: number; angle: number };
+type Line = { id: string; link: Link; x: number; y: number; length: number; angle: number; curve?: string };
+
+function skillCurve(x: number, y: number, endX: number, endY: number) {
+  const dx = endX - x;
+  const dy = endY - y;
+  const bend = Math.min(88, Math.hypot(dx, dy) * 0.27);
+  const sign = dx > 0 ? 1 : -1;
+  if (Math.abs(dx) < 18) return `M ${x} ${y} Q ${x + bend} ${y + dy / 2}, ${endX} ${endY}`;
+  return `M ${x} ${y} C ${x + sign * bend} ${y}, ${endX - sign * bend} ${endY}, ${endX} ${endY}`;
+}
+
+function stackCreatureCurve(
+  source: DOMRect, destination: DOMRect, target: HTMLElement, stage: HTMLDivElement, origin: { x: number; y: number },
+) {
+  const lane = target.closest('.permanent-front');
+  const divider = stage.querySelector('.battlefield-divider')?.getBoundingClientRect();
+  const dock = stage.querySelector('.board-stack')?.getBoundingClientRect();
+  if (!lane || !divider || !dock) return undefined;
+  const slots = [...lane.querySelectorAll('.permanent-slot')].map(slot => slot.getBoundingClientRect());
+  const player = !!lane.closest('.board-half-you');
+  const farRow = player
+    ? destination.top > Math.min(...slots.map(slot => slot.top)) + 8
+    : destination.bottom < Math.max(...slots.map(slot => slot.bottom)) - 8;
+  const below = player === farRow;
+  const x = source.left - origin.x - 2;
+  const y = center(source).y - origin.y;
+  const endX = center(destination).x - origin.x;
+  const endY = (below ? destination.bottom + 4 : destination.top - 4) - origin.y;
+  const approach = endY + (below ? 9 : -9);
+  const seam = (player ? divider.bottom + 3 : divider.top - 3) - origin.y;
+  const gutter = Math.min(x - 6, dock.left - origin.x - 4);
+  let path = `M ${x} ${y} C ${x - 8} ${y}, ${gutter + 6} ${seam}, ${gutter} ${seam}`;
+  if (farRow) {
+    const edge = Math.max(...slots.map(slot => slot.right)) - origin.x + 7;
+    const corridor = Math.min(gutter, edge);
+    const turn = Math.sign(approach - seam) * 5;
+    path += ` H ${Math.min(gutter, corridor + 5)} Q ${corridor} ${seam} ${corridor} ${seam + turn}
+      V ${approach - turn} Q ${corridor} ${approach} ${corridor - 5} ${approach}
+      C ${(corridor + endX) / 2} ${approach}, ${endX} ${approach}, ${endX} ${endY}`;
+  } else {
+    path += ` C ${(gutter + endX) / 2} ${seam}, ${endX} ${approach}, ${endX} ${endY}`;
+  }
+  return path;
+}
 
 /** Draw combat and spell links across the table without taking space from either battlefield. */
-export function TargetingLines({ board, room }: { board: RefObject<HTMLDivElement | null>; room: PlayerView }) {
+export function TargetingLines({ board, room, stackPreview }: {
+  board: RefObject<HTMLDivElement | null>; room: PlayerView; stackPreview?: string | null;
+}) {
   const targeting = useGameStore(state => state.targeting);
   const selection = useGameStore(state => state.combatSelection);
   const [lines, setLines] = useState<Line[]>([]);
+  const marker = useId();
 
   useLayoutEffect(() => {
     const stage = board.current;
@@ -49,10 +95,10 @@ export function TargetingLines({ board, room }: { board: RefObject<HTMLDivElemen
       }
       if (!group.blocked && !group.blockers.length && !pending.length) attack(from);
     }
-    const top = room.stack[room.stack.length - 1];
-    if (top) for (const pointer of top.targets ?? []) {
+    const effect = room.stack.find(entry => entry.uuid === stackPreview) ?? room.stack[room.stack.length - 1];
+    if (!targeting && effect && !effect.countered && !effect.fizzled) for (const pointer of effect.targets ?? []) {
       const to = targetAnchor(room, pointer);
-      if (to) links.push({ from: stackAnchor(top.uuid), to, kind: 'skill' });
+      if (to) links.push({ from: stackAnchor(effect.uuid), to, kind: 'skill' });
     }
 
     const source = targeting?.zone === 'hand'
@@ -68,16 +114,24 @@ export function TargetingLines({ board, room }: { board: RefObject<HTMLDivElemen
 
     let hover: string | undefined;
     let frame = 0;
+    let marked = new Set<HTMLElement>();
     const draw = () => {
       frame = 0;
       const anchors = measureAnchors(stage);
       const bounds = stage.getBoundingClientRect();
+      const origin = { x: bounds.left + stage.clientLeft, y: bounds.top + stage.clientTop };
       const preview = hover && candidates.includes(hover) ? hover : candidates.length === 1 ? candidates[0] : undefined;
       const current = from && preview && !selected.has(preview)
         ? [...links, { from, to: preview, kind: 'skill' as const, draft: true }] : links;
-      setLines(current.flatMap(link => {
+      const nextMarked = new Set<HTMLElement>();
+      const rendered = new Set<string>();
+      const nextLines = current.flatMap(link => {
         const start = anchors.get(link.from), target = anchors.get(link.to);
         if (!start || !target || start === target) return [];
+        const id = link.kind + ':' + link.from + '>' + link.to;
+        if (rendered.has(id)) return [];
+        rendered.add(id);
+        if (link.kind === 'skill' && !link.draft) nextMarked.add(target.card ?? target.element);
         const startRect = start.card?.getBoundingClientRect() ?? start.rect;
         const targetRect = target.card?.getBoundingClientRect() ?? target.rect;
         const a = center(startRect), b = center(targetRect);
@@ -87,9 +141,18 @@ export function TargetingLines({ board, room }: { board: RefObject<HTMLDivElemen
         const edge = (rect: DOMRect) => Math.min(rect.width / 2 / Math.abs(ux), rect.height / 2 / Math.abs(uy));
         const startInset = edge(startRect), length = distance - startInset - edge(targetRect);
         if (length < 7) return [];
-        return [{ id: link.kind + ':' + link.from + '>' + link.to, link, length, angle: Math.atan2(dy, dx),
-          x: a.x - bounds.left - stage.clientLeft + ux * startInset, y: a.y - bounds.top - stage.clientTop + uy * startInset }];
-      }));
+        const x = a.x - origin.x + ux * startInset;
+        const y = a.y - origin.y + uy * startInset;
+        const stackCurve = link.from.startsWith('stack:') && link.kind === 'skill'
+          ? stackCreatureCurve(startRect, targetRect, target.element, stage, origin) : undefined;
+        return [{ id, link, length, angle: Math.atan2(dy, dx), x, y,
+          curve: link.kind === 'skill'
+            ? stackCurve ?? skillCurve(x, y, x + ux * (length - 3), y + uy * (length - 3)) : undefined }];
+      });
+      for (const element of marked) if (!nextMarked.has(element)) element.removeAttribute('data-effect-target');
+      for (const element of nextMarked) if (!marked.has(element)) element.setAttribute('data-effect-target', '');
+      marked = nextMarked;
+      setLines(nextLines);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(draw); };
     const pointAt = (event: Event) => {
@@ -100,6 +163,7 @@ export function TargetingLines({ board, room }: { board: RefObject<HTMLDivElemen
     const clear = () => { hover = undefined; schedule(); };
     const resize = new ResizeObserver(schedule);
     resize.observe(stage);
+    for (const lane of stage.querySelectorAll('.permanent-front, .permanent-resource-lane, .board-stack, .hand-cards')) resize.observe(lane);
     draw();
     stage.addEventListener('pointerover', pointAt);
     stage.addEventListener('focusin', pointAt);
@@ -109,17 +173,24 @@ export function TargetingLines({ board, room }: { board: RefObject<HTMLDivElemen
     return () => {
       resize.disconnect();
       cancelAnimationFrame(frame);
+      for (const element of marked) element.removeAttribute('data-effect-target');
       stage.removeEventListener('pointerover', pointAt);
       stage.removeEventListener('focusin', pointAt);
       stage.removeEventListener('pointerleave', clear);
       stage.removeEventListener('scroll', schedule, true);
       stage.removeEventListener('transitionend', schedule);
     };
-  }, [board, room, targeting, selection]);
+  }, [board, room, targeting, selection, stackPreview]);
 
   if (!lines.length) return null;
   return <div className="board-targeting" aria-hidden="true">
-    {lines.map(line => <span key={line.id} data-kind={line.link.kind} className={line.link.draft ? 'is-draft' : undefined} style={{
+    <svg className="board-skill-links">
+      <defs><marker id={marker} viewBox="0 0 10 8" refX="9" refY="4" markerWidth="10" markerHeight="8"
+        orient="auto" markerUnits="userSpaceOnUse"><path d="M 0 0 L 10 4 L 0 8 L 2 4 Z" fill="context-stroke" /></marker></defs>
+      {lines.filter(line => line.curve).map(line => <path key={line.id} d={line.curve}
+        className={line.link.draft ? 'is-draft' : undefined} markerEnd={`url(#${marker})`} />)}
+    </svg>
+    {lines.filter(line => !line.curve).map(line => <span key={line.id} data-kind={line.link.kind} className={line.link.draft ? 'is-draft' : undefined} style={{
       left: line.x, top: line.y, width: line.length, transform: `rotate(${line.angle}rad)`,
     }} />)}
   </div>;

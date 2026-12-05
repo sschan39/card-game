@@ -7,7 +7,6 @@ import PlayerInfo from '@client/features/match/board/PlayerInfo';
 import OpponentInfo from '@client/features/match/board/OpponentInfo';
 import TargetSelector from '@client/features/match/decisions/TargetSelector';
 import { createTargetingState } from '@client/features/match/decisions/targeting';
-import { stackAnchor } from '@client/features/match/motion/board-anchors';
 import { useGameStore } from '@client/store/gameStore';
 import { createTestRoom } from '../helpers/client-view-fixture';
 import StackDisplay from '@client/features/match/history/StackDisplay';
@@ -38,7 +37,7 @@ vi.mock('@client/store/gameStore', async (importOriginal) => {
   ) };
 });
 
-type ClickableProps = { children?: ReactNode; onClick?: () => void; disabled?: boolean; 'data-board-anchor'?: string };
+type ClickableProps = { children?: ReactNode; onClick?: () => void; disabled?: boolean; 'data-targetable'?: boolean };
 
 function clickElement(tree: ReactNode, matches: (element: ReactElement<ClickableProps>) => boolean) {
   function find(nodes: ReactNode): ReactElement<ClickableProps> | undefined {
@@ -155,11 +154,11 @@ describe('mana client options', () => {
   it('selects a counterspell target through the actual stack callback and submits it', () => {
     const room = useGameStore.getState().room!; const counter = instantiateCard('counterspell-fixture'), source = instantiateCard('broken-fireball');
     room.players.player1.hand = [counter];
-    const selectedSpell = { uuid: 'selected-spell', type: 'spell' as const, source, controllerId: 'player2', effects: [], countered: false };
+    const selectedSpell = { uuid: 'selected-spell', type: 'spell' as const, source, controllerId: 'player2', description: 'Fireball', countered: false };
     room.stack = [selectedSpell, { ...selectedSpell, uuid: 'other-spell' }];
     counter.targetGroups.cast_spell = [{ id: 'effect-0', targeting: { type: 'spell', required: true, maxTargets: 1 }, legalTargets: [{ targetType: 'spell', stackUuid: 'selected-spell' }] }];
     useGameStore.getState().beginTargeting(createTargetingState(counter, 'hand', 'cast_spell')!);
-    clickElement(StackDisplay(), element => element.props['data-board-anchor'] === stackAnchor(selectedSpell.uuid));
+    clickElement(StackDisplay({ room, onPreview: vi.fn() }), element => element.props['data-targetable'] === true);
     expect(useGameStore.getState().targeting?.collected).toEqual([{ targetType: 'spell', stackUuid: 'selected-spell' }]);
     clickButton(TargetSelector(), 'Confirm');
     expect(actions.playerAction).toHaveBeenCalledWith('cast_spell', counter.uuid, undefined, { targetGroups: [{ id: 'effect-0', targets: [{ targetType: 'spell', stackUuid: 'selected-spell' }] }] });

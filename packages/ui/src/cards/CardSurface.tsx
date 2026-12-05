@@ -29,6 +29,8 @@ export interface CardSurfaceProps extends HTMLAttributes<HTMLDivElement> {
   label?: string;
   layout?: 'portrait' | 'table';
   showRules?: boolean;
+  showType?: boolean;
+  battlefieldStats?: { power: number; health: number; basePower?: number; baseHealth?: number; damaged: boolean };
   /**
    * Illustration for this card. It sits in its own frame above the rules box, so the
    * card keeps both the picture and the text — artwork with baked-in text would fight
@@ -36,7 +38,12 @@ export interface CardSurfaceProps extends HTMLAttributes<HTMLDivElement> {
    */
   art?: string;
 }
-export function CardSurface({ card, label, art, layout = 'portrait', showRules = true, className = '', ...props }: CardSurfaceProps) {
+function statTrend(value: number, base: number | undefined) {
+  if (base === undefined || value === base) return undefined;
+  return value > base ? 'higher' : 'lower';
+}
+
+export function CardSurface({ card, label, art, layout = 'portrait', showRules = true, showType = true, battlefieldStats, className = '', ...props }: CardSurfaceProps) {
   const legacy = legacyFace();
   const name = label ?? card.name;
   /* Tint follows the card's own mana symbols, so the face reads as the colour the
@@ -58,13 +65,17 @@ export function CardSurface({ card, label, art, layout = 'portrait', showRules =
       {illustration
         ? <img className="card-text-art" src={illustration} alt="" loading="lazy" draggable={false} />
         : <span className="card-art-empty" aria-hidden="true" />}
-      {status && <span className="card-status">{status}</span>}
+      {showType && status && <span className="card-status">{status}</span>}
     </div>
     {showRules && <div className="card-text">
       {card.rulesText
         ? <p className="card-rules">{card.rulesText}</p>
         : <p className="card-rules is-empty">No rules text.</p>}
     </div>}
-    {showStats && <div className="card-stats">{card.power}/{card.toughness}</div>}
+    {showStats && (battlefieldStats ? <div className="card-stats card-stats--split">
+      <span className="card-stat-power" data-trend={statTrend(battlefieldStats.power, battlefieldStats.basePower)}>{battlefieldStats.power}</span>
+      <span className="card-stat-health" data-trend={statTrend(battlefieldStats.health, battlefieldStats.baseHealth)}
+        data-damaged={battlefieldStats.damaged || undefined}>{battlefieldStats.health}</span>
+    </div> : <div className="card-stats">{card.power}/{card.toughness}</div>)}
   </div>;
 }

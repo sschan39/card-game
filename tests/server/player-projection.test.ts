@@ -176,7 +176,9 @@ describe('player projection boundary', () => {
     room = gameReducer(room, { type: 'ADD_CONTINUOUS_EFFECT', entry: { source: 'global', requiredZone: null, duration: 'PERMANENT', layer: 7,
       scope: { cardUuid: own.uuid }, effect: { type: 'STAT_DELTA', power: 3 } } });
     const view = buildPlayerView(room, 'player1'), groups = view.players.player1.hand[0].targetGroups.cast_spell;
-    expect(view.battlefield.find(card => card.uuid === own.uuid)?.power).toBe(5);
+    expect(view.battlefield.find(card => card.uuid === own.uuid)).toMatchObject({
+      power: 5, basePower: own.blueprint.power, baseToughness: own.blueprint.toughness,
+    });
     expect(groups[0].legalTargets.some(target => target.cardUuid === own.uuid)).toBe(true);
     expect(groups[0].legalTargets.some(target => target.cardUuid === warded.uuid)).toBe(false);
     expect(groups[0].legalTargets.every(target => target.zoneRevision === 0)).toBe(true);

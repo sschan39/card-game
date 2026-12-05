@@ -42,6 +42,8 @@ export function buildCardView(room: GameRoom, viewerId: string, card: CardInstan
     subTypes: [...effective.subTypes], keywords: [...effective.keywords],
     rulesText: effective.rulesText, manaCost: symbols.join(''),
     ...(creature ? { power: effective.power, toughness: effective.toughness } : {}),
+    ...(onBoard && creature && card.blueprint.power !== undefined ? { basePower: card.blueprint.power } : {}),
+    ...(onBoard && creature && card.blueprint.toughness !== undefined ? { baseToughness: card.blueprint.toughness } : {}),
     ...(card.isToken ? { isToken: true } : {}),
     state: {
       visibility: baseCardVisibility(card),

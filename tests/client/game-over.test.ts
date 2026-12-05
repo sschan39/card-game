@@ -57,8 +57,9 @@ describe('game over screen', () => {
     const rail = html.slice(html.indexOf('<aside class="board-rail"'), html.indexOf('</aside>'));
     expect(rail).toContain('data-board-anchor="stack:newer"');
     expect(rail.indexOf('stack:newer')).toBeLessThan(rail.indexOf('stack:older'));
-    expect(rail.match(/stack-card-face/g)).toHaveLength(1);
-    expect(rail.match(/class="card-stack-layer"/g)).toHaveLength(1);
+    expect(rail).toContain('data-board-anchor="stack:newer" data-stack-depth="0"');
+    expect(rail).toContain('data-board-anchor="stack:older" data-stack-depth="1"');
+    expect(rail.match(/class="stack-effect-card"/g)).toHaveLength(2);
     expect(rail).not.toContain('class="phase-bar"');
     expect(html).toMatch(/class="board-command" data-phase-dock="true"[^>]*><div class="phase-bar"/);
     expect(html).toContain('aria-label="Turn phases"');

@@ -52,6 +52,7 @@ export default function GameScreen({ leaving = false }: { leaving?: boolean } = 
   const matchPaused = useGameStore((s) => s.matchPaused);
   const myPlayerId = useGameStore((s) => s.myPlayerId);
   const [graveyard, setGraveyard] = useState<GraveyardSelection | null>(null);
+  const [stackPreview, setStackPreview] = useState<string | null>(null);
   const { socket, recover, playtest } = useMatchConnection();
   const { leaveRoom, setAutoPass } = useGameActions();
   const prioritySession = useRef<string | null>(null);
@@ -148,7 +149,9 @@ export default function GameScreen({ leaving = false }: { leaving?: boolean } = 
           <div className="board-seat board-bottom" data-active-turn={room?.status === 'playing' && room.activeTurnPlayerId === myPlayerId}><PlayerInfo targetingEnabled={!blocked} openGraveyard={setGraveyard} /></div>
           <aside className="board-rail" aria-label="Stack and match history">
             <div className="board-rail-history">
-              <div className="board-stack" data-board-anchor={STACK_LANE} inert={blocked}><StackDisplay /></div>
+              <div className="board-stack" data-board-anchor={STACK_LANE} inert={blocked}>
+                {room && <StackDisplay key={room.roomId} room={room} onPreview={setStackPreview} />}
+              </div>
               <LogDrawer />
             </div>
             <div className="board-pill" inert={unavailable}>
@@ -165,7 +168,7 @@ export default function GameScreen({ leaving = false }: { leaving?: boolean } = 
           <div className="hand-dock" inert={lockCards || boardChoice}>
             <Hand />
           </div>
-          {room?.status === 'playing' && <TargetingLines board={stage} room={room} />}
+          {room?.status === 'playing' && <TargetingLines board={stage} room={room} stackPreview={stackPreview} />}
           <div className="board-effects" ref={effects} aria-hidden="true" inert />
         </div>
         {!blocked && !choiceOpen && <ContextMenu />}

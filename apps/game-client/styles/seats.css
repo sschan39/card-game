@@ -96,6 +96,7 @@
   text-transform: uppercase;
   color: var(--muted);
 }
+.seat-portrait { display: none; }
 
 .seat-stats {
   display: flex;
@@ -158,6 +159,51 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
+}
+
+@container match (width > 44rem) {
+  .seat-body {
+    grid-column: 1 / 3;
+    justify-self: start;
+    max-inline-size: min(calc(var(--board-side) + 2.5rem), calc(50cqi - 3rem));
+  }
+
+  .mana-pool { justify-self: end; }
+  .opponent-info .seat-body {
+    grid-column: 3;
+    justify-self: end;
+  }
+  .opponent-info .seat-stats { justify-content: end; }
+  .opponent-hand { top: 0; left: 50%; transform: translate(-50%, -43%); }
+  .opponent-hand span { height: 0.9rem; transform: rotate(7deg); }
+  .board-stage .life-seal {
+    position: relative;
+    isolation: isolate;
+    align-content: end;
+    border-radius: 32%;
+    padding-block-end: 0.16rem;
+  }
+  .seat-portrait {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+    object-position: center 31%;
+    opacity: 0.82;
+  }
+  .life-seal::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(transparent 34%, #09110de8 89%);
+    content: '';
+  }
+  .life-value, .life-label { text-shadow: 0 1px 3px #000; }
 }
 
 .mana-pip {

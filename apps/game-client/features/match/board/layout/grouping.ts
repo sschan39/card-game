@@ -14,7 +14,7 @@
 
 import type { CardView } from '@card-game/protocol';
 import { cardAnchor } from '../../motion/board-anchors';
-import { permanentBadges } from '../permanent-statuses';
+import { permanentStatusDetails } from '../permanent-statuses';
 import { showsSummoningSickness } from '../card-status';
 
 export type PermanentCategory = 'creature' | 'planeswalker' | 'artifact' | 'enchantment' | 'land' | 'other';
@@ -92,6 +92,8 @@ export function permanentSignature(card: CardView): string {
     [...card.keywords].sort(),
     card.power,
     card.toughness,
+    card.basePower,
+    card.baseToughness,
     !!state.isTapped,
     showsSummoningSickness(card),
     !!state.attackedThisTurn,
@@ -100,7 +102,7 @@ export function permanentSignature(card: CardView): string {
     state.attachedToRevision,
     state.attachedToPlayerId,
     state.protectorId,
-    permanentBadges(card).map(badge => JSON.stringify([badge.tone, badge.detail])).sort(),
+    permanentStatusDetails(card).map(status => JSON.stringify([status.tone, status.detail])).sort(),
   ]);
 }
 
@@ -127,4 +129,19 @@ export function groupIdenticalPermanents(cards: readonly CardView[], attachments
     }
   }
   return groups;
+}
+
+/** Keep tapped copies next to their untapped stack, in each land's battlefield order. */
+export function orderLandStacks(stacks: readonly PermanentStack[]): PermanentStack[] {
+  const byLand = new Map<string, PermanentStack[]>();
+  for (const stack of stacks) {
+    const card = stack.cards[0];
+    const land = JSON.stringify([card.definitionId, card.name]);
+    const siblings = byLand.get(land);
+    if (siblings) siblings.push(stack);
+    else byLand.set(land, [stack]);
+  }
+  return [...byLand.values()].flatMap(siblings => siblings.sort((a, b) =>
+    Number(!!a.cards[0].state.isTapped) - Number(!!b.cards[0].state.isTapped),
+  ));
 }

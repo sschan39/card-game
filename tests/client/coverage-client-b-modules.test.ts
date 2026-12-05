@@ -6,7 +6,7 @@ import { applyDeltaChanges, removeAtPath, setAtPath } from '@client/store/deltaR
 import { readGameLog, writeGameLog, clearGameLogs } from '@client/features/match/history/game-log-storage';
 import { setStoredAuth } from '@client/session';
 import { loadSavedDecks } from '@client/features/lobby/decks';
-import { boardCardWidth, planDensity } from '@client/features/match/board/layout/density';
+import { fitBoardLane } from '@client/features/match/board/layout/density';
 import { createTargetingState, isLegalTarget, legalTarget, needsTargets, refreshTargeting } from '@client/features/match/decisions/targeting';
 import { createTestRoom, instantiateCard } from '../helpers/client-view-fixture';
 
@@ -181,40 +181,19 @@ describe('tab-local game log validation', () => {
 });
 
 describe('battlefield density', () => {
-  it('plans normal, dense, crowded, multi-row dense and extreme layouts', () => {
-    expect(planDensity({ count: 0, availableWidth: 100, cardWidth: 100 }).rows).toEqual([]);
-    expect(planDensity({ count: 1, availableWidth: 100, cardWidth: 100 })).toMatchObject({ mode: 'normal', scroll: false });
-    expect(planDensity({ count: 2, availableWidth: 0, cardWidth: 100 })).toMatchObject({ mode: 'normal', scroll: false });
-    expect(planDensity({ count: 3, availableWidth: 1000, cardWidth: 100 })).toMatchObject({ mode: 'normal', scroll: false });
-
-    const dense = planDensity({ count: 10, availableWidth: 700, cardWidth: 92, gap: 10 });
-    expect(dense.mode).toBe('dense');
-    expect(dense.rows).toHaveLength(1);
-
-    const crowded = planDensity({ count: 10, availableWidth: 430, cardWidth: 92, gap: 10 });
-    expect(crowded.mode).toBe('crowded');
-
-    const multiDense = planDensity({ count: 10, availableWidth: 370, cardWidth: 92, gap: 10 });
-    expect(multiDense.mode).toBe('dense');
-    expect(multiDense.rows.length).toBeGreaterThan(1);
-
-    const extreme = planDensity({ count: 10, availableWidth: 100, cardWidth: 92, gap: 10 });
-    expect(extreme.mode).toBe('extreme');
-    expect(extreme.scroll).toBe(true);
-
-    const multiCrowded = planDensity({ count: 10, availableWidth: 300, cardWidth: 92, gap: 10 });
-    expect(multiCrowded.mode).toBe('crowded');
-    expect(multiCrowded.rows.length).toBeGreaterThan(1);
-
-    const singlePerRow = planDensity({ count: 2, availableWidth: 100, cardWidth: 92 });
-    expect(singlePerRow.mode).toBe('extreme');
+  it('keeps very short lanes in a single row and reduces the gaps for exceptional crowds', () => {
+    expect(fitBoardLane({ count: 10, width: 320, height: 45 })).toMatchObject({ rows: 1, columns: 10 });
+    const crowded = fitBoardLane({ count: 120, width: 280, height: 90 });
+    expect(crowded).toMatchObject({ rows: 2, columns: 60 });
+    expect(crowded.gap).toBeLessThan(6);
+    expect(crowded.cardWidth * crowded.columns + (crowded.columns - 1) * crowded.gap).toBeLessThanOrEqual(280);
   });
 
-  it('sizes board cards from height, width and bands with floors and ceilings', () => {
-    expect(boardCardWidth({ width: 1440, height: 900 })).toBeGreaterThan(0);
-    expect(boardCardWidth({ width: 1440, height: 900, bands: 2 })).toBeGreaterThan(0);
-    expect(boardCardWidth({ width: 1440, height: 0 })).toBe(92);
-    expect(boardCardWidth({ width: 1440, height: 900, min: 50, max: 60 })).toBe(60);
+  it('caps large faces and lets resource lanes use smaller one-row cards', () => {
+    expect(fitBoardLane({ count: 1, width: 1440, height: 900 }).cardWidth).toBe(152);
+    const lane = { count: 6, width: 320, height: 75 };
+    expect(fitBoardLane(lane).rows).toBe(2);
+    expect(fitBoardLane({ ...lane, readableWidth: 41 }).rows).toBe(1);
   });
 });
 

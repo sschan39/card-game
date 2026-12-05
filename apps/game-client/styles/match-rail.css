@@ -32,13 +32,41 @@
   justify-items: center;
   min-width: 0;
   position: relative;
-  z-index: 3;
+  z-index: 31;
 }
 
 .board-command[data-phase-dock] {
   grid-area: hand / 3 / end / 4;
   align-self: end;
   padding: 0 0.55rem 0.4rem 0.25rem;
+}
+
+@container match (width > 44rem) {
+  .board-command {
+    grid-area: hand / 3 / end / 4;
+    align-self: end;
+    padding: 0 0.55rem 0.4rem 0.25rem;
+  }
+
+  .board-command .targeting-banner {
+    inline-size: 100%;
+    gap: 0.2rem;
+    padding: 0.3rem;
+    overflow-wrap: anywhere;
+  }
+
+  .board-command .targeting-banner-actions { gap: 0.2rem; }
+  .board-command .targeting-banner-actions button { padding-inline: 0.4rem; }
+
+  .board-command-choice {
+    position: fixed;
+    inset: auto auto 0.75rem 50%;
+    width: max-content;
+    max-width: min(26rem, calc(100dvw - 1.5rem));
+    max-height: 42dvh;
+    overflow: auto;
+    transform: translateX(-50%);
+  }
 }
 
 .match-card-preview {

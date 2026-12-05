@@ -289,6 +289,46 @@
   box-shadow: inset 0 1px 0 rgba(255, 225, 170, 0.14), 0 1px 2px rgba(0, 0, 0, 0.65);
 }
 
+.card:has(> .card-stats--split) { container-type: inline-size; }
+
+.card-stats--split {
+  left: 5px;
+  display: flex;
+  justify-content: space-between;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.card-stats--split > span {
+  display: grid;
+  place-items: center;
+  min-width: 1.25em;
+  padding: 0.1em 0.17em;
+  border: 1px solid #c5ad78a6;
+  border-radius: 0.25em;
+  background: #15120fee;
+  font-size: clamp(0.75rem, 14cqi, 1.4rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-stats--split [data-trend='higher'] {
+  color: #a1eba2;
+  border-color: #75bc79;
+}
+
+.card-stats--split [data-trend='lower'] {
+  color: #ff9c95;
+  border-color: #ed837c;
+}
+
+.card-stat-health[data-damaged] {
+  text-decoration: underline;
+  text-underline-offset: 0.13em;
+}
+
 .card-token {
   font-weight: 700;
   letter-spacing: 0.04em;

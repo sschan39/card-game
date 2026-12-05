@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { CardView, PlayerView } from '@card-game/protocol';
 import Battlefield from '@client/features/match/board/Battlefield';
 import PermanentHalf from '@client/features/match/board/PermanentHalf';
-import { PermanentStatus } from '@client/features/match/board/PermanentStatus';
+import CardComponent from '@client/features/match/cards/CardComponent';
+import StackDisplay from '@client/features/match/history/StackDisplay';
 import { useGameStore } from '@client/store/gameStore';
 import type { TargetingState } from '@client/store/gameStore';
 import { createTestRoom, instantiateCard } from '../helpers/client-view-fixture';
@@ -55,18 +56,31 @@ describe('battlefield board', () => {
   it('shows Scorch from a snapshot and removes the overlay when its counters are cleared', () => {
     const card = permanent('scorched');
     card.state.counters.scorch = 2;
-    expect(renderBattlefield([card])).toContain('aria-label="Scorch 2"');
-    expect(renderToStaticMarkup(createElement(PermanentStatus, { badges: [] }))).toBe('');
+    expect(renderBattlefield([card])).toContain('class="permanent-scorch"');
+    card.state.counters.scorch = 0;
+    expect(renderBattlefield([card])).not.toContain('class="permanent-scorch"');
   });
 
 
-  it('orders several counters and labels a granted keyword through its duration', () => {
+  it('keeps counters, damage, and granted effects in the inspector instead of tags on the card', () => {
     const card = permanent('effect', {
       effects: [{ kind: 'keyword', keyword: 'Flying', duration: 'combat', sourceName: 'Wind' }],
     });
     card.state.counters = { frost: 1, charge: 2, scorch: 3 };
+    card.state.damageTaken = 1;
     const html = renderBattlefield([card]);
-    expect(html).toContain('aria-label="Scorch 3, charge 2, frost 1, Flying · Until end of combat · Wind"');
+    expect(html).not.toContain('card-status');
+    expect(html).not.toContain('Scorch 3');
+    expect(html).not.toContain('Flying');
+    expect(html).not.toContain('1 dmg');
+    const Inspect = () => {
+      const element = CardComponent({ card, zone: 'battlefield' });
+      expect(element.props.detailNotes()).toEqual([
+        'Scorch 3', 'charge 2', 'frost 1', '1 marked damage', 'Flying · Until end of combat · Wind',
+      ]);
+      return element;
+    };
+    renderToStaticMarkup(createElement(Inspect));
   });
 
   it('groups an attachment from a legacy snapshot with its original host', () => {
@@ -126,23 +140,31 @@ describe('battlefield board', () => {
     expect(html.match(/permanent-slot/g)).toHaveLength(2);
   });
 
-  it('overlaps matching lands into one slot and separates a tapped copy', () => {
+  it('keeps a land stack in its lane when tapped copies split and merge', () => {
     const lands = Array.from({ length: 8 }, (_, index) => permanent(`land-${index}`));
+    lands.push(permanent('other-land', { name: 'Island' }));
     lands[0].state.summoningSickness = true;
     const stacked = renderBattlefield(lands);
-    expect(stacked.match(/permanent-slot/g)).toHaveLength(1);
+    expect(stacked.match(/permanent-slot/g)).toHaveLength(2);
     expect(stacked.match(/class="card-stack-layer"/g)).toHaveLength(3);
-    expect(stacked.match(/class="card(?: |")/g)).toHaveLength(1);
+    expect(stacked.match(/class="card(?: |")/g)).toHaveLength(2);
     expect(stacked).toContain('×8');
-    expect(stacked).not.toContain('board-half-many-resources');
 
     lands[0].state.isTapped = true;
     lands[1].state.isTapped = true;
     const split = renderBattlefield(lands);
-    expect(split.match(/permanent-slot/g)).toHaveLength(2);
+    expect(split.match(/permanent-slot/g)).toHaveLength(3);
     expect(split).toContain('×6');
     expect(split).toContain('×2');
     expect(split).toContain('data-board-token-members="battlefield:land-1:0"');
+    expect(split).toContain('class="board-half board-half-you"');
+    expect([...split.matchAll(/data-board-anchor="(battlefield:[^"]+)"/g)].map(([, anchor]) => anchor)).toEqual([
+      'battlefield:land-2:0', 'battlefield:land-0:0', 'battlefield:other-land:0',
+    ]);
+
+    lands[0].state.isTapped = false;
+    lands[1].state.isTapped = false;
+    expect(renderBattlefield(lands)).toBe(stacked);
   });
 
   it('stacks printed creatures, artifacts and enchantments in their own bands', () => {
@@ -155,12 +177,13 @@ describe('battlefield board', () => {
   it('keeps Equipment grouped by host and highlights a stack containing a legal target', () => {
     const first = permanent('first-host', { name: 'First host', cardTypes: ['Creature'] });
     const second = permanent('second-host', { name: 'Second host', cardTypes: ['Creature'] });
-    const gear = (uuid: string, attachedTo: string) => permanent(uuid, {
-      name: 'Matching gear', cardTypes: ['Artifact'], state: { attachedTo } as CardView['state'],
+    const gear = (uuid: string, attachedTo: string, name = 'Matching gear') => permanent(uuid, {
+      name, cardTypes: ['Artifact'], state: { attachedTo } as CardView['state'],
     });
-    const cards = [first, second, gear('gear-a', first.uuid), gear('gear-b', first.uuid), gear('gear-c', second.uuid)];
+    const cards = [first, second, gear('gear-a', first.uuid), gear('gear-b', first.uuid, 'Different gear'), gear('gear-c', second.uuid)];
     const html = renderBattlefield(cards);
-    expect(html.match(/2 identical attachments, open stack picker/g)).toHaveLength(1);
+    expect(html.match(/2 attachments on First host/g)).toHaveLength(1);
+    expect(html.match(/class="permanent-attachment"/g)).toHaveLength(2);
     expect(html).toContain('data-board-token-members="battlefield:gear-b:0"');
     expect(html).toContain('data-board-anchor="battlefield:gear-c:0"');
 
@@ -172,7 +195,7 @@ describe('battlefield board', () => {
     };
     const choosing = renderBattlefield(cards, {}, targeting);
     expect(choosing).toContain('data-board-token-members="battlefield:gear-b:0"');
-    expect(choosing).toContain('permanent-attachment is-stack is-selectable-stack');
+    expect(choosing).toContain('permanent-attachment is-selectable-stack');
   });
 
   it('collapses identical tokens into a counted stack', () => {
@@ -187,11 +210,9 @@ describe('battlefield board', () => {
     const html = renderBattlefield([token('t1'), token('t2'), token('t3')]);
     expect(html.match(/permanent-slot/g)).toHaveLength(1);
     expect(html).toContain('×3');
-    /* Tokens are marked by the printed face's own status line, not by a board class:
-       the wide layout groups permanents into bands and rows instead. */
     expect(html).toContain('permanent-band permanent-band-creature');
     expect(html).toContain('permanent-line');
-    expect(html).toContain('>Token<');
+    expect(html).not.toContain('>Token<');
     expect(html).toContain('data-board-token-members="battlefield:t2:0 battlefield:t3:0"');
     expect(html).toContain('3 identical permanents, open stack picker');
   });
@@ -245,11 +266,29 @@ describe('battlefield board', () => {
     expect(html).toContain('tabindex="0"');
   });
 
-  it('gives distinct permanents their own slots in a scrolling band', () => {
+  it('gives distinct permanents their own slots in an adaptive band', () => {
     const html = renderBattlefield(Array.from({ length: 12 }, (_, index) =>
       permanent(`distinct-${index}`, { cardTypes: ['Creature'], name: `Creature ${index}` })));
     expect(html.match(/permanent-line/g)).toHaveLength(1);
     expect(html.match(/permanent-slot/g)).toHaveLength(12);
+  });
+
+  it('renders a spell and both ability kinds as stack cards without hiding older effects from inspection', () => {
+    const room = createTestRoom();
+    const source = instantiateCard('red-wolf');
+    room.stack = [
+      { uuid: 'oldest', type: 'spell', controllerId: 'player1', description: 'Oldest effect', source: null },
+      { uuid: 'activated', type: 'activated', controllerId: 'player1', description: 'Active effect', source },
+      { uuid: 'triggered', type: 'triggered', controllerId: 'player1', description: 'Triggered effect', source },
+      { uuid: 'next', type: 'spell', controllerId: 'player2', description: 'Next effect', source },
+    ];
+    const html = renderToStaticMarkup(createElement(StackDisplay, { room, onPreview: () => {} }));
+    expect(html.match(/class="stack-effect-card"/g)).toHaveLength(3);
+    expect(html).toContain('data-board-anchor="stack:next" data-stack-depth="0"');
+    expect(html).toContain('data-effect-kind="triggered"');
+    expect(html).toContain('data-effect-kind="activated"');
+    expect(html).not.toContain('data-board-anchor="stack:oldest"');
+    expect(html).toContain('Oldest effect');
   });
 });
 

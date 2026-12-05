@@ -1,3 +1,4 @@
+import { cardArt } from '@card-game/ui';
 import { isLegalTarget } from '../decisions/targeting';
 import { useGameStore, selectMyPlayerId, selectTargeting } from '../../../store/gameStore';
 import { seatAnchor } from '../motion/board-anchors';
@@ -41,6 +42,7 @@ export default function PlayerInfo({ targetingEnabled = true, openGraveyard }: {
               handleClick();
             }
           }}>
+          <img className="seat-portrait" alt="" src={cardArt('wolf-king-keps')} />
           <span className="life-value">{player.life}<span className="sr-only"> life</span></span>
           <h3 className="life-label">You</h3>
         </div>

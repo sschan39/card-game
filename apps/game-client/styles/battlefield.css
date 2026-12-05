@@ -1,7 +1,5 @@
 /* ── Battlefield ────────────────────────────────────────────────────────────
-   Two halves of felt. Each half measures itself and asks the density engine
-   how wide a card should be, so the board grows into whatever space is left
-   instead of shrinking the cards to fit a fixed grid. */
+   Creatures face the center. Lands and support occupy the outer row. */
 
 .board-field {
   position: relative;
@@ -14,6 +12,7 @@
 }
 
 .battlefield {
+  --attachment-height: 0.9rem;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -23,8 +22,9 @@
 
 .board-half {
   display: grid;
-  grid-template-columns: min(max(11rem, var(--board-side)), 42%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   flex: 1 0 auto;
+  gap: 0.25rem;
   min-height: 0;
 }
 
@@ -34,31 +34,24 @@
   gap: 0.2rem;
   min-height: 0;
   min-width: 0;
-  padding: 0.4rem 0.55rem;
+  padding: 0;
 }
 
 .permanent-front {
-  grid-area: 1 / 2 / 2 / -1;
   justify-content: end;
 }
-.board-half:not(:has(.permanent-resources)) .permanent-front { grid-column: 1 / -1; }
 .board-half-you .permanent-front { justify-content: start; }
 
-.permanent-resources {
-  grid-area: 1 / 1;
-  align-self: start;
-  flex-direction: row;
-  gap: 0.65rem;
+.permanent-resource-lane {
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 43fr);
+  gap: 11%;
+  min-height: 0;
+  min-width: 0;
 }
-.board-half-you .permanent-resources { align-self: end; }
+.permanent-resources, .permanent-support { justify-content: center; }
+.permanent-support { align-items: end; }
 
-.board-half-many-resources { grid-template-columns: minmax(0, 1fr); }
-.board-half-many-resources .permanent-resources { grid-area: 2 / 1; }
-.board-half-many-resources .permanent-front { grid-area: 1 / 1; }
-.board-half-opponent.board-half-many-resources .permanent-resources { grid-area: 1 / 1; }
-.board-half-opponent.board-half-many-resources .permanent-front { grid-area: 2 / 1; }
-.board-half-many-resources .permanent-resources,
-.permanent-front .permanent-band-caption,
 .permanent-front .permanent-line { justify-content: safe center; }
 
 .board-half-empty {
@@ -77,39 +70,54 @@
   gap: 0.1rem;
   min-height: 0;
 }
+.permanent-front .permanent-band { position: relative; }
 
 .permanent-band-caption {
-  display: flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  font-family: var(--font-ui);
-  font-size: 0.56rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #a1b1a1;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
 }
 
-.permanent-band-count {
-  font-family: var(--font-data);
-  font-size: 0.56rem;
-  letter-spacing: 0;
-  color: #899f90;
-}
-
-.permanent-line {
+.permanent-line, .permanent-support-lines {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 0.35rem;
+  gap: var(--lane-gap, 6px);
+  width: min(100%, var(--lane-content-width, 100%));
   min-height: 0;
-  padding: 0.5rem 0.45rem 0.25rem;
 }
 
-.permanent-front .permanent-line,
-.permanent-resources {
-  overflow: auto hidden;
-  scrollbar-width: thin;
-  scrollbar-color: var(--brass-dim) transparent;
+.permanent-front .permanent-line { align-self: center; }
+.permanent-support-lines { justify-content: end; }
+.permanent-support-lines :is(.permanent-band, .permanent-line) { display: contents; }
+
+.card-lane-navigation {
+  position: absolute;
+  z-index: 41;
+  inset: 50% 0 auto;
+  display: flex;
+  justify-content: space-between;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.card-lane-navigation button {
+  inline-size: 1.15rem;
+  block-size: 2rem;
+  padding: 0;
+  border-color: var(--brass-dim);
+  background: #0b1511;
+  color: var(--brass-bright);
+  font-size: 1.1rem;
+  line-height: 1;
+  pointer-events: auto;
+}
+
+.card-lane-navigation button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .permanent-slot {
@@ -119,15 +127,17 @@
   transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
-.permanent-resources .permanent-slot { width: min(var(--permanent-width), var(--support-width)); }
-.permanent-resources .permanent-band-land .permanent-slot { width: var(--permanent-width); }
-.permanent-front[data-crowded] .permanent-slot { width: min(var(--permanent-width), var(--crowded-width)); }
+.permanent-slot:has(> .permanent-attachment) { padding-block-end: var(--attachment-height); }
 
 .permanent-slot .card {
   width: 100%;
 }
 
-:is(.permanent-slot, .permanent-stack-picker-card) { --battlefield-tapped-tilt: rotate(12deg) scale(0.92); }
+.permanent-slot > .card { container-type: inline-size; }
+.permanent-slot > .card .card-name { font-size: clamp(0.39rem, 12cqi, 0.69rem); font-weight: 600; }
+.permanent-slot .card-stats--split > span { font-size: clamp(0.35rem, 14cqi, 1.4rem); }
+
+:is(.permanent-slot, .permanent-stack-picker-card) { --battlefield-tapped-tilt: rotate(-8deg) scale(0.9); }
 
 :is(.permanent-slot, .permanent-stack-picker-card) > .card.tapped {
   opacity: 1;
@@ -141,8 +151,6 @@
 .permanent-slot.is-stack {
   --stack-card-ratio: 7 / 5;
   isolation: isolate;
-  margin-inline-end: 0.9rem;
-  padding-block-end: 0.72rem;
 }
 
 .permanent-slot.is-stack:has(> .card.tapped) { --stack-lean: var(--battlefield-tapped-tilt); }
@@ -153,7 +161,7 @@
 }
 
 .permanent-slot:not(.is-stack):is(:hover, :focus-within) {
-  transform: translateY(-6px);
+  transform: translateY(-3px);
 }
 
 .permanent-slot:focus-visible {
@@ -328,6 +336,39 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
 
 .battlefield-divider::after {
   transform: scaleX(-1);
+}
+
+@container match (width > 44rem) {
+  .board-field {
+    container-type: size;
+    min-height: 0;
+  }
+
+  .battlefield {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .board-half {
+    grid-template-rows: minmax(0, 44fr) minmax(0, 56fr);
+  }
+  .board-half-you { grid-template-rows: minmax(0, 56fr) minmax(0, 44fr); }
+  .permanent-front {
+    justify-content: center;
+    margin-inline-start: 11%;
+  }
+  .board-half-you .permanent-front { justify-content: center; }
+  .permanent-resource-lane { padding-inline: 0.35rem; }
+  .permanent-slot {
+    width: var(--lane-card-width, var(--permanent-width));
+    padding-block-end: var(--lane-attachment, 0px);
+  }
+  .permanent-resources .permanent-line { align-self: start; }
+}
+
+@container match (max-width: 44rem) {
+  .permanent-line, .permanent-support-lines { width: 100%; }
 }
 
 .match-card-face:focus-visible { outline: 2px solid var(--brass-bright); outline-offset: 2px; }

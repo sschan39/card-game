@@ -28,9 +28,8 @@ export default function Battlefield({ center }: { center?: ReactNode } = {}) {
     ...selection.blockerPairs.map(pair => pair.blockerUuid),
     ...room?.combat.flatMap(group => [group.uuid, ...group.blockers.map(card => card.uuid)]) ?? [],
   ]);
-  const top = room?.stack[room.stack.length - 1];
   const targets = [
-    ...top?.targets ?? [],
+    ...room?.stack.flatMap(effect => effect.targets ?? []) ?? [],
     ...targeting?.completedGroups?.flatMap(group => group.targets) ?? [],
     ...targeting?.collected ?? [],
   ];

@@ -1,3 +1,4 @@
+import { cardArt } from '@card-game/ui';
 import { isLegalTarget } from '../decisions/targeting';
 import { useGameStore, selectOpponentId, selectOpponentHandCount, selectTargeting } from '../../../store/gameStore';
 import { seatAnchor } from '../motion/board-anchors';
@@ -41,6 +42,7 @@ export default function OpponentInfo({ targetingEnabled = true, openGraveyard }:
               handleClick();
             }
           }}>
+          <img className="seat-portrait" alt="" src={cardArt('phantom-queen-hera')} />
           <span className="life-value">{opponent.life}<span className="sr-only"> life</span></span>
           <h3 className="life-label">Opponent</h3>
         </div>

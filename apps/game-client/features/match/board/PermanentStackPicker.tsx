@@ -4,12 +4,13 @@ import type { CardView } from '@card-game/protocol';
 import CardComponent from '../cards/CardComponent';
 import { CardTray } from '../cards/CardTray';
 
-export function PermanentStackPicker({ cards, eligible, label, onClose, triggerKey }: {
+export function PermanentStackPicker({ cards, eligible, label, onClose, triggerKey, title }: {
   cards: CardView[];
   eligible: (card: CardView) => boolean;
   label: (card: CardView) => string;
   onClose: () => void;
   triggerKey: string;
+  title?: string;
 }) {
   const panel = useRef<HTMLElement>(null);
   const close = useRef(onClose);
@@ -34,12 +35,12 @@ export function PermanentStackPicker({ cards, eligible, label, onClose, triggerK
   }, [triggerKey]);
 
   return createPortal(
-    <section className="card-tray-panel permanent-stack-picker" role="dialog" aria-label={`${cards[0].name} stack`}
+    <section className="card-tray-panel permanent-stack-picker" role="dialog" aria-label={title ?? `${cards[0].name} stack`}
       ref={panel} onKeyDown={event => {
         if (event.key === 'Escape' && !event.defaultPrevented && event.currentTarget.contains(event.target as Node)) close.current();
       }}>
       <header>
-        <h3>{cards[0].name} ×{cards.length}</h3>
+        <h3>{title ?? cards[0].name} ×{cards.length}</h3>
         <button type="button" onClick={onClose}>Close stack</button>
       </header>
       <CardTray label="Cards in stack" items={cards.map(card => ({

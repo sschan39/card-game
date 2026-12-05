@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useGameStore, selectMyHand } from '../../../store/gameStore';
 import CardComponent from '../cards/CardComponent';
 import { cardAnchor } from '../motion/board-anchors';
+import { CardLaneNavigation } from '../cards/CardLaneNavigation';
 
 function fanStyle(index: number, count: number) {
   const offset = count > 1 ? (2 * index) / (count - 1) - 1 : 0;
@@ -52,6 +53,7 @@ export default function Hand() {
           </div>
         ); })}
       </div>
+      <CardLaneNavigation lane={row} label="hand cards" items=".hand-card" />
     </div>
   );
 }

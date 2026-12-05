@@ -27,16 +27,18 @@ export function center(rect: DOMRect) {
 export function measureAnchors(board: HTMLElement): Anchors {
   const anchors: Anchors = new Map();
   for (const element of board.querySelectorAll<HTMLElement>('[data-board-anchor]')) {
+    if (element.dataset.laneOffscreen !== undefined || element.parentElement?.dataset.laneOffscreen !== undefined) continue;
     const rect = element.getBoundingClientRect();
     if (!rect.width || !rect.height) continue;
     const { x, y } = center(rect);
     const viewport = element.closest('.permanent-lane, .stack-display')?.getBoundingClientRect();
-    const row = element.closest('.permanent-line, .hand-cards')?.getBoundingClientRect();
+    const row = (element.closest('.permanent-support-lines') ??
+      element.closest('.permanent-line, .hand-cards'))?.getBoundingClientRect();
     if ((viewport && (x < viewport.left || x > viewport.right || y < viewport.top || y > viewport.bottom)) ||
         (row && (x < row.left || x > row.right))) continue;
     const key = element.dataset.boardAnchor!;
     const aliases = element.dataset.boardTokenMembers?.split(' ') ?? [];
-    const anchor: Anchor = { element, rect, card: element.querySelector('.card'),
+    const anchor: Anchor = { element, rect, card: element.querySelector('.card, .stack-effect-card'),
       tokenMembers: aliases.length ? [key, ...aliases] : undefined };
     anchors.set(key, anchor);
     for (const alias of aliases) anchors.set(alias, anchor);

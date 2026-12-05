@@ -32,6 +32,8 @@ export interface CardView {
   uuid: string; definitionId: string; name: string; label: string; cardTypes: string[];
   subTypes: string[]; keywords: string[]; rulesText: string; manaCost: string;
   power?: number; toughness?: number; isToken?: boolean;
+  /** Printed stats for comparison with the battlefield display. */
+  basePower?: number; baseToughness?: number;
   effects?: PermanentEffectView[];
   state: Pick<CardState, 'visibility' | 'zone' | 'ownerId' | 'controllerId' | 'zoneRevision' | 'isTapped' | 'damageTaken' | 'summoningSickness' | 'attackedThisTurn' | 'counters' | 'attachedTo' | 'attachedToRevision' | 'attachedToPlayerId' | 'protectorId'>;
   defaultActionId?: ActionIdOrAbility;

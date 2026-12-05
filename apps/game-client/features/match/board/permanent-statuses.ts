@@ -1,8 +1,7 @@
 import type { CardView, PermanentEffectView } from '@card-game/protocol';
 import { cardAnchor } from '../motion/board-anchors';
 
-export interface PermanentBadge {
-  label: string;
+interface PermanentStatusDetail {
   detail: string;
   tone: 'counter' | 'scorch' | 'damage' | 'effect' | 'restriction';
 }
@@ -16,27 +15,26 @@ const durationLabels: Record<PermanentEffectView['duration'], string> = {
 };
 const signed = (value: number) => value > 0 ? `+${value}` : String(value);
 
-function describePermanentEffect(effect: PermanentEffectView): PermanentBadge {
+function describePermanentEffect(effect: PermanentEffectView): PermanentStatusDetail {
   const label = effect.kind === 'stats' ? `${signed(effect.power)}/${signed(effect.toughness)}`
     : effect.kind === 'restriction' ? `Can't ${effect.action}` : effect.keyword;
   return {
-    label,
     detail: [label, durationLabels[effect.duration], effect.sourceName].filter(Boolean).join(' · '),
     tone: effect.kind === 'restriction' ? 'restriction' : 'effect',
   };
 }
 
-export function permanentBadges(card: CardView): PermanentBadge[] {
+export function permanentStatusDetails(card: CardView): PermanentStatusDetail[] {
   const counters = Object.entries(card.state.counters ?? {})
     .filter(([, count]) => count > 0)
     .sort(([a], [b]) => Number(b === 'scorch') - Number(a === 'scorch') || a.localeCompare(b))
-    .map(([name, count]): PermanentBadge => {
+    .map(([name, count]): PermanentStatusDetail => {
       const label = `${name === 'scorch' ? 'Scorch' : name} ${count}`;
-      return { label, detail: label, tone: name === 'scorch' ? 'scorch' : 'counter' };
+      return { detail: label, tone: name === 'scorch' ? 'scorch' : 'counter' };
     });
   const damage = card.state.damageTaken;
-  const marked: PermanentBadge[] = damage > 0
-    ? [{ label: `${damage} dmg`, detail: `${damage} marked damage`, tone: 'damage' }]
+  const marked: PermanentStatusDetail[] = damage > 0
+    ? [{ detail: `${damage} marked damage`, tone: 'damage' }]
     : [];
   return [...counters, ...marked, ...(card.effects ?? []).map(describePermanentEffect)];
 }
