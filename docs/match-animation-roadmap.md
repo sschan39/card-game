@@ -19,7 +19,7 @@ The client already has hand and zone flights, anonymous opponent draws, a fanned
 | **5. Batch effects and hidden zones** | Show shuffle once per confirmed library shuffle. Add short reveal, search or reorder cues and acknowledge grouped mill, discard, draw and token creation at their destination. Coordinate board wipes and multi-target effects with a limited number of detailed hits plus a grouped landing. Preserve the order of sequential events and synchronize simultaneous ones. | Resolve a large board wipe during a stack chain, a multi-card reveal and a group of identical tokens. Both seats see the right destinations and counts. Reconnect mid-sequence and verify a clean current board. |
 | **6. Match rhythm and signature effects** | Refine opening deal, mulligan, turn handoff, combat entry, victory, defeat and draw transitions. Give the few signature spells a focal impact and a sound cue. Keep ambient board motion subtle and separate from gameplay feedback. | Play through a full two-seat match from mulligan to result with sound on and off. Repeated actions feel quick and the standout effects are easy to follow on the same crowded board. |
 
-The match and Design Preview share card travel, contact, departure, and feedback pieces. The guide lists the named preview and repeatable live check for each pass. [Replay milestones 2–6](match-animation-guide.md#replay-milestones-26)
+The match and Design Preview share card travel, contact, departure, and feedback pieces. The guide lists the named preview and repeatable live check for each pass. [Replay milestones 2–6](match-animation-guide.md#replay-milestones-26) · [Animation GIFs by milestone](match-animation-showcase.md)
 
 ## Milestone 1 coverage checklist
 

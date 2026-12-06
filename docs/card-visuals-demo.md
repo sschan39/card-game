@@ -1,8 +1,10 @@
 # Card frames, stack depth, and fire effects
 
-For the current ownership map, see the [UI design guide](frontend-map.md#cards-and-inspection). The guide includes a [Fireball resolution GIF](frontend-map.md#motion-and-sound).
+For the current ownership map, see the [UI design guide](frontend-map.md#cards-and-inspection). The [animation showcase](match-animation-showcase.md#match-rhythm-and-signatures) includes both the player and creature Fireball impacts.
 
 ## Demo
+
+![Broken Fireball leaves the stack and hits the opponent’s life seal](screenshots/match-animation/fireball-player.gif)
 
 | Capture | What it shows |
 | --- | --- |

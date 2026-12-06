@@ -1,5 +1,7 @@
 # Match animation guide
 
+Browse the [animated showcase](match-animation-showcase.md) for GIFs of the Lab cues and scenarios, with links to the shared motion code and recipes.
+
 ## Open the UI Lab
 
 Run this from the repository root with the project's npm dependencies installed.
@@ -19,6 +21,8 @@ The command opens **Lab → Design Preview** at `http://127.0.0.1:5176/lab`. Des
 **Broken Fireball** is the showcase cue. **Play cue** runs it through the match animation path and shows the damage result. The recipe editor starts with `inferno`, which combines `solar-comet` and `solar-impact`. The palette and timing can be changed from the editor. Particle paths, fire texture, and compositing are authored in [inferno.ts](../apps/game-client/features/match/motion/effects/inferno.ts) and [fire-texture.ts](../apps/game-client/features/match/motion/effects/fire-texture.ts), with live reload in Design Preview.
 
 ### Author a cast sequence
+
+![Broken Fireball cast sequence from mana payment through the stack, target, impact, and graveyard](screenshots/match-animation/sequence-resolved.gif)
 
 1. Select **Cast sequence**. Choose the board density, seat, target and **Resolved** or **Countered**. **Play sequence** shows the whole action. Pause, scrub the playhead, enter an exact time, or jump to a named beat. The board restores the corresponding hand, stack, target and graveyard state when you seek backward.
 2. Open **Sequence editor** to set the beat durations, choose an existing impact recipe, or retime its projectile and burst. Changes are kept in this tab. **Import or export sequence** lets another contributor load the same validated versioned JSON. Default recipes live under `sequenceRecipes` in [animations.json](../apps/game-client/config/animations.json).
@@ -63,6 +67,8 @@ The [animation schema](../apps/game-client/config/animation-schema.ts) validates
 The client compares the old and new boards once per render. The server supplies a route when a card travels through a concealed endpoint, such as the opponent's hand. Cards hidden at both ends use anonymous backs. Nearby cards glide only when they can stay in their row without crossing. A land stack reserves room for tapped copies next to the untapped ones, so neighboring lands stay in place on tap or untap.
 
 ### Tune a Scorch death
+
+![A Scorched creature chars and disappears as embers travel toward the graveyard](screenshots/match-animation/cue-scorch.gif)
 
 1. Select **Scorch death** and click **Play cue** to see the creature leave the battlefield and the graveyard count increase.
 2. Open **Recipe editor** to see the matching recipe. Adjust the palette or each track's start and duration. Use **Inspect timeline** to jump to the char, embers or pile pulse.
