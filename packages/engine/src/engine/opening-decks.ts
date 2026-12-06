@@ -4,6 +4,7 @@ import type { RuntimeContext } from '../shared/runtime-context';
 import type { CardBlueprint, CardInstance } from '../types/card.types';
 import type { GameMutation } from '../types/game-mutation.types';
 import type { PlayerId } from '../types/game.room.types';
+import type { PlayerState } from '../types/game.player.types';
 
 export interface OpeningDeck {
   readonly cards: readonly CardBlueprint[];
@@ -12,7 +13,19 @@ export interface OpeningDeck {
 
 export interface OpeningDecks {
   readonly openingHandSize: number;
+  readonly mulligan?: boolean;
   readonly bySeat: Readonly<Record<PlayerId, OpeningDeck>>;
+}
+
+/** Shuffle the hand back and deal the same number once. The permutation is included in the resulting mutation. */
+export function redrawOpeningHand(player: PlayerState, context: RuntimeContext): GameMutation {
+  const move = (card: CardInstance, zone: 'library' | 'hand') => ({
+    ...card, state: { ...createCardState(card.blueprint, player.id, player.id, zone),
+      zoneRevision: (card.state.zoneRevision ?? 0) + 1 },
+  });
+  const deck = shuffle([...player.deck, ...player.hand.map(card => move(card, 'library'))], context.random);
+  const hand = Array.from({ length: player.hand.length }, () => move(deck.pop()!, 'hand'));
+  return { type: 'SET_PLAYER_ZONES', playerId: player.id, deck, hand, reason: 'mulligan' };
 }
 
 export function buildStartingCardMutations(

@@ -9,6 +9,7 @@ import presets from './gameplay-presets.json';
 export interface SetupConfig extends MatchRules {
   startingLife: number;
   openingHandSize: number;
+  openingMulligan?: boolean;
   shuffleDevelopmentDeck: boolean;
   developmentDeck: string[];
   playerDecks?: Record<string, string[]>;

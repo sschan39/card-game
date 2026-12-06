@@ -4,7 +4,7 @@ import { legalTarget, refreshTargeting } from '../features/match/decisions/targe
 import type { PlayerView, PlayerId, SnapshotMessage } from '@card-game/protocol';
 import type { CardView } from '@card-game/protocol';
 import type { Phase } from '@card-game/protocol';
-import type { DamageImpactView, EffectVisualView, ViewDelta } from '@card-game/protocol';
+import type { BoardFeedbackView, CardMoveView, DamageImpactView, EffectVisualView, ViewDelta } from '@card-game/protocol';
 import type { ActionOption } from '@card-game/protocol';
 import type { TargetPointer, TargetGroupView as TargetGroupDefinition } from '@card-game/protocol';
 type TargetingDefinition = TargetGroupDefinition['targeting'];
@@ -52,6 +52,8 @@ interface GameStore {
   viewUpdate: 'snapshot' | 'delta';
   lastImpacts?: DamageImpactView[];
   lastEffectVisuals?: EffectVisualView[];
+  lastCardMoves?: CardMoveView[];
+  lastFeedback?: BoardFeedbackView[];
   testContext: SnapshotMessage['testContext'];
   openingResult?: { firstPlayerId: string; picks: readonly [string, string] };
   lobbyRps?: SnapshotMessage['lobbyRps'];
@@ -145,6 +147,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       viewUpdate: 'delta',
       lastImpacts: delta.impacts,
       lastEffectVisuals: delta.effectVisuals,
+      lastCardMoves: delta.cardMoves,
+      lastFeedback: delta.feedback,
       targeting: refreshTargeting(get().targeting, nextRoom),
       combatSelection: reconciled,
       log: [...state.log, entry].slice(-GAME_LOG_LIMIT),
@@ -160,7 +164,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     // of the snapshot. Committed combat remains on room.combat.
     const log = restoredLog ?? (get().room?.roomId === room.roomId && get().room?.viewerId === room.viewerId && get().log.length
       ? get().log.filter(entry => entry.seq <= seq) : readGameLog(room.roomId, room.viewerId, seq));
-    set({ room, log, lastSeq: seq, roomSync: 'live', viewUpdate: 'snapshot', testContext, lobbyRps, openingResult: undefined, lastImpacts: undefined, lastEffectVisuals: undefined,
+    set({ room, log, lastSeq: seq, roomSync: 'live', viewUpdate: 'snapshot', testContext, lobbyRps, openingResult: undefined, lastImpacts: undefined, lastEffectVisuals: undefined, lastCardMoves: undefined, lastFeedback: undefined,
       targeting: refreshTargeting(null, room), contextMenu: null, pendingCard: null, combatSelection: EMPTY_COMBAT_SELECTION, combatNotification: null });
   },
 
@@ -169,7 +173,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (id !== get().roomId) set({
       roomId: id, room: null, lastSeq: 0, roomSync: 'waiting', viewUpdate: 'snapshot', testContext: undefined, lobbyRps: undefined, openingResult: undefined,
       opponentConnected: undefined, matchPaused: false,
-      log: [], logOpen: false, lastImpacts: undefined, lastEffectVisuals: undefined, autoPass: { enabled: false, passAt: null },
+      log: [], logOpen: false, lastImpacts: undefined, lastEffectVisuals: undefined, lastCardMoves: undefined, lastFeedback: undefined, autoPass: { enabled: false, passAt: null },
     });
   },
   setMyPlayerId: (id) => set({ myPlayerId: id }),
@@ -184,7 +188,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       roomSync: 'waiting',
       matchPaused: false,
       viewUpdate: 'snapshot',
-      lastImpacts: undefined, lastEffectVisuals: undefined,
+      lastImpacts: undefined, lastEffectVisuals: undefined, lastCardMoves: undefined, lastFeedback: undefined,
       testContext: undefined, lobbyRps: undefined, openingResult: undefined,
       myPlayerId: null,
       contextMenu: null,

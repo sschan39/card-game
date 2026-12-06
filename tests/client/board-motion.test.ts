@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DamageImpactView, EffectVisualView, MarkVisualView, PlayerView } from '@card-game/protocol';
 import { cardAnchor, measureAnchors, seatAnchor, stackAnchor } from '@client/features/match/motion/board-anchors';
 import { playImpact } from '@client/features/match/motion/impact-motion';
+import { playReflow } from '@client/features/match/motion/layout-motion';
+import { stageImpacts } from '@client/features/match/motion/motion-batches';
 import { effectMark, impactParts, motionTiming as timing } from '@client/config/animations';
 import settings from '@client/config/animations.json';
 
@@ -84,6 +86,9 @@ class Element {
   getBoundingClientRect() { return this.box; }
   querySelector() { return this.card; }
   querySelectorAll() { return this.anchors; }
+  matches(selector: string) {
+    return selector.split(', ').some(name => hasClass(this, name.slice(1)));
+  }
   closest(selector: string) { return selector === '.permanent-line, .hand-cards' ? this.scrollRow : this.viewport; }
   cloneNode() {
     const clone = new Element(this.box);
@@ -385,7 +390,11 @@ describe('board damage motion', () => {
     onPreferenceChange();
     publish(withLife(original, 'player1', 4), 6);
     commit();
-    expect(layer.children).toHaveLength(0);
+    expect(layer.children.map(element => element.textContent)).toEqual(['+1']);
+    expect(layer.children[0].motions[0].frames).toEqual([
+      { transform: 'translate(-50%, -105%)', opacity: 1 }, { transform: 'translate(-50%, -105%)', opacity: 1 },
+    ]);
+    layer.children[0].motions[0].finish();
     media.matches = false;
     publish(withLife(original, 'player1', 5), 7);
     commit();
@@ -407,6 +416,9 @@ it('animates a grouped token once, pulses the survivor, then removes the final g
   board.anchors = [group];
   commit();
   expect(group.motions.map(motion => motion.options.duration)).toEqual([320]);
+  const receipt = layer.children.find(effect => effect.dataset.feedback === 'arrival')!;
+  expect(receipt.textContent).toBe('+2 tokens');
+  receipt.motions[0].finish();
 
   publish({ ...room, battlefield: [second] }, 3);
   const survivor = anchor(secondKey, rect(), true);
@@ -511,13 +523,44 @@ it('plays anonymous backs for an opposing draw, caps the burst, and cleans up on
   publish(after, 2);
   board.anchors = [deck, anchor(seatAnchor('hand', opponent.id), rect(110, 30))];
   commit();
-  expect(layer.children.slice().sort((a, b) => Number(a.motions[0].options.delay) - Number(b.motions[0].options.delay))
+  expect(layer.children.filter(element => hasClass(element, 'board-flight')).sort((a, b) => Number(a.motions[0].options.delay) - Number(b.motions[0].options.delay))
     .map(element => [element.className, element.children.length, element.textContent, element.motions[0].options.delay]))
-    .toEqual([0, 1, 2].map(index => ['board-flight board-flight-back', 0, '', index * timing.hiddenDrawStaggerMs]));
+    .toEqual([0, 1, 2].map(index => ['board-flight board-flight-back', 0, '', index * timing.moveStaggerMs]));
+  expect(layer.children.find(element => element.dataset.feedback === 'arrival')?.textContent).toBe('+4 cards');
 
   publish(after, 3, 'snapshot');
   commit();
   expect(layer.children).toEqual([]);
+});
+
+it('glides same-row slots and leaves swaps or moves between rows at their final positions', () => {
+  const a = anchor('a');
+  const b = anchor('b');
+  a.className = b.className = 'permanent-slot';
+  const positions = (first: ReturnType<typeof rect>, second: ReturnType<typeof rect>) => new Map([
+    ['a', { element: dom(a), rect: first as DOMRect, card: null }],
+    ['b', { element: dom(b), rect: second as DOMRect, card: null }],
+  ]);
+  const before = positions(rect(15, 10), rect(65, 10));
+  expect(playReflow(before, positions(rect(5, 10), rect(55, 10)), new Set())).toHaveLength(2);
+  expect(a.motions[0].frames).toEqual([{ translate: '10px 0px' }, { translate: '0px 0px' }]);
+  expect(playReflow(before, positions(rect(65, 10), rect(15, 10)), new Set())).toEqual([]);
+  expect(playReflow(before, positions(rect(15, 75), rect(65, 10)), new Set())).toEqual([]);
+});
+
+it('aligns simultaneous travel to one contact and gives the next damage operation its own beat', () => {
+  const field = new Element();
+  field.anchors = [anchor('source', rect(0, 0), true), anchor('first', rect(100, 0), true), anchor('second', rect(150, 0), true)];
+  const anchors = measureAnchors(dom(field));
+  const sequence = stageImpacts([
+    { from: 'source', at: 'first', style: 'red', beat: 0 },
+    { at: 'second', style: 'neutral', beat: 0 },
+    { from: 'source', at: 'second', style: 'red', beat: 1 },
+  ], anchors, anchors);
+  const travel = fire.projectile!.durationMs;
+  expect(sequence.map(({ delay, contact }) => [delay, contact])).toEqual([
+    [0, travel], [travel, travel], [travel + timing.impactStaggerMs, travel * 2 + timing.impactStaggerMs],
+  ]);
 });
 
 it('does not draw a disappearing token when its anchor has no card face', () => {

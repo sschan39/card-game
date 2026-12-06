@@ -2,6 +2,7 @@ import { animationLibrary, setAnimationPalette, type DepartureRecipe } from '../
 import { animateOverlay } from '../animate-overlay';
 import { center, type Anchor } from '../board-anchors';
 import { playCanvasEffect, type Point } from './canvas-effect';
+import { playFlight } from '../card-motion';
 
 function charCard(origin: Anchor, face: HTMLElement, layer: HTMLElement, palette: DepartureRecipe['palette'],
   delay: number, duration: number, holdOrigin: boolean) {
@@ -74,6 +75,17 @@ export function playDeparture(recipe: DepartureRecipe, origin: Anchor, destinati
     const at = delay + step.atMs;
     if (step.piece === 'char-card') {
       animations.push(charCard(origin, origin.card, layer, recipe.palette, at, step.durationMs, holdOrigin));
+    } else if (step.piece === 'card-flight' && destination) {
+      const visual = document.createElement('div');
+      const face = destination.card ?? origin.card;
+      visual.className = 'board-flight board-departure-flight';
+      visual.style.width = `${face.offsetWidth || origin.rect.width}px`;
+      visual.append(face.cloneNode(true));
+      setAnimationPalette(visual, recipe.palette);
+      animations.push(playFlight(visual, origin, destination, layer, at, {
+        holdOrigin, landingFace: destination.tokenMembers ? undefined : destination.card ?? undefined,
+        toGraveyard: recipe.when.destination === 'graveyard', duration: step.durationMs, lift: step.lift,
+      }));
     } else if (step.piece === 'embers') {
       const animation = embers(origin, destination, layer, recipe, step.count, at, step.durationMs);
       if (animation) animations.push(animation);

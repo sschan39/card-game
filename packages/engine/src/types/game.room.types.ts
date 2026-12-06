@@ -12,6 +12,7 @@ import type { Phase, GameStatus } from './game.state.types';
 import type { DebugMode } from './debug-mode.types';
 
 export type PlayerId = PlayerState['id'];
+export type OpeningHands = Record<PlayerId, 'choosing' | 'redrawn' | 'kept'>;
 
 export interface PlayerLoss {
     playerId: PlayerId;
@@ -58,6 +59,8 @@ export interface MatchPosition {
     turnNumber?: number;
     /** Absent until the game ends. */
     outcome?: GameOutcome;
+    /** Present while both players finish their opening hand decisions. */
+    openingHands?: OpeningHands | null;
 
 	// Engine control state — disambiguates why priorityPlayerId may be null.
 	// 'waiting_for_player': a player holds (or should hold) the priority token

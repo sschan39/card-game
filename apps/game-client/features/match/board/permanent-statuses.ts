@@ -3,7 +3,7 @@ import { cardAnchor } from '../motion/board-anchors';
 
 interface PermanentStatusDetail {
   detail: string;
-  tone: 'counter' | 'scorch' | 'damage' | 'effect' | 'restriction';
+  tone: 'counter' | 'scorch' | 'damage' | 'effect' | 'restriction' | 'shield';
 }
 
 const durationLabels: Record<PermanentEffectView['duration'], string> = {
@@ -17,10 +17,11 @@ const signed = (value: number) => value > 0 ? `+${value}` : String(value);
 
 function describePermanentEffect(effect: PermanentEffectView): PermanentStatusDetail {
   const label = effect.kind === 'stats' ? `${signed(effect.power)}/${signed(effect.toughness)}`
-    : effect.kind === 'restriction' ? `Can't ${effect.action}` : effect.keyword;
+    : effect.kind === 'restriction' ? `Can't ${effect.action}`
+      : effect.kind === 'shield' ? effect.amount === undefined ? 'Damage shield' : `Damage shield ${effect.amount}` : effect.keyword;
   return {
     detail: [label, durationLabels[effect.duration], effect.sourceName].filter(Boolean).join(' · '),
-    tone: effect.kind === 'restriction' ? 'restriction' : 'effect',
+    tone: effect.kind === 'restriction' || effect.kind === 'shield' ? effect.kind : 'effect',
   };
 }
 

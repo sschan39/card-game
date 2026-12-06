@@ -50,6 +50,19 @@
   stroke-linecap: round;
 }
 .board-skill-links > path.is-draft { stroke: #a6ecff; stroke-dasharray: 5 4; }
+.board-skill-links > path[data-secondary] { opacity: .68; stroke-width: 1.5; }
+@media (prefers-reduced-motion: no-preference) {
+  .board-skill-links > path:not(.is-draft) {
+    animation: announce-board-link var(--line-in, 220ms) ease-out var(--line-wait, 0ms) backwards;
+  }
+  .board-stage:has(.board-flight[data-cast-flight]) .board-skill-links > path:not(.is-draft) {
+    animation-play-state: paused;
+  }
+  @keyframes announce-board-link {
+    from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+    to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  }
+}
 .board-stage [data-effect-target] {
   outline: 2px solid #ffde9b;
   outline-offset: 2px;

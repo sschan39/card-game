@@ -5,8 +5,9 @@ export const cardAnchor = (zone: 'hand' | 'battlefield', card: CardView) =>
   zone === 'battlefield' ? permanentAnchor(card.uuid, card.state.zoneRevision ?? 0)
     : `hand:${card.uuid}:${card.state.zoneRevision ?? 0}`;
 export const stackAnchor = (uuid: string) => `stack:${uuid}`;
-export const seatAnchor = (zone: 'deck' | 'hand' | 'graveyard' | 'exile' | 'life', id: string) => `${zone}-seat:${id}`;
+export const seatAnchor = (zone: 'deck' | 'hand' | 'graveyard' | 'exile' | 'life' | 'mana', id: string) => `${zone}-seat:${id}`;
 export const STACK_LANE = 'stack-lane';
+export const TABLE_CENTER = 'table-center';
 
 export function impactAnchor(reference: ImpactAnchor): string {
   switch (reference.kind) {
@@ -18,6 +19,13 @@ export function impactAnchor(reference: ImpactAnchor): string {
 
 export type Anchor = { element: HTMLElement; rect: DOMRect; card: HTMLElement | null; tokenMembers?: string[] };
 export type Anchors = Map<string, Anchor>;
+
+/** A target that regrouped still receives this outcome in its previous individual slot. */
+export function motionAnchor(key: string, before: Anchors, after: Anchors) {
+  const previous = before.get(key);
+  const current = after.get(key);
+  return current?.tokenMembers && previous ? previous : current ?? previous;
+}
 
 export function center(rect: DOMRect) {
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };

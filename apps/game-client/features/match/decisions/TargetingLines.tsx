@@ -1,7 +1,8 @@
-import { useId, useLayoutEffect, useState, type RefObject } from 'react';
+import { useId, useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react';
 import type { PlayerView, TargetPointer } from '@card-game/protocol';
 import { useGameStore } from '../../../store/gameStore';
 import { cardAnchor, center, measureAnchors, seatAnchor, stackAnchor } from '../motion/board-anchors';
+import { motionTiming } from '../../../config/animations';
 
 function targetAnchor(room: PlayerView, pointer: TargetPointer) {
   if (pointer.stackUuid) return stackAnchor(pointer.stackUuid);
@@ -14,7 +15,7 @@ function targetAnchor(room: PlayerView, pointer: TargetPointer) {
   return handCard ? cardAnchor('hand', handCard) : undefined;
 }
 
-type Link = { from: string; to: string; kind: 'attack' | 'block' | 'skill'; draft?: boolean };
+type Link = { from: string; to: string; kind: 'attack' | 'block' | 'skill'; draft?: boolean; order?: number };
 type Line = { id: string; link: Link; x: number; y: number; length: number; angle: number; curve?: string };
 
 function skillCurve(x: number, y: number, endX: number, endY: number) {
@@ -96,9 +97,9 @@ export function TargetingLines({ board, room, stackPreview }: {
       if (!group.blocked && !group.blockers.length && !pending.length) attack(from);
     }
     const effect = room.stack.find(entry => entry.uuid === stackPreview) ?? room.stack[room.stack.length - 1];
-    if (!targeting && effect && !effect.countered && !effect.fizzled) for (const pointer of effect.targets ?? []) {
+    if (!targeting && effect && !effect.countered && !effect.fizzled) for (const [order, pointer] of (effect.targets ?? []).entries()) {
       const to = targetAnchor(room, pointer);
-      if (to) links.push({ from: stackAnchor(effect.uuid), to, kind: 'skill' });
+      if (to) links.push({ from: stackAnchor(effect.uuid), to, kind: 'skill', order });
     }
 
     const source = targeting?.zone === 'hand'
@@ -115,6 +116,7 @@ export function TargetingLines({ board, room, stackPreview }: {
     let hover: string | undefined;
     let frame = 0;
     let marked = new Set<HTMLElement>();
+    const moving = new Set<Element>();
     const draw = () => {
       frame = 0;
       const anchors = measureAnchors(stage);
@@ -153,6 +155,8 @@ export function TargetingLines({ board, room, stackPreview }: {
       for (const element of nextMarked) if (!marked.has(element)) element.setAttribute('data-effect-target', '');
       marked = nextMarked;
       setLines(nextLines);
+      for (const element of moving) if (!element.isConnected) moving.delete(element);
+      if (moving.size) schedule();
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(draw); };
     const pointAt = (event: Event) => {
@@ -161,6 +165,12 @@ export function TargetingLines({ board, room, stackPreview }: {
       schedule();
     };
     const clear = () => { hover = undefined; schedule(); };
+    const move = (event: TransitionEvent) => {
+      if (event.propertyName !== 'translate' || !(event.target instanceof Element)) return;
+      if (event.type === 'transitionrun') moving.add(event.target);
+      else moving.delete(event.target);
+      schedule();
+    };
     const resize = new ResizeObserver(schedule);
     resize.observe(stage);
     for (const lane of stage.querySelectorAll('.permanent-front, .permanent-resource-lane, .board-stack, .hand-cards')) resize.observe(lane);
@@ -170,6 +180,9 @@ export function TargetingLines({ board, room, stackPreview }: {
     stage.addEventListener('pointerleave', clear);
     stage.addEventListener('scroll', schedule, true);
     stage.addEventListener('transitionend', schedule);
+    stage.addEventListener('transitionrun', move);
+    stage.addEventListener('transitionend', move);
+    stage.addEventListener('transitioncancel', move);
     return () => {
       resize.disconnect();
       cancelAnimationFrame(frame);
@@ -179,6 +192,9 @@ export function TargetingLines({ board, room, stackPreview }: {
       stage.removeEventListener('pointerleave', clear);
       stage.removeEventListener('scroll', schedule, true);
       stage.removeEventListener('transitionend', schedule);
+      stage.removeEventListener('transitionrun', move);
+      stage.removeEventListener('transitionend', move);
+      stage.removeEventListener('transitioncancel', move);
     };
   }, [board, room, targeting, selection, stackPreview]);
 
@@ -188,7 +204,10 @@ export function TargetingLines({ board, room, stackPreview }: {
       <defs><marker id={marker} viewBox="0 0 10 8" refX="9" refY="4" markerWidth="10" markerHeight="8"
         orient="auto" markerUnits="userSpaceOnUse"><path d="M 0 0 L 10 4 L 0 8 L 2 4 Z" fill="context-stroke" /></marker></defs>
       {lines.filter(line => line.curve).map(line => <path key={line.id} d={line.curve}
-        className={line.link.draft ? 'is-draft' : undefined} markerEnd={`url(#${marker})`} />)}
+        pathLength={line.link.draft ? undefined : 1} data-secondary={!!line.link.order || undefined}
+        className={line.link.draft ? 'is-draft' : undefined}
+        style={{ '--line-in': `${motionTiming.targetRevealMs}ms`, '--line-wait': `${Math.min(line.link.order ?? 0, 3) * 38}ms` } as CSSProperties}
+        markerEnd={`url(#${marker})`} />)}
     </svg>
     {lines.filter(line => !line.curve).map(line => <span key={line.id} data-kind={line.link.kind} className={line.link.draft ? 'is-draft' : undefined} style={{
       left: line.x, top: line.y, width: line.length, transform: `rotate(${line.angle}rad)`,

@@ -42,6 +42,7 @@ describe('actual server routing', { timeout: 15_000 }, () => {
   let initSpy: ReturnType<typeof vi.spyOn>;
   let disposeSpy: ReturnType<typeof vi.spyOn>;
   let clearSpy: ReturnType<typeof vi.spyOn>;
+  let openingMulligan = false;
 
   beforeAll(async () => {
     process.env.PORT = '0';
@@ -84,7 +85,8 @@ describe('actual server routing', { timeout: 15_000 }, () => {
       roomTimers.push(timer);
       return timer;
     }) as typeof setTimeout);
-    live = createGameApplication({ settings: { ...authConfig, guestRateLimit: { ...authConfig.guestRateLimit, limit: 500 } }, gameplay: () => ({ setup: gameConfig.setup, debugMode: gameConfig.debugMode }) });
+    live = createGameApplication({ settings: { ...authConfig, guestRateLimit: { ...authConfig.guestRateLimit, limit: 500 } },
+      gameplay: () => ({ setup: { ...gameConfig.setup, openingMulligan }, debugMode: gameConfig.debugMode }) });
     await live.ready;
     live.server.listen(0, '127.0.0.1');
     if (!live.server.listening) await new Promise<void>(resolve => live.server.once('listening', resolve));
@@ -156,12 +158,13 @@ describe('actual server routing', { timeout: 15_000 }, () => {
 
   const authoritative = (view: { room?: PlayerView }) => observed.get(view.room!.roomId)!.roomState;
 
-  async function match(prefix: string, useFixture = true) {
+  async function match(prefix: string, useFixture = true, opening?: (match: Match) => Promise<void>) {
     const a = await client(`${prefix}1`);
     const b = await client(`${prefix}2`);
     const created = once<{ roomId: string }>(a.socket, 'roomCreated');
+    openingMulligan = !!opening;
     a.socket.emit('createRoom', { protocolVersion: 1 });
-    const { roomId } = await created;
+    const { roomId } = await created.finally(() => { openingMulligan = false; });
     await vi.waitFor(() => expect(a.room?.status).toBe('waiting'), { timeout: 2500 });
     const oldEngine = observed.get(roomId)!;
     if (useFixture) oldEngine.roomState.players[a.playerId].life = 17;
@@ -176,8 +179,9 @@ describe('actual server routing', { timeout: 15_000 }, () => {
     b.socket.emit('submitRps', { protocolVersion: 1, roomId, pick: 'rock' });
     await vi.waitFor(() => {
       expect(a.room?.status).toBe('playing');
-      expect(b.room?.phase).toBe('upkeepStep');
+      expect(b.room?.phase).toBe(opening ? 'stateTurnStart' : 'upkeepStep');
     }, { timeout: 2500 });
+    if (opening) await opening({ a, b, roomId, oldEngine, engine: observed.get(roomId)!, p1: a.playerId, p2: b.playerId });
     for (let step = 0; step < 2; step++) {
       await action({ a, b, roomId } as Match, a, 'pass_priority');
       await action({ a, b, roomId } as Match, b, 'pass_priority');
@@ -192,6 +196,40 @@ describe('actual server routing', { timeout: 15_000 }, () => {
     expect(a.room!.activeTurnPlayerId).toBe(a.playerId);
     return { a, b, roomId, oldEngine, engine: observed.get(roomId)!, p1: a.playerId, p2: b.playerId };
   }
+
+  it('redraws one opening hand privately, waits for both keeps, and reaches ordinary play', async () => {
+    const m = await match('opening-redraw', false, async opening => {
+      const { a, b, p1, p2 } = opening;
+      const hand = a.room!.players[p1].hand;
+      const count = hand.length;
+      expect(a.room!.openingHand).toEqual({ kept: false, canRedraw: true });
+      expect(b.room!.openingHand).toEqual({ kept: false, canRedraw: true });
+      expect(a.room!.priorityPlayerId).toBeNull();
+      await action(opening, a, 'mulligan');
+      expect(a.room!.players[p1].hand).toHaveLength(count);
+      expect(a.room!.openingHand).toEqual({ kept: false, canRedraw: false });
+      expect(b.room!.players[p1].hand).toEqual([]);
+      expect(b.room!.players[p1].handCount).toBe(count);
+      for (const card of [...hand, ...a.room!.players[p1].hand]) expect(JSON.stringify(b.packets)).not.toContain(card.uuid);
+      for (const view of [a, b]) expect(view.deltas.flatMap(delta => delta.feedback ?? [])).toContainEqual({
+        kind: 'mulligan', amount: count, target: { kind: 'zone', zone: 'deck', playerId: p1 },
+      });
+      expect(a.room!.legalActions?.actions).not.toContain('mulligan');
+      expect(b.room!.legalActions?.actions).toContain('mulligan');
+      await action(opening, b, 'keep_opening');
+      expect(b.room!.openingHand?.kept).toBe(true);
+      expect(b.room!.players[p2].handCount).toBe(count);
+      expect(a.room!.priorityPlayerId).toBeNull();
+      await action(opening, a, 'keep_opening');
+      expect(a.room!.openingHand).toBeUndefined();
+      expect(b.room!.openingHand).toBeUndefined();
+      expect(a.room!.phase).toBe('upkeepStep');
+    });
+    expect(m.a.room!.phase).toBe('stateMainPhase');
+    await action(m, m.b, 'concede');
+    expect(m.a.room!.outcome).toMatchObject({ type: 'win', winnerId: m.p1 });
+    expect(m.b.room!.outcome).toEqual(m.a.room!.outcome);
+  }, 20_000);
 
   type Match = Awaited<ReturnType<typeof match>>;
   function card(ownerId: string, id = 'empire-servant'): CardInstance {
@@ -289,6 +327,11 @@ describe('actual server routing', { timeout: 15_000 }, () => {
       expect(view.room!.players[m.p2].graveyard.map(card => card.uuid)).toContain(victim.uuid);
       expect(view.room!.players[m.p1].graveyard.filter(card => card.uuid === handWolf.uuid)).toHaveLength(1);
       const deltas = view.deltas.slice(starts[index]), notifications = deltas.flatMap(delta => delta.notifications ?? []);
+      if (view === m.b) {
+        expect(deltas.flatMap(delta => delta.cardMoves ?? [])).toContainEqual({
+          from: { zone: 'hand', playerId: m.p1 }, to: { zone: 'graveyard', playerId: m.p1 }, cardUuid: handWolf.uuid,
+        });
+      }
       expect(deltas.every(delta => delta.batches === undefined)).toBe(true);
       expect(deltas.flatMap(delta => delta.changes).filter(change => change.path === 'stack' && Array.isArray(change.value)).every(change => (change.value as unknown[]).length === 0)).toBe(true);
       expect(notifications.filter(event => event.eventId === 'ACTION_RESOLVED').map(event => event.summary)).toEqual(expect.arrayContaining([
@@ -330,9 +373,15 @@ describe('actual server routing', { timeout: 15_000 }, () => {
     expect(own).not.toHaveProperty('continuation'); expect(own.options[0]).not.toHaveProperty('value');
     await action(m, m.a, 'choose', { choiceId: own.id, choices: [own.options[0].id] });
     expect(m.b.room!.stack[0].source?.uuid).toBe(spell.uuid);
+    expect(m.b.deltas.flatMap(delta => delta.cardMoves ?? [])).toContainEqual({
+      from: { zone: 'hand', playerId: m.p1 }, to: { zone: 'stack', playerId: m.p1 }, cardUuid: spell.uuid,
+    });
     await action(m, m.a, 'resolve_stack');
     expect(m.a.room!.players[m.p1].hand.map(c => c.uuid)).toEqual([drawn.uuid]);
     expect(m.b.room!.players[m.p1].hand).toEqual([]); expect(m.b.room!.players[m.p1].handCount).toBe(1);
+    const draw = { from: { zone: 'library', playerId: m.p1 }, to: { zone: 'hand', playerId: m.p1 } };
+    expect(m.a.deltas.flatMap(delta => delta.cardMoves ?? [])).toContainEqual({ ...draw, cardUuid: drawn.uuid });
+    expect(m.b.deltas.flatMap(delta => delta.cardMoves ?? [])).toContainEqual({ ...draw, count: 1 });
     m.a.socket.disconnect(); const recovered = await client(m.p1, m.roomId);
     await vi.waitFor(() => expect(recovered.room).toEqual(JSON.parse(JSON.stringify(buildPlayerView(m.engine.roomState, m.p1)))));
     for (const view of [m.a, m.b, recovered]) {
@@ -430,6 +479,10 @@ describe('actual server routing', { timeout: 15_000 }, () => {
     const choice = authoritative(m.a).pendingChoice!;
     expect(choice.kind).toBe('search'); if (choice.kind === 'number') throw new Error('Expected search');
     expect(authoritative(m.b).pendingChoice).toEqual(choice);
+    expect(m.a.deltas.flatMap(delta => delta.feedback ?? [])).toContainEqual({
+      kind: 'search', amount: 1, target: { kind: 'zone', zone: 'deck', playerId: m.p1 },
+    });
+    expect(m.b.deltas.flatMap(delta => delta.feedback ?? []).some(cue => cue.kind === 'search')).toBe(false);
     const selected = choice.options[0]; expect(selected).toBeTruthy();
     const uuid = (selected.value as { cardUuid: string }).cardUuid;
     expect(uuid, JSON.stringify(selected)).toBeTruthy();
@@ -441,6 +494,8 @@ describe('actual server routing', { timeout: 15_000 }, () => {
       expect(view.room!.players[m.p1].graveyard.some(c => c.uuid === spell.uuid)).toBe(true);
       expect(view.room!.players[m.p1].mana.green).toBe(0);
       expect(authoritative(view).pendingChoice).toBeNull(); expect(view.room!.stack).toEqual([]);
+      expect(view.deltas.flatMap(delta => delta.feedback ?? []).filter(cue => cue.kind === 'shuffle'))
+        .toEqual([{ kind: 'shuffle', amount: 1, target: { kind: 'zone', zone: 'deck', playerId: m.p1 } }]);
     }
     const events = vi.mocked(EventBus.prototype.emit).mock.calls.map(([event]) => event).filter(e => e.roomId === m.roomId);
     expect(events.some(e => e.eventId === 'LIBRARY_SHUFFLED')).toBe(true);

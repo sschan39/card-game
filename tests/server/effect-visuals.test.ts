@@ -65,7 +65,9 @@ it.each(recipes)('projects $color $kind from resolving $spell', ({ color, spell,
     const expectedTarget = kind === 'draw' || kind === 'heal'
       ? [{ kind: 'player', playerId: 'player1' }]
       : battlefield.map(value => ({ kind: 'permanent', cardUuid: value.uuid, zoneRevision: 0 }));
-    expect(view.effectVisuals).toEqual(expectedTarget.map(target => ({ kind, target, color })));
+    expect(view.effectVisuals?.filter(cue => cue.kind !== 'departure')).toEqual(expectedTarget.map(target => ({ kind, target, color })));
+    if (kind === 'destroy') expect(view.effectVisuals?.filter(cue => cue.kind === 'departure')).toEqual(
+      expectedTarget.map(target => ({ kind: 'departure', cause: 'destroy', destination: 'graveyard', target })));
     expect(JSON.stringify(view.effectVisuals)).not.toContain(hiddenDraw);
   } finally {
     engine.dispose();

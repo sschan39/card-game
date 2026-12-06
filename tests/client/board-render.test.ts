@@ -139,6 +139,7 @@ describe('battlefield board', () => {
     const anchors = [...html.matchAll(/data-board-anchor="([^"]+)"/g)].map(([, anchor]) => anchor);
     expect(anchors).toEqual([
       'battlefield:player2-Artifact:0', 'battlefield:player2-Creature:0',
+      'table-center',
       'battlefield:player1-Creature:0', 'battlefield:player1-Artifact:0',
     ]);
   });
@@ -156,7 +157,8 @@ describe('battlefield board', () => {
     lands.push(permanent('other-land', { name: 'Island' }));
     lands[0].state.summoningSickness = true;
     const stacked = renderBattlefield(lands);
-    expect(stacked.match(/permanent-slot/g)).toHaveLength(2);
+    expect(stacked.match(/permanent-slot/g)).toHaveLength(3);
+    expect(stacked).toContain('land-slot-reserve');
     expect(stacked.match(/class="card-stack-layer"/g)).toHaveLength(3);
     expect(stacked.match(/class="card(?: |")/g)).toHaveLength(2);
     expect(stacked).toContain('×8');
@@ -165,6 +167,7 @@ describe('battlefield board', () => {
     lands[1].state.isTapped = true;
     const split = renderBattlefield(lands);
     expect(split.match(/permanent-slot/g)).toHaveLength(3);
+    expect(split).not.toContain('land-slot-reserve');
     expect(split).toContain('×6');
     expect(split).toContain('×2');
     expect(split).toContain('data-board-token-members="battlefield:land-1:0"');

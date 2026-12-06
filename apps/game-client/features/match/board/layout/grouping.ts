@@ -133,16 +133,16 @@ export function groupIdenticalPermanents(cards: readonly CardView[], attachments
 }
 
 /** Keep tapped copies next to their untapped stack, in each land's battlefield order. */
-export function orderLandStacks(stacks: readonly PermanentStack[]): PermanentStack[] {
-  const byLand = new Map<string, PermanentStack[]>();
-  for (const stack of stacks) {
-    const card = stack.cards[0];
-    const land = JSON.stringify([card.definitionId, card.name]);
-    const siblings = byLand.get(land);
-    if (siblings) siblings.push(stack);
-    else byLand.set(land, [stack]);
-  }
-  return [...byLand.values()].flatMap(siblings => siblings.sort((a, b) =>
-    Number(!!a.cards[0].state.isTapped) - Number(!!b.cards[0].state.isTapped),
-  ));
+export function planLandStacks(cards: readonly CardView[], attachments?: ReadonlyMap<string, readonly CardView[]>,
+  separate?: ReadonlySet<string>): (PermanentStack | null)[] {
+  const normalized = cards.map(card => card.state.isTapped
+    ? { ...card, state: { ...card.state, isTapped: false } } : card);
+  const original = new Map(cards.map(card => [card.uuid, card]));
+  return groupIdenticalPermanents(normalized, attachments, separate).flatMap(group => {
+    const siblings: (PermanentStack | null)[] = groupIdenticalPermanents(group.cards.map(card => original.get(card.uuid)!))
+      .sort((a, b) => Number(a.cards[0].state.isTapped) - Number(b.cards[0].state.isTapped));
+    // A group can split when some copies tap. Keep that space beside the group.
+    if (group.cards.length > 1 && siblings.length === 1) siblings.push(null);
+    return siblings;
+  });
 }

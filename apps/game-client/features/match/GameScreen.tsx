@@ -1,11 +1,13 @@
 import { useGameStore } from '../../store/gameStore';
-import { useEffect, useRef, useState } from 'react';
-import type { PlayerView } from '@card-game/protocol';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ACTION_IDS, type PlayerView } from '@card-game/protocol';
 import { useGameActions } from '../../hooks/useGameActions';
-import { CardBack, usePageEntrance } from '@card-game/ui';
+import { CardBack, reducedMotionQuery, usePageEntrance } from '@card-game/ui';
 import { useMatchConnection } from '../../match-connection';
 import { getAutoPassPreference } from '../../session';
 import { useBoardMotion } from './motion/useBoardMotion';
+import type { ImpactSound } from './motion/impact-motion';
+import { feedbackLabel } from './motion/feedback-motion';
 import { useMatchAudio } from './audio/useMatchAudio';
 import { TargetingLines } from './decisions/TargetingLines';
 import { STACK_LANE } from './motion/board-anchors';
@@ -26,7 +28,9 @@ import CardObservations from './cards/CardObservations';
 import RoomControls from './decisions/RoomControls';
 import { GraveyardPanel, type GraveyardSelection } from './cards/Graveyards';
 
-function matchResult(outcome: PlayerView['outcome'], viewerId: string | null) {
+function matchResult(outcome: PlayerView['outcome'], viewerId: string | null): {
+  kind: 'victory' | 'defeat' | 'draw'; title: string; reason?: string;
+} {
   if (!outcome) return { kind: 'draw', title: 'Game over' };
   if (outcome.type === 'draw') {
     return { kind: 'draw', title: 'Draw', reason: 'Both players lost on the same turn.' };
@@ -49,12 +53,13 @@ export default function GameScreen({ leaving = false }: { leaving?: boolean } = 
   const room = useGameStore((s) => s.room);
   const roomSync = useGameStore((s) => s.roomSync);
   const targeting = useGameStore((s) => s.targeting);
+  const feedback = useGameStore((s) => s.lastFeedback);
   const matchPaused = useGameStore((s) => s.matchPaused);
   const myPlayerId = useGameStore((s) => s.myPlayerId);
   const [graveyard, setGraveyard] = useState<GraveyardSelection | null>(null);
   const [stackPreview, setStackPreview] = useState<string | null>(null);
   const { socket, recover, playtest } = useMatchConnection();
-  const { leaveRoom, setAutoPass } = useGameActions();
+  const { leaveRoom, setAutoPass, playerAction } = useGameActions();
   const prioritySession = useRef<string | null>(null);
   const connectionId = socket.id;
   const roomId = room?.roomId;
@@ -72,8 +77,14 @@ export default function GameScreen({ leaving = false }: { leaving?: boolean } = 
   const resultButton = useRef<HTMLButtonElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const effects = useRef<HTMLDivElement>(null);
+  const lastContact = useRef(0);
+  const announcedOutcome = useRef<PlayerView['outcome']>(undefined);
   const sound = useMatchAudio();
-  useBoardMotion(stage, effects, room, sound.impactAt);
+  const impactAt = useCallback((delay: number, cue?: ImpactSound) => {
+    lastContact.current = performance.now() + delay;
+    sound.impactAt(delay, cue);
+  }, [sound.impactAt]);
+  useBoardMotion(stage, effects, room, impactAt);
   /* Every seat, the field and the hand read from `room`, which starts null: the board
      that mounts before the snapshot is an empty shell. The entrance therefore waits
      for the live sync, and the skeleton below holds the geometry in the meantime. */
@@ -83,15 +94,32 @@ export default function GameScreen({ leaving = false }: { leaving?: boolean } = 
   const result = gameOver ? matchResult(room?.outcome, myPlayerId) : null;
   const showResult = gameOver && reviewedRoom !== room?.roomId;
   useEffect(() => {
-    if (!gameOver) return;
+    if (!gameOver) {
+      setReviewedRoom(null);
+      announcedOutcome.current = undefined;
+      return;
+    }
     if (showResult) {
-      const dialog = resultDialog.current;
-      if (dialog && !dialog.open) dialog.showModal();
-      resultHeading.current?.focus();
+      const live = useGameStore.getState().viewUpdate === 'delta';
+      const open = () => {
+        const dialog = resultDialog.current;
+        if (dialog && !dialog.open) dialog.showModal();
+        if (live && result && room?.outcome && room.outcome !== announcedOutcome.current) {
+          announcedOutcome.current = room.outcome;
+          sound.playResult(result.kind);
+        }
+        resultHeading.current?.focus();
+      };
+      const delay = live && !reducedMotionQuery()?.matches ? Math.max(0, lastContact.current - performance.now() + 90) : 0;
+      if (delay > 0) {
+        const timer = window.setTimeout(open, delay);
+        return () => window.clearTimeout(timer);
+      }
+      open();
     } else {
       resultButton.current?.focus();
     }
-  }, [gameOver, showResult]);
+  }, [gameOver, showResult, result?.kind, room?.outcome, sound.playResult]);
   const unavailable = roomSync !== 'live' || matchPaused;
   const choiceOpen = !!room?.pendingChoice;
   const ownsChoice = room?.pendingChoice && room.pendingChoice.playerId === myPlayerId;
@@ -142,11 +170,13 @@ export default function GameScreen({ leaving = false }: { leaving?: boolean } = 
               </>
             )}
           </div>
-          <div className="board-seat board-top" data-active-turn={room?.status === 'playing' && room.activeTurnPlayerId !== myPlayerId}><OpponentInfo targetingEnabled={!blocked} openGraveyard={setGraveyard} /></div>
+          <div className="board-seat board-top" data-active-turn={room?.status === 'playing' && room.activeTurnPlayerId !== myPlayerId}
+            data-priority={playing && !!room.priorityPlayerId && room.priorityPlayerId !== myPlayerId || undefined}><OpponentInfo targetingEnabled={!blocked} openGraveyard={setGraveyard} /></div>
           <div className="board-field" inert={lockCards}>
             <Battlefield center={<CombatDisplay />} />
           </div>
-          <div className="board-seat board-bottom" data-active-turn={room?.status === 'playing' && room.activeTurnPlayerId === myPlayerId}><PlayerInfo targetingEnabled={!blocked} openGraveyard={setGraveyard} /></div>
+          <div className="board-seat board-bottom" data-active-turn={room?.status === 'playing' && room.activeTurnPlayerId === myPlayerId}
+            data-priority={playing && !!room.priorityPlayerId && room.priorityPlayerId === myPlayerId || undefined}><PlayerInfo targetingEnabled={!blocked} openGraveyard={setGraveyard} /></div>
           <aside className="board-rail" aria-label="Stack and match history">
             <div className="board-rail-history">
               <div className="board-stack" data-board-anchor={STACK_LANE} inert={blocked}>
@@ -161,7 +191,12 @@ export default function GameScreen({ leaving = false }: { leaving?: boolean } = 
           <div className="board-command"
             data-phase-dock={room?.status === 'playing' && !ownsChoice && (blocked || !targeting) || undefined}
             inert={unavailable}>
-            {!blocked && targeting ? <TargetSelector />
+            {room?.openingHand ? <section className="opening-hand-actions" aria-label="Opening hand">
+              {room.openingHand.kept ? <span role="status">Opponent choosing hand</span> : <>
+                {room.openingHand.canRedraw && <button type="button" onClick={() => playerAction(ACTION_IDS.mulligan)}>Redraw once</button>}
+                <button type="button" className="primary-action" onClick={() => playerAction(ACTION_IDS.keepOpening)}>Keep hand</button>
+              </>}
+            </section> : !blocked && targeting ? <TargetSelector />
               : !gameOver && ownsChoice ? <div className="board-command-choice"><ChoicePanel /></div>
               : room?.status === 'playing' && <PhaseBar />}
           </div>
@@ -169,6 +204,10 @@ export default function GameScreen({ leaving = false }: { leaving?: boolean } = 
             <Hand />
           </div>
           {room?.status === 'playing' && <TargetingLines board={stage} room={room} stackPreview={stackPreview} />}
+          <div className="sr-only" role="status">
+            {feedback?.filter(cue => cue.kind === 'countered' || cue.kind === 'lost-target' || cue.kind === 'prevented')
+              .map(feedbackLabel).join('. ')}
+          </div>
           <div className="board-effects" ref={effects} aria-hidden="true" inert />
         </div>
         {!blocked && !choiceOpen && <ContextMenu />}

@@ -1,7 +1,13 @@
-import { center, type Anchor, type Anchors } from './board-anchors';
+import { cardArt } from '@card-game/ui';
+import { center, motionAnchor, type Anchor, type Anchors } from './board-anchors';
 import type { BoardCue } from './board-transitions';
 import { animateOverlay } from './animate-overlay';
 import { motionTiming as timing } from '../../../config/animations';
+
+const pulseColors = {
+  scorch: '#ff9253', status: '#8edbff', weakening: '#f09a93',
+  expire: '#a6a6bd', mana: '#f7ce6e', shield: '#8af3ff',
+};
 
 export function playTokenCue(kind: 'token-appear' | 'token-cease', anchor: Anchor, after: Anchors, layer: HTMLElement, delay: number, holdOrigin = true) {
   if (kind === 'token-appear') {
@@ -31,10 +37,11 @@ export function playTokenCue(kind: 'token-appear' | 'token-cease', anchor: Ancho
 }
 
 export function playFlight(visual: HTMLElement, origin: Anchor, destination: Anchor, layer: HTMLElement, delay: number,
-  { landingFace, holdOrigin = false, toGraveyard = false }: { landingFace?: HTMLElement; holdOrigin?: boolean; toGraveyard?: boolean } = {}) {
+  { landingFace, holdOrigin = false, toGraveyard = false, lift = false,
+    duration = toGraveyard ? timing.graveyardFlightMs : timing.cardFlightMs }:
+    { landingFace?: HTMLElement; holdOrigin?: boolean; toGraveyard?: boolean; duration?: number; lift?: boolean } = {}) {
   const start = center(origin.rect);
   const end = center(destination.rect);
-  const duration = toGraveyard ? timing.graveyardFlightMs : timing.cardFlightMs;
   const position = (x: number, y: number, scale: number) =>
     `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${scale})`;
   const graveyardFit = Math.min(1, destination.rect.width / origin.rect.width, destination.rect.height / origin.rect.height);
@@ -47,6 +54,7 @@ export function playFlight(visual: HTMLElement, origin: Anchor, destination: Anc
     { transform: settled, opacity: 0 },
   ] : [
     { transform: position(start.x, start.y, origin.card ? 0.9 : 0.55), opacity: 0.9 },
+    ...(lift ? [{ transform: position(start.x, start.y - 14, origin.card ? .96 : .65), opacity: 1, offset: .19 }] : []),
     { transform: position(start.x + (end.x - start.x) * .82, start.y + (end.y - start.y) * .82 - 14, 1), opacity: 1, offset: .66 },
     { transform: position(end.x, end.y, destination.card ? 1 : .55), opacity: 0 },
   ];
@@ -63,16 +71,52 @@ export function playFlight(visual: HTMLElement, origin: Anchor, destination: Anc
   return animation;
 }
 
-export function playCue(cue: Exclude<BoardCue, { kind: 'token-appear' | 'token-cease' | 'draw-hidden' }>, before: Anchors, after: Anchors, layer: HTMLElement, delay = 0, holdOrigin = false) {
+export function playCue(cue: Exclude<BoardCue, { kind: 'token-appear' | 'token-cease' }>, before: Anchors, after: Anchors,
+  layer: HTMLElement, delay = 0, holdOrigin = false, still = false) {
+  if (cue.kind === 'tap') {
+    const slot = after.get(cue.at);
+    if (!slot?.card) return;
+    const joinsStack = slot.tokenMembers?.some(member =>
+      member !== cue.at && before.get(member)?.element === slot.element);
+    if (joinsStack || !slot.element.matches('.permanent-slot')) {
+      return playCue({ kind: 'pulse', at: cue.at }, before, after, layer);
+    }
+    const tilt = 'var(--battlefield-tapped-tilt)';
+    return slot.card.animate([
+      { transform: cue.tapped ? 'none' : tilt },
+      { transform: cue.tapped ? tilt : 'none' },
+    ], { duration: timing.tapMs, easing: 'ease-out' });
+  }
+
   if (cue.kind === 'pulse') {
-    const color = cue.tone === 'scorch' ? '#ff9253' : cue.tone === 'status' ? '#8edbff' : '#e8cb7d';
+    const color = cue.tone ? pulseColors[cue.tone] : '#e8cb7d';
     return after.get(cue.at)?.element.animate([
       { boxShadow: `inset 0 0 0 1px ${color}, 0 0 1.25rem ${color}77` },
       { boxShadow: 'inset 0 0 0 1px transparent, 0 0 0.15rem transparent' },
     ], { duration: timing.statusPulseMs, easing: 'ease-out' });
   }
 
-  const destination = cue.kind === 'number' ? after.get(cue.at) ?? before.get(cue.at) : after.get(cue.to);
+  if (cue.kind === 'connection') {
+    const origin = before.get(cue.from) ?? after.get(cue.from);
+    const arrival = after.get(cue.at);
+    if (!origin || !arrival) return;
+    const start = center(origin.rect);
+    const end = center(arrival.rect);
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const visual = document.createElement('div');
+    visual.className = 'board-attachment-link';
+    visual.dataset.release = String(!!cue.release);
+    visual.style.left = `${start.x}px`;
+    visual.style.top = `${start.y}px`;
+    visual.style.width = `${Math.max(4, Math.hypot(dx, dy))}px`;
+    visual.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+    return animateOverlay(layer, visual, [
+      { scale: '.1 1', opacity: .2 }, { scale: '1 1', opacity: .9, offset: .48 }, { scale: '1 1', opacity: 0 },
+    ], { duration: timing.connectionMs, easing: 'ease-out' });
+  }
+
+  const destination = cue.kind === 'number' ? motionAnchor(cue.at, before, after) : after.get(cue.to);
   if (!destination) return;
   const end = center(destination.rect);
   const visual = document.createElement('div');
@@ -81,6 +125,10 @@ export function playCue(cue: Exclude<BoardCue, { kind: 'token-appear' | 'token-c
     visual.textContent = cue.amount > 0 ? `+${cue.amount}` : String(cue.amount);
     visual.style.left = `${end.x}px`;
     visual.style.top = `${end.y - 8}px`;
+    if (still) {
+      const readable = { transform: 'translate(-50%, -105%)', opacity: 1 };
+      return animateOverlay(layer, visual, [readable, readable], { duration: timing.floatingNumberMs });
+    }
     return animateOverlay(layer, visual, [
       { transform: 'translate(-50%, -40%) scale(.85)', opacity: 0 },
       { transform: 'translate(-50%, -105%) scale(1.1)', opacity: 1, offset: 0.22 },
@@ -89,16 +137,25 @@ export function playCue(cue: Exclude<BoardCue, { kind: 'token-appear' | 'token-c
   } else {
     const origin = before.get(cue.from);
     if (!origin) return playCue({ kind: 'pulse', at: cue.to }, before, after, layer);
-    const face = destination.card ?? origin.card;
+    const cast = cue.to.startsWith('stack:');
+    const face = cast ? origin.card ?? destination.card : destination.card ?? origin.card;
     visual.className = cue.toGraveyard ? 'board-flight board-flight-to-graveyard' : 'board-flight';
-    if (face) {
+    if (cast) visual.dataset.castFlight = '';
+    if (!cue.card) {
+      visual.classList.add('board-flight-back');
+    } else if (face) {
       visual.append(face.cloneNode(true));
-      visual.style.width = `${face.offsetWidth || (destination.card ? destination.rect.width : origin.rect.width)}px`;
+      visual.style.width = `${face.offsetWidth || (face === destination.card ? destination.rect.width : origin.rect.width)}px`;
     } else {
       visual.classList.add('board-flight-label');
       visual.textContent = cue.card.name;
+      const art = cardArt(cue.card.definitionId);
+      if (art) {
+        visual.classList.add('board-flight-thumbnail');
+        visual.style.backgroundImage = `linear-gradient(0deg, #0b1512 10%, transparent 68%), url("${art}")`;
+      }
     }
-    const landingFace = destination.tokenMembers ? undefined : destination.card ?? undefined;
-    return playFlight(visual, origin, destination, layer, delay, { landingFace, holdOrigin, toGraveyard: cue.toGraveyard });
+    const landingFace = cue.card && !destination.tokenMembers ? destination.card ?? undefined : undefined;
+    return playFlight(visual, origin, destination, layer, delay, { landingFace, holdOrigin, toGraveyard: cue.toGraveyard, lift: cast });
   }
 }

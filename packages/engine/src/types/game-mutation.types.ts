@@ -8,7 +8,7 @@
 
 import type { CardInstance, CardSnapshot, CardZone, ManaColor, ManaPayment, ContinuousEffectEntry } from './card.types';
 import type { Phase, GameStatus } from './game.state.types';
-import type { GameRoom, GameOutcome, PlayerId } from './game.room.types';
+import type { GameRoom, GameOutcome, OpeningHands, PlayerId } from './game.room.types';
 import type { StackObject, SpellStackObject, CombatDeclaration, TargetPointer } from './effect.types';
 import type { LibraryCardReference, LibraryPlacement } from './library.types';
 
@@ -38,6 +38,7 @@ type GameMutationBody =
   | { type: 'CANCEL_ATTACKER'; cardUuid: string; zoneRevision: number }
   | { type: 'SET_COMBAT_DAMAGE'; state: import('./combat.types').CombatDamageState | null }
   | { type: 'APPLY_DAMAGE_BATCH'; assignments: import('./damage.types').DamageAssignment[]; replacementProcessed?: boolean; results?: GameMutation[] }
+  | { type: 'REPORT_DAMAGE_PREVENTED'; recipient: import('./damage.types').DamageRecipient; amount: number }
   | { type: 'ADD_DELAYED_TRIGGER'; registration: import('./trigger.types').DelayedTrigger }
   | { type: 'REMOVE_DELAYED_TRIGGER'; id: string }
   | { type: 'SET_TURN_HISTORY'; history: import('./trigger.types').TurnHistory }
@@ -74,7 +75,8 @@ type GameMutationBody =
 
   // Player mutations
   /** Setup replacement of freshly initialized cards; normal play uses MOVE_CARD. */
-  | { type: 'SET_PLAYER_ZONES'; playerId: PlayerId; deck: CardInstance[]; hand: CardInstance[] }
+  | { type: 'SET_PLAYER_ZONES'; playerId: PlayerId; deck: CardInstance[]; hand: CardInstance[]; reason?: 'mulligan' }
+  | { type: 'SET_OPENING_HANDS'; hands: OpeningHands | null }
   | { type: 'SET_LIFE'; playerId: PlayerId; amount: number; healing?: true; damageSource?: string; combat?: boolean; damageSourceInfo?: CardSnapshot; replacementProcessed?: boolean }
   | { type: 'SET_MANA'; playerId: PlayerId; color: ManaColor; amount: number }
   | { type: 'ADD_MANA'; playerId: PlayerId; color: ManaColor; amount: number }

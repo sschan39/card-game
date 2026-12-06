@@ -1,5 +1,5 @@
 import { animateOverlay } from './animate-overlay';
-import { center, type Anchor, type Anchors } from './board-anchors';
+import { center, motionAnchor, type Anchor, type Anchors } from './board-anchors';
 import type { ImpactCue } from './board-transitions';
 import { impactParts, motionTiming as timing, setAnimationPalette, type AnimationPalette } from '../../../config/animations';
 import { playMark } from './effects/effect-motion';
@@ -7,25 +7,35 @@ import { clamp } from './effects/canvas-effect';
 import { playSolarComet, playSolarImpact } from './effects/inferno';
 
 type Point = ReturnType<typeof center>;
-export type ImpactSound = 'impact' | 'inferno';
+export type ImpactSound = 'impact' | 'inferno' | 'chime';
 
 function position({ x, y }: Point, scale = 1) {
   return `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${scale})`;
 }
 
-function lunge(layer: HTMLElement, anchor: Anchor, contact: Point, delay: number) {
+function lunge(layer: HTMLElement, anchor: Anchor, landing: Anchor | undefined, contact: Point, delay: number) {
   if (!anchor.card) return [];
   const visual = document.createElement('div');
   visual.className = 'board-flight board-lunge';
   visual.style.width = `${anchor.card.offsetWidth || anchor.rect.width}px`;
   visual.append(anchor.card.cloneNode(true));
   const start = center(anchor.rect);
+  const end = landing ? center(landing.rect) : contact;
   const duration = timing.combatContactMs + timing.combatRecoveryMs;
-  return [animateOverlay(layer, visual, [
+  let revealed: Animation | undefined;
+  const flight = animateOverlay(layer, visual, [
     { transform: position(start), opacity: 0.85, easing: 'ease-in' },
     { transform: position(contact, 1.04), opacity: 1, offset: timing.combatContactMs / duration, easing: 'ease-out' },
-    { transform: position(start, 0.96), opacity: 0 },
-  ], { duration, delay })];
+    { transform: position(end, 0.96), opacity: 0 },
+  ], { duration, delay }, () => revealed?.cancel());
+  if (landing?.card?.isConnected) {
+    const recovery = 1 - timing.combatRecoveryMs / duration * .34;
+    revealed = landing.card.animate([
+      { opacity: 0 }, { opacity: 0, offset: recovery }, { opacity: 1 },
+    ], { duration, delay, easing: 'linear' });
+    void revealed.finished.catch(() => undefined);
+  }
+  return [flight];
 }
 
 function projectile(layer: HTMLElement, start: Point, end: Point, shape: string, palette: AnimationPalette, delay: number, duration: number) {
@@ -63,8 +73,8 @@ function burst(layer: HTMLElement, point: Point, shape: string, palette: Animati
 
 /** The impact, number, and departing card share the time that the hit actually lands. */
 export function playImpact(cue: ImpactCue, before: Anchors, after: Anchors, layer: HTMLElement, delay = 0,
-  recipe = impactParts(cue.style, cue.sourceCardId)) {
-  const destination = after.get(cue.at) ?? before.get(cue.at);
+  recipe = impactParts(cue.style, cue.sourceCardId), combatLunges = new Set<string>()) {
+  const destination = motionAnchor(cue.at, before, after);
   if (!destination) return;
   const origin = cue.from && cue.from !== cue.at ? before.get(cue.from) ?? after.get(cue.from) : undefined;
   const end = center(destination.rect);
@@ -87,7 +97,11 @@ export function playImpact(cue: ImpactCue, before: Anchors, after: Anchors, laye
     } else if (cue.style === 'combat' && origin.card) {
       contactAt += timing.combatContactMs;
       if (destination.card) point = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
-      animations.push(...lunge(layer, origin, point, delay), ...lunge(layer, destination, point, delay));
+      for (const [key, anchor] of [[cue.from, origin], [cue.at, destination]] as const) {
+        if (!key || combatLunges.has(key) || !anchor.card) continue;
+        combatLunges.add(key);
+        animations.push(...lunge(layer, before.get(key) ?? anchor, after.get(key), point, delay));
+      }
     }
   }
   const lunged = cue.style === 'combat' && !!origin?.card;
@@ -97,6 +111,6 @@ export function playImpact(cue: ImpactCue, before: Anchors, after: Anchors, laye
   animations.push(eruption ?? burst(layer, point, hit.shape === 'solar-impact' ? 'embers' : hit.shape, recipe.palette, contactAt, hit.durationMs));
   if (recipe.mark) animations.push(playMark(recipe.mark, recipe.palette, point, layer, contactAt));
   return { animations, contactAt, lunged,
-    sound: eruption ? 'inferno' as const : undefined,
+    sound: recipe.sound ?? (eruption ? 'inferno' as const : undefined),
     departureAt: contactAt + (lunged ? timing.combatRecoveryMs : timing.departureAfterContactMs) };
 }

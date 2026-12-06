@@ -90,6 +90,19 @@
 .board-top { grid-row: opponent; }
 .board-bottom { grid-row: player; }
 
+.board-stage::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 6%, #d8dfb21b, transparent 64%);
+  opacity: .24;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .board-stage::before { animation: table-ambient 16s ease-in-out infinite alternate; }
+  @keyframes table-ambient { to { opacity: .58; } }
+}
+
 @media (width > 44rem) {
   .game-screen {
     /* Keep a playable table at short heights. The document can scroll below it. */

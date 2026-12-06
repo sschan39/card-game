@@ -76,6 +76,62 @@
 .lab-departure-track { min-width: 0; padding: 0.2rem 0.4rem 0.4rem; border: 1px solid var(--line); }
 .lab-departure-track legend { padding-inline: 0.2rem; font-size: 0.8rem; }
 
+.lab-sequence-transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.75rem;
+  padding: 0.35rem 0.85rem;
+  border-bottom: 1px solid var(--line);
+  background: #101b16;
+}
+.lab-sequence-controls, .lab-sequence-beats, .lab-sequence-playhead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.lab-sequence-playhead { flex: 1 1 14rem; min-width: 0; }
+.lab-sequence-transport :is(button, select, input, label, span, output) { font-size: 0.74rem; }
+.lab-sequence-transport label { display: flex; align-items: center; gap: 0.3rem; }
+.lab-sequence-transport :is(button, select, input) { padding: 0.22rem 0.4rem; }
+.lab-sequence-controls .primary-action { min-width: 6.25rem; }
+.lab-sequence-transport output {
+  width: 12.5rem;
+  overflow: hidden;
+  color: var(--brass-bright);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lab-sequence-playhead input[type='range'] { flex: 1 1 5rem; min-width: 0; accent-color: var(--brass-bright); }
+.lab-sequence-playhead input[type='number'] { width: 4.2rem; }
+.lab-sequence-playhead span { color: var(--muted); }
+.lab-sequence-beats button[aria-current='step'] { border-color: var(--brass); color: var(--brass-bright); }
+
+.lab-sequence-highlight, .lab-sequence-mana {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.lab-sequence-highlight {
+  border: 2px solid var(--brass-bright);
+  border-radius: 0.45rem;
+  box-shadow: 0 0 1rem #f2d18580, inset 0 0 0.45rem #f2d18551;
+}
+.lab-sequence-mana {
+  inset: 0 auto auto 0;
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--parchment);
+  border-radius: 50%;
+  color: var(--ink-900);
+  background: var(--match-card-edge, var(--brass));
+  box-shadow: 0 0 1rem var(--match-card-edge, var(--brass));
+  font: 700 0.8rem var(--font-display);
+}
+
 @media (width >= 56rem) {
   .lab-workspace[data-editing="true"] {
     grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr);

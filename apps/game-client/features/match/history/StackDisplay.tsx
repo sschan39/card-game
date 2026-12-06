@@ -21,7 +21,7 @@ function targetName(room: PlayerView, target: TargetPointer) {
   const card = [...room.battlefield, ...(room.players[room.viewerId]?.hand ?? [])]
     .find(entry => entry.uuid === target.cardUuid &&
       (target.zoneRevision === undefined || target.zoneRevision === (entry.state.zoneRevision ?? 0)));
-  if (card) return (card.state.controllerId === room.viewerId ? 'Your ' : 'Opponent’s ') + card.name;
+  if (card) return (card.state.controllerId === room.viewerId ? 'Your ' : 'Opponent’s ') + card.label;
   return 'Unavailable target';
 }
 
@@ -77,6 +77,7 @@ export default function StackDisplay({ room, onPreview }: {
           <button type="button" className="stack-effect-card"
             data-color={cardDisplayColor(effect.source?.manaCost, effect.source?.colors)}
             data-effect-kind={effect.type} data-preview={preview === effect || undefined}
+            data-resolves-next={next === effect || undefined}
             data-targetable={targetable || undefined} data-inactive={effect.countered || effect.fizzled || undefined}
             aria-label={[effect === ordered[0] ? 'Resolves next' : 'Waiting', name, kind, text, targets].filter(Boolean).join(', ')}
             aria-pressed={targetable ? selected : front === effect}

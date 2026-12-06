@@ -17,7 +17,7 @@ import type { GameRoom, PlayerId } from '../types/game.room.types';
 import { declarationPlayer } from '../shared/turn-utils';
 import { TURN_SEQUENCE, type Phase } from '../types/game.state.types';
 import { engineDiagnostics } from '../shared/diagnostic-settings';
-import { buildStartingCardMutations, type OpeningDecks } from './opening-decks';
+import { buildStartingCardMutations, redrawOpeningHand, type OpeningDecks } from './opening-decks';
 import { commandFor, concedeOpponent, inspectPlayerAction, playerCommandError, preparePlayerAction } from './player-action-query';
 import type { AppliedEventBatch, BatchCause, CommandContext, ResolutionReport } from '../types/game-event.types';
 import { engineLogger } from '../shared/game-logger';
@@ -484,19 +484,39 @@ export class GameEngine {
         (firstPlayerId !== room.player1Id && firstPlayerId !== room.player2Id)) {
       throw new Error('Cannot start match with this first player');
     }
+    const choices = opening.mulligan && opening.openingHandSize > 0
+      ? { [room.player1Id]: 'choosing' as const, [room.player2Id]: 'choosing' as const } : undefined;
     this.applyMutations([
       ...buildStartingCardMutations([room.player1Id, room.player2Id], opening, this.runtimeContext),
+      ...(choices ? [{ type: 'SET_OPENING_HANDS' as const, hands: choices }] : []),
       { type: 'SET_TURN', playerId: firstPlayerId },
       { type: 'SET_PHASE', phase: 'stateTurnStart' },
       { type: 'SET_STATUS', status: 'playing' },
     ]);
-    this.advancePhase('complete');
+    if (!choices) this.advancePhase('complete');
+  }
+
+  decideOpeningHand(playerId: PlayerId, redraw: boolean): ActionResult {
+    const hands = this.room.openingHands;
+    const state = hands?.[playerId];
+    if (!hands || !state || state === 'kept' || redraw && state !== 'choosing') {
+      return { success: false, phase: 'validate', reason: 'No opening hand decision is available' };
+    }
+    const next = { ...hands, [playerId]: redraw ? 'redrawn' as const : 'kept' as const };
+    const ready = Object.values(next).every(decision => decision === 'kept');
+    const mutations = this.applyMutations([
+      ...(redraw ? [redrawOpeningHand(this.room.players[playerId], this.runtimeContext)] : []),
+      { type: 'SET_OPENING_HANDS', hands: ready ? null : next },
+    ]);
+    if (ready) mutations.push(...this.advancePhase('complete'));
+    return { success: true, mutations };
   }
 
   /** Advance one committed step at a time, stopping for live stack/input/terminal state. */
   advancePhase(intent: 'complete' | 'skipToEnd'): GameMutation[] {
     // Guard: a live stack, pending rules work or a combat declaration stops the advance.
-    if (this.isGameOver || this.hasPendingRulesWork || this.room.stack.length > 0 || (intent === 'complete' && declarationPlayer(this.room))) return [];
+    if (this.isGameOver || this.room.openingHands || this.hasPendingRulesWork || this.room.stack.length > 0 ||
+      (intent === 'complete' && declarationPlayer(this.room))) return [];
 
     const damage = this.room.combatDamage;
 

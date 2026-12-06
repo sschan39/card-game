@@ -15,8 +15,24 @@ const durations: Record<ContinuousEffectEntry['duration'], PermanentEffectView['
   PERMANENT: 'ongoing',
 };
 
+/** Only a shield's public target and usable amount reach either player. */
+export function publicShields(room: GameRoom) {
+  return (room.replacementEffects ?? []).flatMap(rule => {
+    if (rule.operation.type !== 'prevent_damage' || rule.remaining === 0 || rule.uses === 0) return [];
+    if (rule.expiresTurn !== undefined && rule.expiresTurn < (room.turnNumber ?? 1)) return [];
+    if (rule.duration === 'while_source' && !room.battlefield.some(card =>
+      card.uuid === rule.source?.cardUuid && (card.state.zoneRevision ?? 0) === rule.source.zoneRevision)) return [];
+    if (!rule.match?.card && !rule.match?.playerId) return [];
+    const amount = rule.remaining ?? rule.operation.amount;
+    const duration: PermanentEffectView['duration'] = rule.duration === 'end_of_turn' ? 'turn'
+      : rule.duration === 'end_of_combat' ? 'combat' : rule.duration === 'while_source' ? 'source' : 'ongoing';
+    return [{ card: rule.match.card, playerId: rule.match.playerId,
+      effect: { kind: 'shield' as const, duration, ...(amount !== undefined ? { amount } : {}) } }];
+  });
+}
+
 /** Project a small allowlist of public facts from the actual layer evaluation. */
-export function projectPermanentEffects(room: GameRoom) {
+export function projectPermanentEffects(room: GameRoom, shields = publicShields(room)) {
   const publicCards = new Map(room.battlefield.map(card => [card.uuid, card]));
   const applied = new Map<CardInstance, { effect: PermanentEffectView; source?: CardInstance }[]>();
 
@@ -64,11 +80,19 @@ export function projectPermanentEffects(room: GameRoom) {
   function effectsFor(card: CardInstance): PermanentEffectView[] {
     const current = CardCharacteristicService.resolve(room, card);
     const creature = current.cardTypes.includes('Creature');
-    return (applied.get(card) ?? []).flatMap(({ effect, source }) => {
+    const effects = (applied.get(card) ?? []).flatMap(({ effect, source }) => {
       if (effect.kind === 'keyword' ? !current.keywords.includes(effect.keyword) : !creature) return [];
       return [source ? { ...effect, sourceName: CardCharacteristicService.resolve(room, source).name } : effect];
     });
+    return [...effects, ...shields.flatMap(shield => shield.card?.cardUuid === card.uuid &&
+      shield.card.zoneRevision === (card.state.zoneRevision ?? 0) ? [shield.effect] : [])];
   }
 
-  return { observe, effectsFor };
+  const shieldFor = (playerId: string) => {
+    const active = shields.filter(shield => !shield.card && shield.playerId === playerId);
+    if (!active.length) return;
+    if (active.some(shield => shield.effect.amount === undefined)) return {};
+    return { amount: active.reduce((sum, shield) => sum + (shield.effect.amount ?? 0), 0) };
+  };
+  return { observe, effectsFor, shieldFor };
 }

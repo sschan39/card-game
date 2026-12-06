@@ -1,18 +1,23 @@
 import type { DepartureVisualView, MarkVisualView } from '@card-game/protocol';
-import { MatchAnimationsSchema, type AnimationPalette, type AnimationMark, type ImpactRecipe } from './animation-schema';
+import { MatchAnimationsSchema, SequenceRecipeExportSchema, type AnimationPalette, type AnimationMark, type ImpactRecipe } from './animation-schema';
 import input from './animations.json';
 
-export type { AnimationPalette, AnimationMark, DepartureRecipe, ImpactRecipe } from './animation-schema';
+export type { AnimationPalette, AnimationMark, CastSequenceRecipe, DepartureRecipe, ImpactRecipe } from './animation-schema';
 
 const parsed = MatchAnimationsSchema.safeParse(input);
 if (!parsed.success) {
   throw new Error(parsed.error.issues.map(issue => `Check ${issue.path.join('.') || 'schema'} in config/animations.json. ${issue.message}`).join('\n'));
 }
-const { projectiles, bursts, marks, palettes, impactRecipes, damageByColor, damageByCard, effectRecipes, departureRecipes } = parsed.data;
+const { projectiles, bursts, marks, palettes, impactRecipes, damageByColor, damageByCard, effectRecipes, departureRecipes, sequenceRecipes } = parsed.data;
 
 export const motionTiming = Object.freeze(parsed.data.timing);
+export const feedbackRecipes = parsed.data.feedbackRecipes;
 export const matchSounds = parsed.data.sounds;
-export const animationLibrary = { projectiles, bursts, marks, impactRecipes, damageByCard, damageByColor, palettes, departureRecipes };
+export const animationLibrary = { projectiles, bursts, marks, impactRecipes, damageByCard, damageByColor, palettes, departureRecipes, sequenceRecipes };
+export const PlayableSequenceExportSchema = SequenceRecipeExportSchema.refine(
+  ({ recipe }) => Object.prototype.hasOwnProperty.call(impactRecipes, recipe.impact.recipe),
+  { path: ['recipe', 'impact', 'recipe'], message: 'Choose an effect recipe in this animation library.' },
+);
 
 export function impactParts(style: AnimationPalette | 'combat', sourceCardId?: string) {
   const cardRecipe = sourceCardId && Object.prototype.hasOwnProperty.call(damageByCard, sourceCardId)
@@ -29,6 +34,7 @@ export function resolveImpactRecipe(recipe: ImpactRecipe, fallbackPalette: Anima
     burst: recipe.timing?.burstMs ? { ...burst, durationMs: recipe.timing.burstMs } : burst,
     mark: recipe.mark ? marks[recipe.mark] : undefined,
     palette: recipe.palette ?? fallbackPalette,
+    sound: recipe.sound,
   };
 }
 

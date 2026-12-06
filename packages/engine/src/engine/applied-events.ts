@@ -84,6 +84,9 @@ export function deriveAppliedEvents(
     };
 
     add('MUTATION_APPLIED', { mutation: m });
+    if (m.type === 'SET_PLAYER_ZONES' && m.reason === 'mulligan') {
+      add('OPENING_HAND_REDRAWN', { playerId: m.playerId, count: m.hand.length });
+    }
 
     // An operation that owns its own derivation supplies the events directly.
     if (ownedEvents !== undefined) {

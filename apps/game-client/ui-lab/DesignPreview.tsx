@@ -2,32 +2,42 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { reducedMotionQuery } from '@card-game/ui';
 import { departureRecipeFor, resolveImpactRecipe, type DepartureRecipe, type ImpactRecipe } from '../config/animations';
-import GameScreen from '../features/match/GameScreen';
 import { impactAnchor, measureAnchors, seatAnchor, stackAnchor } from '../features/match/motion/board-anchors';
 import { playImpact } from '../features/match/motion/impact-motion';
 import { playDeparture } from '../features/match/motion/effects/departure-motion';
-import { MatchConnectionContext } from '../match-connection';
-import socket from '../socket';
-import { CREATURE, OPPONENT, SCORCH_DEMO, SCORCH_DEMO_OWNER, SPELL, loadPreview, playSample, sampleCues, type Density, type PreviewTarget, type SampleCue } from './preview-match';
+import { CREATURE, OPPONENT, SCORCH_DEMO, SCORCH_DEMO_OWNER, SPELL, loadPreview, playSample, showPreviewRoom, sampleCues, type Density, type PreviewTarget, type SampleCue } from './preview-match';
 import RecipeEditor from './RecipeEditor';
 import DepartureRecipeEditor, { departureTrackNames } from './DepartureRecipeEditor';
 import type { PreviewTimelineState } from './PreviewTimeline';
+import CastSequenceLab from './CastSequenceLab';
+import PreviewBoard from './PreviewBoard';
+import { loadRoutineMove, playRoutineMove, routineMoves, type RoutineMove, type RoutineSeat } from './routine-moves';
+import type { SampleSeat } from './stack-sample';
+import { playSampleFrames } from './sample-player';
+import { timedSample } from './timed-samples';
 
-const localMatch = { socket, recover: () => {}, playtest: true } as const;
 const scorchRecipe = departureRecipeFor(SCORCH_DEMO);
 
 export default function DesignPreview() {
   const [density, setDensity] = useState<Density>('sparse');
   const [cue, setCue] = useState<SampleCue>('spell');
   const [spellTarget, setSpellTarget] = useState<PreviewTarget>('player');
+  const [move, setMove] = useState<RoutineMove>('draw-two');
+  const [seat, setSeat] = useState<RoutineSeat>('you');
+  const [sampleChoices, setSampleChoices] = useState<Partial<Record<SampleCue, string>>>({ stack: 'countered', battle: 'mixed' });
+  const [sampleSeat, setSampleSeat] = useState<SampleSeat>('caster');
   const [editing, setEditing] = useState(false);
   const [timeline, setTimeline] = useState<PreviewTimelineState>();
   const match = useRef<HTMLDivElement>(null);
   const animations = useRef<Animation[]>([]);
+  const stopFrames = useRef<() => void>(undefined);
+  const scenario = timedSample(cue);
 
   useLayoutEffect(() => { loadPreview('sparse', 'player'); }, []);
 
   function stopPreview() {
+    stopFrames.current?.();
+    stopFrames.current = undefined;
     for (const animation of animations.current) animation.cancel();
     animations.current = [];
   }
@@ -41,12 +51,22 @@ export default function DesignPreview() {
   function reset(nextDensity = density, target = spellTarget, nextCue = cue) {
     clearPreview();
     setDensity(nextDensity);
-    loadPreview(nextDensity, target, nextCue);
+    const nextScenario = timedSample(nextCue);
+    if (nextCue === 'routine') loadRoutineMove(move, seat, nextDensity);
+    else if (nextScenario) showPreviewRoom(nextScenario.build(nextDensity, sampleSeat, sampleChoices[nextCue]).initial);
+    else loadPreview(nextDensity, target, nextCue);
   }
 
   function replay() {
+    if (scenario) {
+      const sample = scenario.build(density, sampleSeat, sampleChoices[cue]);
+      flushSync(() => { clearPreview(); showPreviewRoom(sample.initial); });
+      stopFrames.current = playSampleFrames(sample.frames);
+      return;
+    }
     flushSync(() => reset());
-    playSample(cue);
+    if (cue === 'routine') playRoutineMove(move, seat, density);
+    else playSample(cue);
   }
 
   function seek(time: number) {
@@ -119,18 +139,23 @@ export default function DesignPreview() {
     return '';
   }
 
+  const cuePicker = <label>Cue <select value={cue} onChange={event => {
+    const nextCue = event.target.value as SampleCue;
+    setCue(nextCue);
+    if (nextCue === 'sequence') clearPreview();
+    else reset(density, spellTarget, nextCue);
+  }}>
+    {Object.entries(sampleCues).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+  </select></label>;
+  if (cue === 'sequence') return <CastSequenceLab cuePicker={cuePicker} />;
+  const showEditor = cue !== 'routine' && !scenario;
+
   return <div className="ui-lab">
     <section className="lab-toolbar lab-controls" aria-label="Design preview controls">
       <label>Board <select value={density} onChange={event => reset(event.target.value as Density)}>
         <option value="sparse">Sparse</option><option value="crowded">Crowded</option>
       </select></label>
-      <label>Cue <select value={cue} onChange={event => {
-        const nextCue = event.target.value as SampleCue;
-        setCue(nextCue);
-        reset(density, spellTarget, nextCue);
-      }}>
-        {Object.entries(sampleCues).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-      </select></label>
+      {cuePicker}
       {cue === 'spell' && <label>Target <select value={spellTarget} onChange={event => {
         const target = event.target.value as PreviewTarget;
         setSpellTarget(target);
@@ -138,18 +163,51 @@ export default function DesignPreview() {
       }}>
         <option value="player">Player</option><option value="creature">Creature</option>
       </select></label>}
+      {cue === 'routine' && <>
+        <label>Move <select value={move} onChange={event => {
+          const next = event.target.value as RoutineMove;
+          setMove(next);
+          loadRoutineMove(next, seat, density);
+        }}>
+          {Object.entries(routineMoves).map(([id, entry]) => <option key={id} value={id}>{entry.label}</option>)}
+        </select></label>
+        <label>Acting seat <select value={seat} onChange={event => {
+          const next = event.target.value as RoutineSeat;
+          setSeat(next);
+          loadRoutineMove(move, next, density);
+        }}>
+          <option value="you">You</option><option value="opponent">Opponent</option>
+        </select></label>
+      </>}
+      {scenario && <>
+        <label>Scenario <select value={sampleChoices[cue] ?? scenario.options[0][0]} onChange={event => {
+          const next = event.target.value;
+          clearPreview();
+          setSampleChoices({ ...sampleChoices, [cue]: next });
+          showPreviewRoom(scenario.build(density, sampleSeat, next).initial);
+        }}>
+          {scenario.options.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        </select></label>
+        <label>View from <select value={sampleSeat} onChange={event => {
+          const next = event.target.value as SampleSeat;
+          clearPreview();
+          setSampleSeat(next);
+          showPreviewRoom(scenario.build(density, next, sampleChoices[cue]).initial);
+        }}>
+          <option value="caster">Seat A</option><option value="opponent">Seat B</option>
+        </select></label>
+      </>}
       <button type="button" onClick={replay}>Play cue</button>
       <button type="button" onClick={() => reset()}>Reset board</button>
-      <button type="button" aria-expanded={editing} onClick={() => { clearPreview(); setEditing(value => !value); }}>Recipe editor</button>
+      {showEditor && <button type="button" aria-expanded={editing}
+        onClick={() => { clearPreview(); setEditing(value => !value); }}>Recipe editor</button>}
     </section>
-    <div className="lab-workspace" data-editing={editing}>
-      {editing && (cue === 'scorch'
+    <div className="lab-workspace" data-editing={editing && showEditor}>
+      {editing && showEditor && (cue === 'scorch'
         ? scorchRecipe && <DepartureRecipeEditor id={scorchRecipe.id} initial={scorchRecipe.recipe}
           preview={previewDeparture} timeline={timeline} seek={seek} clearPreview={clearPreview} />
         : <RecipeEditor preview={preview} timeline={timeline} seek={seek} clearPreview={clearPreview} />)}
-      <div className="lab-match" ref={match}>
-        <MatchConnectionContext.Provider value={localMatch}><GameScreen /></MatchConnectionContext.Provider>
-      </div>
+      <PreviewBoard boardRef={match} />
     </div>
   </div>;
 }

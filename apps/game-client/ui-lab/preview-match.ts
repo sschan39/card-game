@@ -1,7 +1,7 @@
 import { PROTOCOL_VERSION, type CardView, type DepartureVisualView, type PlayerView, type ViewDelta } from '@card-game/protocol';
 import { useGameStore } from '../store/gameStore';
 
-const YOU = 'preview-you';
+export const YOU = 'preview-you';
 const PREVIEW_ROOM = 'ui-lab';
 export const OPPONENT = 'preview-opponent';
 export const SPELL = 'preview-fireball';
@@ -16,7 +16,7 @@ export type PreviewTarget = 'creature' | 'player';
 
 type PreviewCard = [definitionId: string, name: string, ...colors: NonNullable<CardView['colors']>];
 
-function piece([definitionId, name, ...colors]: PreviewCard, type: string, ownerId = YOU,
+export function piece([definitionId, name, ...colors]: PreviewCard, type: string, ownerId = YOU,
   uuid = `${ownerId}:${definitionId}`, zone: CardView['state']['zone'] = 'battlefield'): CardView {
   return {
     uuid, definitionId, name, label: name, colors, cardTypes: [type], subTypes: [], keywords: [],
@@ -43,7 +43,7 @@ const artifacts: PreviewCard[] = [
   ['far-north-crown', 'North Crown', 'white'], ['heavenly-gate', 'Heavenly Gate', 'yellow'], ['flame-ballista', 'Flame Ballista', 'red'],
 ];
 
-function previewRoom(density: Density, target: PreviewTarget, cue?: SampleCue): PlayerView {
+export function previewRoom(density: Density, target: PreviewTarget, cue?: SampleCue): PlayerView {
   const hand = creatures.slice(-5).map(card => piece(card, 'Creature', YOU, `hand:${card[0]}`, 'hand'));
   const player = (id: string, cards: CardView[]) => ({
     id, life: 20, hand: cards, handCount: 5, deckCount: 30, graveyard: [], exile: [],
@@ -84,12 +84,22 @@ function previewRoom(density: Density, target: PreviewTarget, cue?: SampleCue): 
 }
 
 export function loadPreview(density: Density, target: PreviewTarget = 'creature', cue?: SampleCue) {
-  const room = previewRoom(density, target, cue);
+  showPreviewRoom(previewRoom(density, target, cue));
+}
+
+export function showPreviewRoom(room: PlayerView) {
   useGameStore.setState({ roomId: room.roomId, myPlayerId: room.viewerId });
   useGameStore.getState().setRoom(room, 0, undefined, undefined, []);
 }
 
 export const sampleCues = {
+  routine: 'Routine moves',
+  stack: 'Stack interaction',
+  battle: 'Combat choreography',
+  status: 'Statuses and departures',
+  batch: 'Batch effects and library',
+  rhythm: 'Match rhythm and signatures',
+  sequence: 'Cast sequence',
   spell: 'Broken Fireball',
   combat: 'Combat clash',
   graveyard: 'Move to graveyard',
@@ -150,9 +160,9 @@ export function playSample(cue: SampleCue) {
     const land = room.battlefield.findIndex(card => card.uuid === 'preview-land-copy');
     if (land < 0) return;
     delta.changes.push({ op: 'update', path: `battlefield[${land}].state.isTapped`, value: true });
-  } else {
+  } else if (cue === 'heal') {
     delta.changes.push({ op: 'update', path: `players.${YOU}.life`, value: room.players[YOU].life + 3 });
     delta.effectVisuals = [{ kind: 'heal', color: 'yellow', target: { kind: 'player', playerId: YOU } }];
-  }
+  } else return;
   applyDelta(delta, false);
 }

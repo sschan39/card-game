@@ -124,10 +124,25 @@
   position: relative;
   flex: none;
   width: var(--permanent-width);
-  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.3, 1);
+  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.3, 1), translate 0.18s ease-out;
+}
+
+.permanent-front .permanent-slot[data-combat-role] {
+  --combat-direction: 1;
+  --combat-distance: var(--lane-advance, 8px);
+  translate: 0 calc(var(--combat-direction) * var(--combat-distance));
+}
+.board-half-you .permanent-front .permanent-slot[data-combat-role] { --combat-direction: -1; }
+.permanent-front .permanent-slot[data-combat-role="blocker"] { --combat-distance: calc(var(--lane-advance, 8px) * .6); }
+.permanent-slot[data-combat-role="attacker"] > .card { box-shadow: 0 0 .7rem #e7a4476b; }
+.permanent-slot[data-combat-role="blocker"] > .card { box-shadow: 0 0 .7rem #79b3cf6b; }
+
+@media (prefers-reduced-motion: reduce) {
+  .permanent-front .permanent-slot[data-combat-role] { translate: none; }
 }
 
 .permanent-slot:has(> .permanent-attachment) { padding-block-end: var(--attachment-height); }
+.land-slot-reserve { aspect-ratio: 7 / 5; pointer-events: none; }
 
 .permanent-slot .card {
   width: 100%;

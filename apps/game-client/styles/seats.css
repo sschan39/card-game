@@ -23,6 +23,8 @@
   top: 50%;
   left: calc(50% + 2rem);
   display: flex;
+  min-width: 1rem;
+  min-height: 1em;
   transform: translateY(-50%);
   pointer-events: none;
 }
@@ -40,6 +42,7 @@
 .opponent-hand span + span { margin-left: -0.45rem; }
 .opponent-info .life-seal { border-color: #537783; background: radial-gradient(circle at top, #253e48, #101a1c); }
 .opponent-info .life-value { color: #cee6eb; }
+.board-seat[data-priority] .life-seal { outline: 1px solid #e9ce89; outline-offset: 3px; }
 
 .seat-turn {
   position: absolute;

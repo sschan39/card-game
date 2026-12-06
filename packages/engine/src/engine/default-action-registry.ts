@@ -12,10 +12,11 @@ import { resolveStackHandler } from './handlers/resolve-stack-handler';
 import { tapForManaHandler } from './handlers/tap-for-mana-handler';
 
 /**
- * The handler bound to each action id. `choose` is excluded because it is
- * resolved by the choice service rather than an action handler.
+ * The handler bound to each card and turn action. Opening and match decisions
+ * are handled at the player-command boundary.
  */
-const DEFAULT_ACTION_HANDLERS: Record<Exclude<ActionId, typeof ACTION_IDS.choose | typeof ACTION_IDS.concede>, ActionHandler> = {
+const DEFAULT_ACTION_HANDLERS: Record<Exclude<ActionId, typeof ACTION_IDS.choose | typeof ACTION_IDS.concede |
+  typeof ACTION_IDS.keepOpening | typeof ACTION_IDS.mulligan>, ActionHandler> = {
   [ACTION_IDS.castSpell]: playCardHandler,
   [ACTION_IDS.playLand]: playLandHandler,
   [ACTION_IDS.activateAbility]: activateAbilityHandler,

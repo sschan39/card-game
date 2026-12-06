@@ -170,6 +170,10 @@ function reduceMutation(state: GameRoom, mutation: GameMutation): GameRoom | Ope
     case 'CLOSE_CARD_OBSERVATIONS': return closeCardObservations(state, mutation.ownerStackUuid);
     case 'SHUFFLE_LIBRARY': return applyLibraryShuffle(state, mutation);
     case 'REORDER_LIBRARY': return applyLibraryReorder(state, mutation);
+    case 'REPORT_DAMAGE_PREVENTED': return { status: 'committed', state, events: [{
+      eventId: 'DAMAGE_PREVENTED', roomId: state.roomId,
+      payload: { recipient: mutation.recipient, amount: mutation.amount },
+    }] };
 
     case 'ADD_REPLACEMENT_EFFECT': {
       // Guard: a rule with an explicit id is only registered once.
@@ -350,6 +354,7 @@ function reduceMutation(state: GameRoom, mutation: GameMutation): GameRoom | Ope
         ...state,
         status: 'gameOver',
         outcome: mutation.outcome,
+        ...(state.openingHands ? { openingHands: null } : {}),
         pendingChoice: null,
         pendingTriggers: [],
         triggerQueue: null,
@@ -360,6 +365,7 @@ function reduceMutation(state: GameRoom, mutation: GameMutation): GameRoom | Ope
       };
 
     // -- Player mutations --
+    case 'SET_OPENING_HANDS': return { ...state, openingHands: mutation.hands };
     case 'SET_PLAYER_ZONES': {
       const player = state.players[mutation.playerId];
 

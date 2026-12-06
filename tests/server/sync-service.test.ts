@@ -8,6 +8,7 @@ import { instantiateCard } from '@library/card-factory';
 import { GameEngine } from '@engine/game-engine';
 import { applyDeltaChanges } from '@client/store/deltaReducer';
 import type { GameRoom } from '@shared/game.room.types';
+import type { ViewDelta } from '@card-game/protocol';
 import type { GameMutation } from '@shared/game-mutation.types';
 import { creature } from '../helpers/combat-fixture';
 import { captureSourceInformation } from '@engine/source-information';
@@ -73,6 +74,8 @@ describe('SyncService', () => {
       expect(replayed).toEqual(JSON.parse(JSON.stringify(engine.roomState)));
       const events = records.flatMap(record => record.batches?.flatMap(batch => batch.events) ?? []);
       expect(events.filter(event => event.eventId === 'DAMAGE_DEALT').map(event => event.payload.amount)).toEqual([4]);
+      expect((emittedDeltas as unknown as ViewDelta[]).flatMap(delta => delta.feedback ?? []).filter(cue => cue.kind === 'prevented'))
+        .toEqual(Array.from({ length: 2 }, () => ({ kind: 'prevented', amount: 1, target: { kind: 'player', playerId: 'player2' } })));
       expect(events.filter(event => event.eventId === 'LIFE_GAINED').map(event => event.payload.amount)).toEqual([4]);
       expect(events.filter(event => event.eventId === 'LIFE_LOST').map(event => event.payload.amount)).toEqual([4]);
       engine.dispose();
@@ -126,6 +129,31 @@ describe('SyncService', () => {
       const replayed = applyDeltaChanges(room, delta.changes);
       expect(replayed).toEqual(moves.reduce(gameReducer, room));
       expect(replayed.players.player2.graveyard[0].uuid).toBe(card.uuid);
+    });
+
+    it('routes concealed draws and public discards through the same delta for both seats', () => {
+      const library = ['empire-servant', 'land-red'].map(id => {
+        const card = instantiateCard(id);
+        return { ...card, state: { ...card.state, ownerId: 'player1', controllerId: 'player1', zone: 'library' as const } };
+      });
+      room.players.player1.deck = library;
+      const commit = (before: GameRoom, mutations: GameMutation[]) => {
+        const after = mutations.reduce(gameReducer, before);
+        const delta = service.buildDelta(before, mutations, { action: 'move', playerId: 'player1' });
+        return { after, own: service.filterForPlayer(delta, 'player1', after), other: service.filterForPlayer(delta, 'player2', after) };
+      };
+      const drawn = commit(room, [{ type: 'DRAW_CARDS', playerId: 'player1', amount: 2 }]);
+      const route = { from: { zone: 'library', playerId: 'player1' }, to: { zone: 'hand', playerId: 'player1' } };
+      expect(drawn.own.cardMoves).toHaveLength(2);
+      expect(drawn.own.cardMoves).toEqual(expect.arrayContaining(library.map(card => ({ ...route, cardUuid: card.uuid }))));
+      expect(drawn.other.cardMoves).toEqual([{ ...route, count: 2 }]);
+      for (const card of library) expect(JSON.stringify(drawn.other)).not.toContain(card.uuid);
+      const discarded = commit(drawn.after, [{ type: 'MOVE_CARD', playerId: 'player1', cardUuid: library[0].uuid,
+        from: 'hand', to: 'graveyard', reason: 'discard' }]);
+      expect(discarded.own.cardMoves).toBeUndefined();
+      expect(discarded.other.cardMoves).toEqual([{
+        from: route.to, to: { zone: 'graveyard', playerId: 'player1' }, cardUuid: library[0].uuid,
+      }]);
     });
 
     it('should emit stateDelta to both players', () => {

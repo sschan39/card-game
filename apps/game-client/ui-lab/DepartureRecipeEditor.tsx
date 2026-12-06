@@ -4,7 +4,7 @@ import { DepartureRecipeExportSchema, type DepartureRecipe } from '../config/ani
 import PreviewTimeline, { type PreviewTimelineState } from './PreviewTimeline';
 
 export const departureTrackNames: Record<DepartureRecipe['tracks'][number]['piece'], string> = {
-  'char-card': 'Char card', embers: 'Embers', 'pile-pulse': 'Pile pulse',
+  'char-card': 'Char card', 'card-flight': 'Card flight', embers: 'Embers', 'pile-pulse': 'Landing pulse',
 };
 
 export default function DepartureRecipeEditor({ id, initial, preview, timeline, seek, clearPreview }: {
@@ -25,7 +25,7 @@ export default function DepartureRecipeEditor({ id, initial, preview, timeline, 
 
   return <aside className="lab-editor" aria-label="Departure recipe editor">
     <h2>{id}</h2>
-    <p className="lab-recipe-condition">Matches Scorch → {recipe.when.destination}</p>
+    <p className="lab-recipe-condition">Matches {recipe.when.cause} → {recipe.when.destination}</p>
     <label className="lab-field">Palette
       <select value={recipe.palette} onChange={event => update({ ...recipe, palette: event.target.value as DepartureRecipe['palette'] })}>
         {Object.keys(animationLibrary.palettes).map(color => <option key={color}>{color}</option>)}

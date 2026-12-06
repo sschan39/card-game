@@ -17,6 +17,8 @@ import type { ViewDelta } from '@card-game/protocol';
 import { projectViewDelta, projectViewDeltas } from '../projection/delta-projector';
 import { projectDamageImpact } from '../projection/damage-impacts';
 import { projectEffectVisual } from '../projection/effect-visuals';
+import { projectCardMoves } from '../projection/card-moves';
+import { projectBoardFeedback } from '../projection/board-feedback';
 import { canSeeStackSource, canSeeRetainedSource } from '../projection/reveal-policy';
 
 export type { DeltaChange, StateDelta };
@@ -211,8 +213,9 @@ function mutationChanges(mutation: GameMutation, oldState: GameRoom, newState: G
     case 'SET_COMBAT_DAMAGE': return [updateChange('combatDamage', oldState, newState)];
     case 'SET_PLAYER_ZONES':
       return ['deck', 'hand'].map(zone => updateChange(`players.${mutation.playerId}.${zone}`, oldState, newState));
+    case 'SET_OPENING_HANDS': return [updateChange('openingHands', oldState, newState)];
     case 'END_GAME':
-      return ['status', 'outcome', 'engineState', 'priorityPlayerId', 'lastPassedPlayerId']
+      return ['status', 'outcome', 'engineState', 'priorityPlayerId', 'lastPassedPlayerId', ...(oldState.openingHands ? ['openingHands'] : [])]
         .map(path => updateChange(path, oldState, newState));
     case 'SET_LIFE':
       return [updateChange(`players.${mutation.playerId}.life`, oldState, newState)];
@@ -374,6 +377,7 @@ function mutationChanges(mutation: GameMutation, oldState: GameRoom, newState: G
     case 'SET_LAST_PASSED':
       return [updateChange('lastPassedPlayerId', oldState, newState)];
 
+    case 'REPORT_DAMAGE_PREVENTED': return [];
     /* v8 ignore next -- exhaustive mutation union: an unknown mutation never reaches this mapper */
     default:
       // New mutations must explicitly define their wire patch mapping.
@@ -458,10 +462,20 @@ export class SyncService {
     const notifications: NonNullable<ViewDelta['notifications']> = [];
     const impacts: NonNullable<ViewDelta['impacts']> = [];
     const effectVisuals = new Map<string, NonNullable<ViewDelta['effectVisuals']>[number]>();
-    for (const event of delta.batches?.flatMap(batch => batch.events) ?? []) {
-      if (event.eventId === 'DAMAGE_DEALT' && impacts.length < 12) {
+    const events = delta.batches?.flatMap(batch => batch.events) ?? [];
+    let beat = 0;
+    let hasImpact = false;
+    for (const event of events) {
+      if (event.eventId === 'MUTATION_APPLIED' && hasImpact) {
+        beat++;
+        hasImpact = false;
+      }
+      if (event.eventId === 'DAMAGE_DEALT' && impacts.length < 48) {
         const impact = projectDamageImpact(event, before, room, playerId);
-        if (impact) impacts.push(impact);
+        if (impact) {
+          impacts.push({ ...impact, beat });
+          hasImpact = true;
+        }
       }
       if (effectVisuals.size < 12) {
         const visual = projectEffectVisual(event, before, room, playerId);
@@ -472,11 +486,15 @@ export class SyncService {
       if (event.eventId === 'CARD_REVEALED') notifications.push({ eventId: event.eventId, eventUuid: event.eventUuid,
         summary: 'Revealed: ' + event.payload.revealedCard.blueprint.name + ' · source: ' + (canSeeRetainedSource(room, playerId, event.payload.sourceInfo.card) ? battlefieldCardLabel(room, event.payload.sourceInfo.card) : 'Hidden source') });
     }
+    const cardMoves = projectCardMoves(before, room, playerId, events);
+    const feedback = projectBoardFeedback(events, before, room, playerId);
     return {
       ...projected,
       ...(notifications.length ? { notifications } : {}),
-      ...(impacts.length ? { impacts } : {}),
+      ...(impacts.length ? { impacts: impacts.length === 1 ? impacts.map(({ beat: _beat, ...impact }) => impact) : impacts } : {}),
       ...(effectVisuals.size ? { effectVisuals: [...effectVisuals.values()] } : {}),
+      ...(cardMoves.length ? { cardMoves } : {}),
+      ...(feedback.length ? { feedback } : {}),
     };
   }
 

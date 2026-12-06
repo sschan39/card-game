@@ -16,6 +16,7 @@ export interface GameEventPayloads {
     controllerId: PlayerId;
   };
   LIBRARY_SHUFFLED: { playerId: PlayerId; controllerId: PlayerId };
+  OPENING_HAND_REDRAWN: { playerId: PlayerId; count: number };
   MUTATION_APPLIED: { mutation: GameMutation };
   CHOICE_REQUESTED: { choiceId: string; playerId: PlayerId; kind: PendingChoice['kind'] };
   CHOICE_COMPLETED: { choiceId: string; playerId: PlayerId; kind: PendingChoice['kind'] };
@@ -29,6 +30,7 @@ export interface GameEventPayloads {
   CHARACTERISTICS_CHANGED: { card: CardInstance; controllerId: PlayerId; before: import('./continuous-effect.types').CardCharacteristics; after: import('./continuous-effect.types').CardCharacteristics };
   DAMAGE_TAKEN: { card: CardInstance; controllerId: PlayerId; amount: number; oldDamage: number; newDamage: number; source?: string };
   DAMAGE_DEALT: { card?: CardInstance; controllerId?: PlayerId; source?: string; snapshot?: CardSnapshot; amount: number; combat: boolean; recipient: { cardUuid?: string; playerId?: PlayerId; cardTypes?: string[] } };
+  DAMAGE_PREVENTED: { recipient: import('./damage.types').DamageRecipient; amount: number };
   LIFE_CHANGED: { playerId: PlayerId; oldLife: number; newLife: number; amount: number };
   LIFE_GAINED: GameEventPayloads['LIFE_CHANGED'];
   LIFE_LOST: GameEventPayloads['LIFE_CHANGED'];

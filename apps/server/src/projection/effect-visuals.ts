@@ -29,6 +29,17 @@ export function projectEffectVisual(event: AppliedGameEvent, before: GameRoom | 
     : undefined;
 
   switch (event.eventId) {
+    case 'MUTATION_APPLIED': {
+      const { mutation } = event.payload;
+      if (mutation.type !== 'MOVE_CARD' || mutation.from !== 'battlefield' || mutation.to !== 'graveyard' ||
+        mutation.destructionRule === 'scorch' || mutation.kill?.reason === 'lethal' ||
+        (mutation.reason !== 'destroy' && mutation.reason !== 'sacrifice')) return;
+      const card = before?.battlefield.find(value => value.uuid === mutation.cardUuid &&
+        (mutation.zoneRevision === undefined || (value.state.zoneRevision ?? 0) === mutation.zoneRevision));
+      const target = card && targetPermanent(card);
+      if (target) return { kind: 'departure', cause: mutation.reason, destination: 'graveyard', target };
+      return;
+    }
     case 'PERMANENT_LEFT': {
       const departure = event.payload.departure;
       if (departure?.destination !== 'graveyard' && departure?.destination !== 'exile') return;

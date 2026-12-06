@@ -26,6 +26,7 @@ export type PermanentEffectView = {
   | { kind: 'stats'; power: number; toughness: number }
   | { kind: 'restriction'; action: 'attack' | 'block' }
   | { kind: 'keyword'; keyword: string }
+  | { kind: 'shield'; amount?: number }
 );
 /** Display data only: no authored abilities, effect definitions or rule blueprint. */
 export interface CardView {
@@ -70,6 +71,7 @@ export type ChoiceView = OwnedChoiceView | { kind: 'waiting'; playerId: string }
 export interface PlayerStateView {
   id: string; life: number; failedDraw?: boolean; mana: ManaPool;
   hand: CardView[]; handCount: number; deckCount: number; graveyard: CardView[]; exile: CardView[];
+  shield?: { amount?: number };
 }
 export interface ObservedCardView extends CardFaceView {
   id: string; subTypes: string[];
@@ -87,6 +89,7 @@ export interface PlayerView extends Versioned {
   viewerId: string; roomId: string; player1Id: string; player2Id: string | null;
   players: Record<string, PlayerStateView>; phase: Phase; status: GameStatus; debugMode: DebugMode;
   turnNumber: number; outcome?: GameOutcome; engineState: 'waiting_for_player' | 'resolving_stack' | 'state_based_actions' | 'game_over';
+  openingHand?: { kept: boolean; canRedraw: boolean };
   activeTurnPlayerId: string; priorityPlayerId: string | null; lastPassedPlayerId: string | null;
   legalActions?: { actions: ActionId[]; combat?: CombatDeclarationInput };
   declarationPlayerId: string | null; landPlayLimit: number;

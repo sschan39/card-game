@@ -78,7 +78,7 @@ export function useMatchAudio() {
   const pending = useRef(new Set<number>());
   const impactAt = useCallback((delay: number, sound: ImpactSound = 'impact') => {
     if (!enabled || context.current?.state !== 'running') return;
-    const playHit = (audio: AudioContext) => sound === 'inferno' ? playInferno(audio) : play(audio, 'impact');
+    const playHit = (audio: AudioContext) => sound === 'inferno' ? playInferno(audio) : play(audio, sound);
     if (delay <= 0) {
       playHit(context.current);
       return;
@@ -136,7 +136,11 @@ export function useMatchAudio() {
     context.current = null;
   }, []);
 
-  return { enabled, impactAt, toggle: () => {
+  const playResult = useCallback((cue: 'victory' | 'defeat' | 'draw') => {
+    if (enabled && context.current?.state === 'running') play(context.current, cue);
+  }, [enabled]);
+
+  return { enabled, impactAt, playResult, toggle: () => {
     if (!enabled) unlock();
     setEnabled(!enabled);
     try { localStorage.setItem(preference, enabled ? 'off' : 'on'); } catch { /* Storage may be unavailable. */ }

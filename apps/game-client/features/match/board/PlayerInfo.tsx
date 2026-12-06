@@ -34,6 +34,7 @@ export default function PlayerInfo({ targetingEnabled = true, openGraveyard }: {
     >
       <div className="seat-head">
         <div className="life-seal" data-board-anchor={seatAnchor('life', player.id)}
+          data-shielded={!!player.shield || undefined}
           role={isTargetable ? 'button' : undefined} tabIndex={isTargetable ? 0 : undefined}
           aria-pressed={isTargetable ? isSelected : undefined} aria-label={isTargetable ? 'Target you' : undefined}
           onClick={handleClick} onKeyDown={event => {
@@ -45,6 +46,7 @@ export default function PlayerInfo({ targetingEnabled = true, openGraveyard }: {
           <img className="seat-portrait" alt="" src={cardArt('wolf-king-keps')} />
           <span className="life-value">{player.life}<span className="sr-only"> life</span></span>
           <h3 className="life-label">You</h3>
+          {player.shield && <span className="sr-only">Damage shield{player.shield.amount !== undefined ? ` ${player.shield.amount}` : ''}</span>}
         </div>
       </div>
       <div className="seat-body">
@@ -66,7 +68,7 @@ export default function PlayerInfo({ targetingEnabled = true, openGraveyard }: {
           )}
         </dl>
       </div>
-      <div className="mana-pool">
+      <div className="mana-pool" data-board-anchor={seatAnchor('mana', player.id)}>
         {mana.length > 0 ? (
           mana.map(([color, value]) => (
             <span

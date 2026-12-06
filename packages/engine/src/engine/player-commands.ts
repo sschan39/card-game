@@ -91,6 +91,21 @@ function declareAndRespond(engine: GameEngine, playerId: PlayerId, actionId: str
 
 /** Orchestration only. Card behavior continues to live in ActionRegistry. */
 export const playerCommands: Record<string, PlayerCommand> = {
+  [ACTION_IDS.keepOpening]: {
+    status: 'playing',
+    validate: noFields,
+    checkRoom: (room, playerId) => !room.openingHands?.[playerId] || room.openingHands[playerId] === 'kept'
+      ? 'No opening hand decision is available' : undefined,
+    execute: (engine, playerId) => engine.decideOpeningHand(playerId, false),
+  },
+  [ACTION_IDS.mulligan]: {
+    status: 'playing',
+    validate: noFields,
+    checkRoom: (room, playerId) => room.openingHands?.[playerId] !== 'choosing'
+      ? 'No redraw is available' : undefined,
+    execute: (engine, playerId) => engine.decideOpeningHand(playerId, true),
+  },
+
   [ACTION_IDS.enterBattle]: {
     status: 'playing',
     validate: noFields,

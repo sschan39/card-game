@@ -51,7 +51,7 @@ export function buildPlayerViews(room: GameRoom, viewerIds: readonly string[]): 
   const effects = projectPermanentEffects(room);
   return withCharacteristicCache(room, () => viewerIds.map(viewerId => {
     assertViewer(room, viewerId);
-    return projectPlayerView(room, viewerId, effects.effectsFor);
+    return projectPlayerView(room, viewerId, effects);
   }), effects.observe);
 }
 
@@ -79,7 +79,7 @@ function visibleHostedCards(room: GameRoom, viewerId: string): NonNullable<Playe
   return [...groups.values()];
 }
 
-function projectPlayerView(room: GameRoom, viewerId: string, effectsFor: ReturnType<typeof projectPermanentEffects>['effectsFor']): PlayerView {
+function projectPlayerView(room: GameRoom, viewerId: string, { effectsFor, shieldFor }: ReturnType<typeof projectPermanentEffects>): PlayerView {
   const locks = publicNameLocks(room);
   const hostedCards = visibleHostedCards(room, viewerId);
   return {
@@ -87,11 +87,15 @@ function projectPlayerView(room: GameRoom, viewerId: string, effectsFor: ReturnT
     players: Object.fromEntries(Object.entries(room.players).map(([id, player]) => [id, {
       id, life: player.life, ...(player.failedDraw !== undefined ? { failedDraw: player.failedDraw } : {}),
       mana: Object.fromEntries(MANA_COLORS.map(color => [color, player.mana[color]])) as typeof player.mana,
+      ...(shieldFor(id) ? { shield: shieldFor(id) } : {}),
       hand: canSeeHand(viewerId, id) ? player.hand.map(card => buildCardView(room, viewerId, card, true)) : [],
       handCount: player.hand.length, deckCount: player.deck.length,
       graveyard: player.graveyard.map(card => buildCardView(room, viewerId, card)), exile: (player.exile ?? []).map(card => buildCardView(room, viewerId, card)),
     }])),
     phase: room.phase, status: room.status, debugMode: room.debugMode ?? engineDiagnostics.debugMode,
+    ...(room.openingHands?.[viewerId] ? { openingHand: {
+      kept: room.openingHands[viewerId] === 'kept', canRedraw: room.openingHands[viewerId] === 'choosing',
+    } } : {}),
     engineState: room.engineState, turnNumber: room.turnNumber ?? 0,
     ...(room.outcome ? { outcome: { type: room.outcome.type, ...(room.outcome.type === 'win' ? { winnerId: room.outcome.winnerId } : {}),
       losses: room.outcome.losses.map(loss => ({ playerId: loss.playerId, reason: loss.reason })) } as PlayerView['outcome'] } : {}),

@@ -8,13 +8,35 @@
     "departureAfterContactMs": 65,
     "cardFlightMs": 330,
     "graveyardFlightMs": 430,
-    "hiddenDrawStaggerMs": 55,
+    "moveStaggerMs": 55,
+    "tapMs": 145,
+    "reflowMs": 180,
     "tokenAppearMs": 320,
     "tokenStackPulseMs": 260,
     "tokenCeaseMs": 350,
     "statusPulseMs": 440,
     "floatingNumberMs": 690,
-    "destroyDepartureMs": 150
+    "destroyDepartureMs": 150,
+    "paymentLeadMs": 110,
+    "stackOutcomeHoldMs": 175,
+    "targetRevealMs": 220,
+    "connectionMs": 330
+  },
+  "feedbackRecipes": {
+    "paid": { "description": "A small mana receipt immediately before the cast.", "durationMs": 420, "palette": "yellow" },
+    "resolved": { "description": "Confirms a quiet resolution at the stack.", "durationMs": 520, "palette": "neutral" },
+    "countered": { "description": "Marks the stack entry that was countered.", "durationMs": 650, "palette": "black" },
+    "lost-target": { "description": "Marks the stack entry that lost its legal targets.", "durationMs": 650, "palette": "white" },
+    "prevented": { "description": "Shows how much damage the target prevented.", "durationMs": 600, "palette": "blue" },
+    "shuffle": { "description": "Acknowledges a committed shuffle by the deck.", "durationMs": 450, "palette": "neutral" },
+    "reveal": { "description": "Groups a public reveal into one receipt.", "durationMs": 620, "palette": "yellow" },
+    "search": { "description": "Marks the library for the viewer who is searching it.", "durationMs": 450, "palette": "blue" },
+    "reorder": { "description": "Confirms a private library reorder without listing cards.", "durationMs": 450, "palette": "blue" },
+    "arrival": { "description": "Counts a group of cards arriving at one destination.", "durationMs": 650, "palette": "neutral" },
+    "hits": { "description": "Summarizes several hits when the table is busy.", "durationMs": 530, "palette": "red" },
+    "turn": { "description": "A brief acknowledgement of a new turn.", "durationMs": 560, "palette": "neutral" },
+    "combat-entry": { "description": "A warm beat when the match enters combat.", "durationMs": 580, "palette": "yellow" },
+    "mulligan": { "description": "Shows a confirmed redraw without exposing the previous hand.", "durationMs": 630, "palette": "blue" }
   },
   "palettes": {
     "neutral": { "glow": "#ffd997", "core": "#fff2c4" },
@@ -40,16 +62,66 @@
   "impactRecipes": {
     "standard": { "description": "A quick bolt followed by a flash in the source color.", "projectile": "bolt", "burst": "ring" },
     "fire": { "description": "A charged fireball followed by a longer ember burst.", "projectile": "fireball", "burst": "embers" },
-    "inferno": { "description": "Broken Fireball gathers into a molten comet and ruptures on contact.", "projectile": "solar-comet", "burst": "solar-impact", "palette": "red" },
+    "inferno": { "description": "Broken Fireball gathers into a molten comet and ruptures on contact.", "projectile": "solar-comet", "burst": "solar-impact", "palette": "red", "sound": "inferno" },
     "frost": { "description": "A quick bolt with an angular hit flash.", "projectile": "bolt", "burst": "frost" },
+    "frozen-ridge": { "description": "A pale bolt ends in a sharp ice flare and chime.", "projectile": "bolt", "burst": "frost",
+      "palette": "white", "sound": "chime" },
     "combat": { "description": "The combat lunge ends in a close-range clash.", "burst": "clash" }
   },
   "damageByColor": {
     "red": "fire",
     "blue": "frost"
   },
-  "damageByCard": { "broken-fireball": "inferno" },
+  "damageByCard": { "broken-fireball": "inferno", "far-north-dragon-emperor-arthur": "frozen-ridge" },
+  "sequenceRecipes": {
+    "cast-and-resolve": {
+      "scenario": "cast-to-resolution",
+      "description": "Spend mana, cast from hand, show the selected target and resolve the spell or the counter.",
+      "palette": "red",
+      "paymentMs": 200,
+      "castMs": 340,
+      "targetMs": 380,
+      "counterMs": 480,
+      "departureMs": 430,
+      "impact": { "recipe": "inferno" }
+    }
+  },
   "departureRecipes": {
+    "destroy": {
+      "description": "A brief red flash followed by a flight to the graveyard.",
+      "when": { "kind": "departure", "cause": "destroy", "destination": "graveyard" },
+      "palette": "red",
+      "tracks": [
+        { "piece": "card-flight", "atMs": 0, "durationMs": 365 },
+        { "piece": "pile-pulse", "atMs": 295, "durationMs": 170 }
+      ]
+    },
+    "sacrifice": {
+      "description": "A violet departure leaves a soft mark in the graveyard.",
+      "when": { "kind": "departure", "cause": "sacrifice", "destination": "graveyard" },
+      "palette": "black",
+      "tracks": [
+        { "piece": "card-flight", "atMs": 0, "durationMs": 440 },
+        { "piece": "pile-pulse", "atMs": 370, "durationMs": 210 }
+      ]
+    },
+    "exile": {
+      "description": "A bright flight shows the card moving to exile.",
+      "when": { "kind": "departure", "cause": "exile", "destination": "exile" },
+      "palette": "white",
+      "tracks": [
+        { "piece": "card-flight", "atMs": 0, "durationMs": 370, "lift": true },
+        { "piece": "pile-pulse", "atMs": 295, "durationMs": 235 }
+      ]
+    },
+    "bounce": {
+      "description": "A short upward turn leads back to the hand.",
+      "when": { "kind": "departure", "cause": "bounce", "destination": "hand" },
+      "palette": "blue",
+      "tracks": [
+        { "piece": "card-flight", "atMs": 0, "durationMs": 340, "lift": true }
+      ]
+    },
     "scorch-death": {
       "description": "A permanent chars and crumbles in place. Embers drift to its graveyard.",
       "when": { "kind": "departure", "cause": "scorch", "destination": "graveyard" },
@@ -123,6 +195,10 @@
   "sounds": {
     "card": { "startHz": 380, "endHz": 510, "durationMs": 120, "volume": 0.038 },
     "trigger": { "startHz": 530, "endHz": 790, "durationMs": 190, "volume": 0.034 },
-    "impact": { "startHz": 160, "endHz": 57, "durationMs": 180, "volume": 0.07 }
+    "impact": { "startHz": 160, "endHz": 57, "durationMs": 180, "volume": 0.07 },
+    "chime": { "startHz": 1300, "endHz": 610, "durationMs": 210, "volume": 0.036 },
+    "victory": { "startHz": 370, "endHz": 740, "durationMs": 425, "volume": 0.044 },
+    "defeat": { "startHz": 280, "endHz": 135, "durationMs": 370, "volume": 0.035 },
+    "draw": { "startHz": 380, "endHz": 330, "durationMs": 335, "volume": 0.03 }
   }
 }

@@ -23,10 +23,12 @@ const mark = piece.extend({
 export const ImpactRecipeSchema = z.strictObject({
   description, projectile: id.optional(), burst: id, mark: id.optional(), palette: palette.optional(),
   timing: z.strictObject({ projectileMs: duration.optional(), burstMs: duration.optional() }).optional(),
+  sound: z.enum(['inferno', 'chime']).optional(),
 });
 const track = z.strictObject({ atMs: z.number().int().min(0).max(5000), durationMs: duration });
 const departureTrack = z.discriminatedUnion('piece', [
   track.extend({ piece: z.literal('char-card') }),
+  track.extend({ piece: z.literal('card-flight'), lift: z.boolean().optional() }),
   track.extend({ piece: z.literal('embers'), count: z.number().int().min(1).max(36) }),
   track.extend({ piece: z.literal('pile-pulse') }),
 ]);
@@ -40,10 +42,31 @@ export const DepartureRecipeSchema = z.strictObject({
     if (step.atMs + step.durationMs > 5000) ctx.addIssue({ code: 'custom', path: ['tracks', index], message: 'The departure must finish within 5000 ms.' });
     pieces.add(step.piece);
   });
-  if (!pieces.has('char-card')) ctx.addIssue({ code: 'custom', path: ['tracks'], message: 'Choose a card disappearance piece.' });
+  if (Number(pieces.has('char-card')) + Number(pieces.has('card-flight')) !== 1) {
+    ctx.addIssue({ code: 'custom', path: ['tracks'], message: 'Choose one card disappearance piece.' });
+  }
 });
 export const DepartureRecipeExportSchema = z.strictObject({
   schemaVersion: z.literal(1), kind: z.literal('departure-recipe'), id, recipe: DepartureRecipeSchema,
+});
+const beatDuration = z.number().int().min(80).max(3000);
+export const CastSequenceRecipeSchema = z.strictObject({
+  scenario: z.literal('cast-to-resolution'),
+  description,
+  palette,
+  paymentMs: beatDuration,
+  castMs: beatDuration,
+  targetMs: beatDuration,
+  counterMs: beatDuration,
+  departureMs: beatDuration,
+  impact: z.strictObject({
+    recipe: id,
+    projectileMs: beatDuration.optional(),
+    burstMs: beatDuration.optional(),
+  }),
+});
+export const SequenceRecipeExportSchema = z.strictObject({
+  schemaVersion: z.literal(1), kind: z.literal('sequence-recipe'), id, recipe: CastSequenceRecipeSchema,
 });
 
 const sound = z.strictObject({
@@ -53,8 +76,9 @@ const markKinds = z.enum(['draw', 'heal', 'counter', 'grow', 'destroy']);
 export const MatchAnimationsSchema = z.strictObject({
   schemaVersion: z.literal(1),
   timing: z.record(z.enum(['combatContactMs', 'combatRecoveryMs', 'impactStaggerMs', 'maxImpactStaggerMs',
-    'departureAfterContactMs', 'cardFlightMs', 'graveyardFlightMs', 'hiddenDrawStaggerMs', 'tokenAppearMs',
-    'tokenStackPulseMs', 'tokenCeaseMs', 'statusPulseMs', 'floatingNumberMs', 'destroyDepartureMs']), duration),
+    'departureAfterContactMs', 'cardFlightMs', 'graveyardFlightMs', 'moveStaggerMs', 'tapMs', 'reflowMs', 'tokenAppearMs',
+    'tokenStackPulseMs', 'tokenCeaseMs', 'statusPulseMs', 'floatingNumberMs', 'destroyDepartureMs',
+    'paymentLeadMs', 'stackOutcomeHoldMs', 'targetRevealMs', 'connectionMs']), duration),
   palettes: z.record(palette, z.strictObject({ glow: hex, core: hex })),
   projectiles: z.record(id, projectile),
   bursts: z.record(id, burst),
@@ -63,8 +87,11 @@ export const MatchAnimationsSchema = z.strictObject({
   damageByCard: z.record(id, id),
   marks: z.record(id, mark),
   effectRecipes: z.record(markKinds, id),
-  sounds: z.record(z.enum(['card', 'trigger', 'impact']), sound),
+  feedbackRecipes: z.record(z.enum(['paid', 'resolved', 'countered', 'lost-target', 'prevented',
+    'shuffle', 'reveal', 'search', 'reorder', 'arrival', 'hits', 'turn', 'combat-entry', 'mulligan']), piece.extend({ palette })),
+  sounds: z.record(z.enum(['card', 'trigger', 'impact', 'chime', 'victory', 'defeat', 'draw']), sound),
   departureRecipes: z.record(id, DepartureRecipeSchema),
+  sequenceRecipes: z.record(id, CastSequenceRecipeSchema),
 }).superRefine((config, ctx) => {
   const reference = (library: Record<string, unknown>, name: string, path: string[]) => {
     if (!Object.prototype.hasOwnProperty.call(library, name)) ctx.addIssue({ code: 'custom', path, message: `Unknown entry "${name}".` });
@@ -79,6 +106,10 @@ export const MatchAnimationsSchema = z.strictObject({
     for (const [name, recipe] of Object.entries(config[key])) reference(config.impactRecipes, recipe, [key, name]);
   }
   for (const [kind, name] of Object.entries(config.effectRecipes)) reference(config.marks, name, ['effectRecipes', kind]);
+  for (const [name, recipe] of Object.entries(config.sequenceRecipes)) {
+    reference(config.impactRecipes, recipe.impact.recipe, ['sequenceRecipes', name, 'impact', 'recipe']);
+  }
+  reference(config.sequenceRecipes, 'cast-and-resolve', ['sequenceRecipes', 'cast-and-resolve']);
   const conditions = new Set<string>();
   for (const [name, { when }] of Object.entries(config.departureRecipes)) {
     const key = `${when.kind}:${when.cause}:${when.destination}`;
@@ -92,3 +123,4 @@ export type AnimationPalette = z.infer<typeof palette>;
 export type AnimationMark = z.infer<typeof mark>;
 export type ImpactRecipe = z.infer<typeof ImpactRecipeSchema>;
 export type DepartureRecipe = z.infer<typeof DepartureRecipeSchema>;
+export type CastSequenceRecipe = z.infer<typeof CastSequenceRecipeSchema>;

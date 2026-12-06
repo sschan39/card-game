@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useGameStore, selectMyHand } from '../../../store/gameStore';
+import { useGameStore, selectMyHand, selectMyPlayerId } from '../../../store/gameStore';
 import CardComponent from '../cards/CardComponent';
-import { cardAnchor } from '../motion/board-anchors';
+import { cardAnchor, seatAnchor } from '../motion/board-anchors';
 import { CardLaneNavigation } from '../cards/CardLaneNavigation';
 
 function fanStyle(index: number, count: number) {
@@ -16,6 +16,7 @@ function fanStyle(index: number, count: number) {
 
 export default function Hand() {
   const hand = useGameStore(useShallow(selectMyHand));
+  const playerId = useGameStore(selectMyPlayerId);
   const targeting = useGameStore(state => state.targeting);
   const row = useRef<HTMLDivElement>(null);
   const previousHand = useRef(hand);
@@ -40,7 +41,7 @@ export default function Hand() {
   }, [hand]);
 
   return (
-    <div className="hand">
+    <div className="hand" data-board-anchor={playerId ? seatAnchor('hand', playerId) : undefined}>
       <h3 className="sr-only">Your hand ({hand.length})</h3>
       <div className="hand-cards" ref={row} style={{ '--hand-intervals': Math.max(1, hand.length - 1) } as React.CSSProperties}>
         {hand.map((card, index) => {

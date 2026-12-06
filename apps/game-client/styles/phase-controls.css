@@ -146,3 +146,11 @@
   margin: 0.4rem 0.3rem 0 0;
   font-size: 0.7rem;
 }
+.opening-hand-actions {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  flex-wrap: wrap;
+  gap: .3rem;
+  color: var(--parchment-dim);
+}

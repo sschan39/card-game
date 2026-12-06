@@ -34,6 +34,7 @@ export default function OpponentInfo({ targetingEnabled = true, openGraveyard }:
     >
       <div className="seat-head">
         <div className="life-seal" data-board-anchor={seatAnchor('life', opponent.id)}
+          data-shielded={!!opponent.shield || undefined}
           role={isTargetable ? 'button' : undefined} tabIndex={isTargetable ? 0 : undefined}
           aria-pressed={isTargetable ? isSelected : undefined} aria-label={isTargetable ? 'Target opponent' : undefined}
           onClick={handleClick} onKeyDown={event => {
@@ -45,11 +46,12 @@ export default function OpponentInfo({ targetingEnabled = true, openGraveyard }:
           <img className="seat-portrait" alt="" src={cardArt('phantom-queen-hera')} />
           <span className="life-value">{opponent.life}<span className="sr-only"> life</span></span>
           <h3 className="life-label">Opponent</h3>
+          {opponent.shield && <span className="sr-only">Damage shield{opponent.shield.amount !== undefined ? ` ${opponent.shield.amount}` : ''}</span>}
         </div>
         {matchActive && opponentConnected === false && <span className="seat-turn" role="status">Opponent disconnected</span>}
-        {handCount > 0 && <div className="opponent-hand" data-board-anchor={seatAnchor('hand', opponent.id)} aria-hidden="true">
+        <div className="opponent-hand" data-board-anchor={seatAnchor('hand', opponent.id)} aria-hidden="true">
           {Array.from({ length: Math.min(handCount, 7) }, (_, index) => <span key={index} />)}
-        </div>}
+        </div>
       </div>
       <div className="seat-body">
         <dl className="seat-stats">

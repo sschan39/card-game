@@ -11,5 +11,5 @@ export function resolveOpeningDecks(room: GameRoom, setup: SetupConfig): Opening
     const cards = (selected ?? setup.developmentDeck).map(getPlayableBlueprint);
     return [seat, { cards, shuffle: selected !== undefined || setup.shuffleDevelopmentDeck }];
   }));
-  return { openingHandSize: setup.openingHandSize, bySeat };
+  return { openingHandSize: setup.openingHandSize, mulligan: setup.openingMulligan, bySeat };
 }

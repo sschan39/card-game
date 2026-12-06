@@ -11,7 +11,7 @@ export const AuthConfigSchema = z.object({
   maxBrowserSessionsPerAccount: positive(16).default(5), maxTabsPerBrowser: positive(32).default(8),
 }).strict();
 const origin = z.string().refine(value => { try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) && url.origin === value && !url.username && !url.password; } catch { return false; } });
-const rules = z.object({ startingLife: positive(10000), openingHandSize: z.number().int().min(0).max(100), firstPlayerDrawsOnFirstTurn: z.boolean(), landPlaysPerTurn: z.number().int().min(0).max(100), scorch: z.boolean() }).partial().strict();
+const rules = z.object({ startingLife: positive(10000), openingHandSize: z.number().int().min(0).max(100), openingMulligan: z.boolean(), firstPlayerDrawsOnFirstTurn: z.boolean(), landPlaysPerTurn: z.number().int().min(0).max(100), scorch: z.boolean() }).partial().strict();
 export const ServerConfigSchema = z.object({
   profile: z.enum(['development', 'production', 'test']), auth: AuthConfigSchema,
   lab: z.object({ enabled: z.boolean(), maxScenarios: positive(1000), maxRooms: positive(100) }).strict().default({enabled:false,maxScenarios:100,maxRooms:16}),

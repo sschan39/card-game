@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { deriveBoardCues, deriveImpactCues } from '@client/features/match/motion/board-transitions';
 import { cardAnchor, seatAnchor, STACK_LANE, stackAnchor } from '@client/features/match/motion/board-anchors';
 import { createTestRoom } from '../helpers/client-view-fixture';
+import { applyDeltaChanges } from '@client/store/deltaReducer';
+import { routineMoves, routineScenario, type RoutineMove } from '@client/ui-lab/routine-moves';
 
 describe('board cues from player views', () => {
   it('turns reciprocal combat damage into one clash and keeps stack color for a spell', () => {
@@ -55,10 +57,10 @@ describe('board cues from player views', () => {
     after.players.player2.handCount++;
     expect(deriveBoardCues(before, after)).toEqual([
       { kind: 'move', card: drawn, from: seatAnchor('deck', 'player1'), to: cardAnchor('hand', drawn) },
-      { kind: 'draw-hidden', from: seatAnchor('deck', 'player2'), to: seatAnchor('hand', 'player2'), count: 1 },
+      { kind: 'move', from: seatAnchor('deck', 'player2'), to: seatAnchor('hand', 'player2'), count: 1 },
     ]);
     after.players.player2.handCount++;
-    expect(deriveBoardCues(before, after).some(cue => cue.kind === 'draw-hidden')).toBe(false);
+    expect(deriveBoardCues(before, after).some(cue => cue.kind === 'move' && !cue.card)).toBe(false);
   });
 
   it('uses the battlefield anchor for damage and treats ability sources as references', () => {
@@ -102,5 +104,24 @@ describe('board cues from player views', () => {
       graveyard: [{ ...token, state: { ...token.state, zone: 'graveyard' as const } }],
     } } };
     expect(deriveBoardCues(after, departed)).toEqual([{ kind: 'token-cease', at: 'battlefield:token:3' }]);
+  });
+
+  it.each(Object.keys(routineMoves) as RoutineMove[])('reuses the same movement or tap cue for %s from either seat', move => {
+    for (const seat of ['you', 'opponent'] as const) {
+      const { before, changes, hints } = routineScenario(move, seat, 'crowded');
+      const after = applyDeltaChanges(before, changes);
+      const cues = deriveBoardCues(before, after, hints);
+      const movement = cues.filter(cue => cue.kind === 'move' || cue.kind === 'tap');
+      if (move === 'tap' || move === 'untap') {
+        expect(movement).toEqual([{ kind: 'tap', at: 'battlefield:routine-a:0', tapped: move === 'tap' }]);
+      } else if (move === 'draw-two' && seat === 'opponent') {
+        expect(movement).toEqual([{ kind: 'move', from: seatAnchor('deck', 'preview-opponent'),
+          to: seatAnchor('hand', 'preview-opponent'), count: 2 }]);
+      } else {
+        expect(movement).toHaveLength(move === 'draw-two' ? 2 : 1);
+        expect(movement[0]).toMatchObject({ kind: 'move', card: { uuid: 'routine-a' } });
+      }
+      if (move === 'cast') expect(cues).not.toContainEqual({ kind: 'pulse', at: stackAnchor('routine-spell') });
+    }
   });
 });

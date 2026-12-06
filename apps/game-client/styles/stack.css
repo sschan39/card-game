@@ -70,6 +70,9 @@
   container-type: inline-size;
 }
 .stack-fan .stack-effect-card[data-color] { border-color: var(--effect-frame); }
+.stack-effect-card[data-resolves-next] { box-shadow: 0 0 0 1px #efce8da6, 0 0 1rem #eeb85f35; }
+.stack-effect-card[data-effect-kind="activated"] .stack-effect-kind { color: #9fd8ee; }
+.stack-effect-card[data-effect-kind="triggered"] .stack-effect-kind { color: #e6b2ff; }
 .stack-effect-card[data-preview] { outline: 1px solid var(--brass-bright); outline-offset: 1px; }
 .stack-effect-card[data-targetable] { box-shadow: 0 0 0 1px #8edbff; }
 .stack-effect-card[data-targetable][aria-pressed='true'] { outline: 2px solid var(--brass-bright); }

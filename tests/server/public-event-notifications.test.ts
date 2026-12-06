@@ -29,8 +29,8 @@ it('keeps both public combat endpoints when the same delta removes both creature
   const impacts = service.filterForPlayer(delta, 'player2', engine.roomState).impacts;
   expect(impacts).toHaveLength(2);
   expect(impacts).toEqual(expect.arrayContaining([
-    { source: endpoint('attacker'), target: endpoint('blocker'), combat: true, amount: 2 },
-    { source: endpoint('blocker'), target: endpoint('attacker'), combat: true, amount: 2 },
+    { source: endpoint('attacker'), target: endpoint('blocker'), combat: true, amount: 2, beat: 0 },
+    { source: endpoint('blocker'), target: endpoint('attacker'), combat: true, amount: 2, beat: 0 },
   ]));
 });
 

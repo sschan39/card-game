@@ -395,6 +395,7 @@ function applyShieldAllocation(
     const amount = allocations[`damage:${index}`] ?? 0;
     frame.event.assignment.amount -= amount;
     if (amount > 0) {
+      transaction.completed.push({ type: 'REPORT_DAMAGE_PREVENTED', recipient: frame.event.assignment.recipient, amount });
       frame.event.cause = replacementCause(room, frame.event.cause ?? frame.event.assignment.cause, rule);
       if (frame.event.cause)
         frame.event.assignment = attributeDamage({ ...frame.event.assignment, cause: undefined }, frame.event.cause);
@@ -433,6 +434,11 @@ function settleRule(
   }
 
   transaction.completed.push(...paid);
+  if (frame.event.kind === 'damage' && result.prevented && result.prevented > 0) {
+    transaction.completed.push({
+      type: 'REPORT_DAMAGE_PREVENTED', recipient: frame.event.assignment.recipient, amount: result.prevented,
+    });
+  }
   const changed = !!result.mutations?.length || JSON.stringify(result.events) !== JSON.stringify([frame.event]);
 
   const cause = changed ? replacementCause(room, frame.event.cause, rule) : frame.event.cause;

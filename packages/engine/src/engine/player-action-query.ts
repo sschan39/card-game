@@ -47,6 +47,8 @@ export function preparePlayerAction(
   registry: ActionRegistry, continuing = false,
 ): ActionChoicePreparation {
   const reject = (error: string): ActionChoicePreparation => ({ kind: 'reject', error });
+  if (room.openingHands && actionId !== ACTION_IDS.keepOpening && actionId !== ACTION_IDS.mulligan)
+    return reject('Opening hand decisions are pending');
   const declaration = declarationPlayer(room);
   if (declaration && !room.stack.length && actionId !== 'declare_attackers' && actionId !== 'declare_blockers' && actionId !== 'end_turn')
     return reject('Combat declaration is required');
@@ -128,6 +130,7 @@ function inspectCombatDeclaration(
 }
 
 const roomCommands = [
+  ACTION_IDS.keepOpening, ACTION_IDS.mulligan,
   ACTION_IDS.passPriority, ACTION_IDS.enterBattle, ACTION_IDS.concede, ACTION_IDS.endTurn, ACTION_IDS.resolveStack,
 ] as const;
 

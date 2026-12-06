@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { CardView } from '@card-game/protocol';
 import CardComponent from '../cards/CardComponent';
-import { CATEGORY_LABELS, groupPermanents, groupIdenticalPermanents, orderLandStacks, type PermanentGroupView } from './layout/grouping';
+import { CATEGORY_LABELS, groupPermanents, groupIdenticalPermanents, planLandStacks, type PermanentGroupView } from './layout/grouping';
 import { cardAnchor } from '../motion/board-anchors';
 import { useGameStore } from '../../../store/gameStore';
 import { ACTION_IDS } from '@card-game/protocol';
@@ -22,9 +22,10 @@ interface PermanentHalfProps {
   attachments?: ReadonlyMap<string, readonly CardView[]>;
   tucked?: ReadonlySet<string>;
   separate?: ReadonlySet<string>;
+  combatRoles?: ReadonlyMap<string, 'attacker' | 'blocker'>;
 }
 
-export default function PermanentHalf({ cards, side, attachments, tucked, separate }: PermanentHalfProps) {
+export default function PermanentHalf({ cards, side, attachments, tucked, separate, combatRoles }: PermanentHalfProps) {
   const [activeStack, setActiveStack] = useState<string | null>(null);
   const creatureLane = useRef<HTMLDivElement>(null);
   const landLane = useRef<HTMLDivElement>(null);
@@ -61,9 +62,10 @@ export default function PermanentHalf({ cards, side, attachments, tucked, separa
     setActiveStack(previous => previous === key ? null : key);
   };
 
-  const slotsFor = (bandCards: CardView[], lands = false): Slot[] => {
-    const stacks = groupIdenticalPermanents(bandCards, attachments, separate);
-    return (lands ? orderLandStacks(stacks) : stacks).map(group => ({
+  const slotsFor = (bandCards: CardView[], lands = false): (Slot | null)[] => {
+    const stacks = lands ? planLandStacks(bandCards, attachments, separate)
+      : groupIdenticalPermanents(bandCards, attachments, separate);
+    return stacks.map(group => group && ({
       cards: group.cards,
       stackKey: group.cards.length > 1 ? cardAnchor('battlefield', group.cards[0]) : undefined,
     }));
@@ -111,7 +113,7 @@ export default function PermanentHalf({ cards, side, attachments, tucked, separa
     </div>;
   };
 
-  const renderBand = (band: PermanentGroupView, slots: Slot[]) => {
+  const renderBand = (band: PermanentGroupView, slots: (Slot | null)[]) => {
     return (
       <section className={`permanent-band permanent-band-${band.category}`} key={band.category}>
         <h4 className="permanent-band-caption">
@@ -119,7 +121,8 @@ export default function PermanentHalf({ cards, side, attachments, tucked, separa
           <span className="permanent-band-count">{band.cards.length}</span>
         </h4>
         <div className="permanent-line">
-          {slots.map((slot) => {
+          {slots.map((slot, index) => {
+            if (!slot) return <div key={`reserve-${index}`} className="permanent-slot land-slot-reserve" aria-hidden="true" />;
             const card = slot.cards[0];
             const stacked = slot.cards.length > 1;
             const anchor = cardAnchor('battlefield', card);
@@ -130,11 +133,15 @@ export default function PermanentHalf({ cards, side, attachments, tucked, separa
                 key={anchor}
                 data-board-anchor={anchor}
                 data-board-token-members={stackMembers(slot)}
+                data-combat-role={combatRoles?.get(card.uuid)}
+                data-shielded={card.effects?.some(effect => effect.kind === 'shield') || undefined}
                 data-stack-picker-trigger={stackKey}
               >
                 <CardComponent card={card} zone="battlefield" onOpenStack={stackKey ? () => toggleStack(stackKey) : undefined} />
                 <CardStackDepth size={slot.cards.length} />
                 {(card.state.counters?.scorch ?? 0) > 0 && <div className="permanent-scorch" aria-hidden="true" />}
+                {Object.entries(card.state.counters).some(([key, count]) => key !== 'scorch' && count > 0) &&
+                  <span className="permanent-counter-light" aria-hidden="true" />}
                 {renderAttachments(card, anchor)}
                 {stackKey && renderStackToggle(stackKey, slot.cards.length, 'permanents')}
                 {renderStackPicker(slot)}
@@ -150,16 +157,12 @@ export default function PermanentHalf({ cards, side, attachments, tucked, separa
   const creatures = rows.find(({ band }) => band.category === 'creature');
   const lands = rows.find(({ band }) => band.category === 'land');
   const support = rows.filter(({ band }) => band.category !== 'creature' && band.category !== 'land');
-  // Budget for the tapped and untapped halves in advance so toggling a land never resizes the lane.
-  const landReserve = lands ? groupIdenticalPermanents(lands.band.cards.map(card =>
-    ({ ...card, state: { ...card.state, isTapped: false } })), attachments, separate)
-    .reduce((total, stack) => total + Math.min(stack.cards.length, 2), 0) : 0;
-  const laneStyle = (index: number, slots: Slot[], reserve = 0): CSSProperties | undefined => {
+  const laneStyle = (index: number, slots: (Slot | null)[]): CSSProperties | undefined => {
     const width = laneDimensions[index * 2], height = laneDimensions[index * 2 + 1];
     if (!width || !height) return undefined;
-    const attachment = slots.some(slot => attachments?.has(cardAnchor('battlefield', slot.cards[0]))) ? 15 : 0;
+    const attachment = slots.some(slot => slot && attachments?.has(cardAnchor('battlefield', slot.cards[0]))) ? 15 : 0;
     const plan = fitBoardLane({
-      count: slots.length, reserve, width: width - 12, height: height - 10, attachment,
+      count: slots.length, width: width - 12, height: height - 10, attachment,
       readableWidth: index === 0 ? undefined : 41,
     });
     return {
@@ -167,10 +170,12 @@ export default function PermanentHalf({ cards, side, attachments, tucked, separa
       '--lane-content-width': `${plan.columns * plan.cardWidth + (plan.columns - 1) * plan.gap + 0.25}px`,
       '--lane-gap': `${plan.gap}px`,
       '--lane-attachment': `${attachment}px`,
+      '--lane-advance': `${Math.min(24, Math.max(4, (height - plan.rows * (plan.cardWidth / 1.4 + attachment)
+        - (plan.rows - 1) * plan.gap) / 2))}px`,
     } as CSSProperties;
   };
   const resourceRow = <div className="permanent-resource-lane">
-    <div className="permanent-lane permanent-resources" ref={landLane} style={laneStyle(1, lands?.slots ?? [], landReserve)}>
+    <div className="permanent-lane permanent-resources" ref={landLane} style={laneStyle(1, lands?.slots ?? [])}>
       {lands && renderBand(lands.band, lands.slots)}
     </div>
     <div className="permanent-lane permanent-support" ref={supportLane} style={laneStyle(2, support.flatMap(row => row.slots))}>
