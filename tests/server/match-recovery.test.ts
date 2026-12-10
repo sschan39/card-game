@@ -36,11 +36,11 @@ describe('durable match restart', () => {
   let directory: string, databasePath: string, url: string;
   let app: ReturnType<typeof createGameApplication> | undefined;
 
-  async function start(autoPassDelayMs = 5000, reconnectGraceMs = 30_000, listen = true) {
+  async function start(autoPassDelayMs = 5000, reconnectGraceMs = 30_000, listen = true, openingMulligan = false) {
     app = createGameApplication({
       databasePath, environment: { NODE_ENV: 'development', DELTA_LOG_PATH: '' },
       configuration: { fixturesEnabled: true, debugMode: 'flow', rooms: { autoPassDelayMs, reconnectGraceMs } },
-      gameplay: () => ({ setup, debugMode: 'flow' }),
+      gameplay: () => ({ setup: { ...setup, openingMulligan }, debugMode: 'flow' }),
     });
     await app.ready;
     if (!listen) return;
@@ -134,6 +134,52 @@ describe('durable match restart', () => {
   }
 
   afterEach(async () => { vi.restoreAllMocks(); await stop(); if (directory) rmSync(directory, { recursive: true, force: true }); });
+
+  it('creates a private Practice match from a saved deck, then resumes it with the same bot after restart', async () => {
+    directory = mkdtempSync(join(tmpdir(), 'card-game-practice-restart-'));
+    databasePath = join(directory, 'game.sqlite');
+    await start(5000, 30_000, true, true);
+    const credentials = { username: 'practice-seat', password: 'maple tower cedar river' };
+    const account = await app!.auth.register(credentials);
+    const tab = await connect(account.token);
+    const savedDeck = app!.decks.list(account.account!.id, 0, 10).decks[0];
+    const rejected = receive<{ message: string }>(tab.socket, 'error');
+    tab.socket.emit('createPracticeRoom', version);
+    expect((await rejected).message).toContain('saved deck');
+    const opened = receive<SnapshotMessage>(tab.socket, 'roomSnapshot');
+    const botKept = receive<ViewDelta>(tab.socket, 'stateDelta', delta => delta.action === 'keep_opening');
+    tab.socket.emit('createPracticeRoom', { ...version, deckId: savedDeck.id });
+    const first = await opened;
+    const botId = first.room.player2Id!;
+    expect(first).toMatchObject({ practice: true, opponentConnected: true, room: { status: 'playing' } });
+    expect(first.lobbyRps).toBeUndefined();
+    expect(first.room.players[botId]).toMatchObject({ hand: [], handCount: setup.openingHandSize });
+    expect((await botKept).playerId).toBe(botId);
+    const { roomId } = first.room;
+    const secondStart = receive<{ message: string }>(tab.socket, 'error');
+    tab.socket.emit('createPracticeRoom', { ...version, deckId: savedDeck.id });
+    expect((await secondStart).message).toContain('Leave the current room');
+    const guest = await connect(app!.auth.guest().token);
+    const full = receive(guest.socket, 'roomFull');
+    guest.socket.emit('joinRoom', { ...version, roomId });
+    await full;
+
+    await stop();
+    await start();
+    const { auth, runtime } = app!;
+    const browser = await auth.login(credentials, undefined, true);
+    const parent = auth.sessions.validate(browser.token)!;
+    expect(auth.accountRoom(browser.account!.id)).toMatchObject({ roomId });
+    const recovered = auth.recoverRoom(parent, undefined, roomId, (room, player) => !runtime.isSeatConnected(room, player));
+    const returning = await connect(recovered.token, roomId);
+    expect(returning.snapshot).toMatchObject({ practice: true, room: { player2Id: botId, status: 'playing' } });
+    expect(app!.store.getRoom(roomId)?.openingHands?.[botId]).toBe('kept');
+    const left = receive(returning.socket, 'roomLeft');
+    returning.socket.emit('leaveRoom', { ...version, roomId });
+    await left;
+    expect(auth.accountRoom(browser.account!.id)).toBeUndefined();
+    expect(app!.store.getRoom(roomId)).toBeUndefined();
+  });
 
   it('lets a returning account discover, resume and leave its restored room from a fresh browser session', async () => {
     const { roomId, tab, guest } = await persistedAccountMatch();

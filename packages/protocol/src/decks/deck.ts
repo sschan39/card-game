@@ -51,4 +51,5 @@ export const PageQuerySchema = z.object({ offset: z.coerce.number().int().min(0)
 export const DeckListResponseSchema = z.object({ protocolVersion: z.literal(PROTOCOL_VERSION), decks: z.array(DeckRecordSchema), total: z.number().int().min(0), offset: z.number().int(), limit: z.number().int() }).strict();
 export const DeckValidationErrorSchema = z.object({ protocolVersion: z.literal(PROTOCOL_VERSION), message: z.literal('Deck is invalid.'), issues: z.array(DeckIssueSchema) }).strict();
 export const RoomSetupRequestSchema = z.object({ protocolVersion: z.literal(PROTOCOL_VERSION), deckId: DeckIdSchema.optional() }).strict();
+export const PracticeRoomRequestSchema = RoomSetupRequestSchema.required({ deckId: true });
 export const JoinRoomRequestSchema = RoomSetupRequestSchema.extend({ roomId: z.string().min(1).max(128) });

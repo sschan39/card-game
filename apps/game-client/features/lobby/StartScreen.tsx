@@ -14,7 +14,7 @@ import LobbyDeckPicker from './LobbyDeckPicker';
 export default function StartScreen({ decksUrl, leaving = false, accountHasRoom = false, recoverableRoomId }: {
   decksUrl?: string; leaving?: boolean; accountHasRoom?: boolean; recoverableRoomId?: string;
 } = {}) {
-  const { createRoom, joinRoom } = useGameActions();
+  const { createRoom, createPracticeRoom, joinRoom } = useGameActions();
   const roomId = useGameStore((s) => s.roomId);
   const [joinId, setJoinId] = useState('');
   const session = useAuthStore(state => state.session);
@@ -93,10 +93,12 @@ export default function StartScreen({ decksUrl, leaving = false, accountHasRoom 
       useGameStore.getState().setError(error instanceof Error ? error.message : 'Unable to resume your room.');
     }
   };
-  const submitRoom = (mode: 'create' | 'join') => {
+  const submitRoom = (mode: 'create' | 'join' | 'practice') => {
     if (blockReason || pendingRef.current || roomId || (mode === 'join' && !joinId.trim())) return;
     pendingRef.current = true; setPending(true);
-    if (mode === 'create') createRoom(deckId); else joinRoom(joinId.trim(), deckId);
+    if (mode === 'practice') createPracticeRoom(deckId);
+    else if (mode === 'create') createRoom(deckId);
+    else joinRoom(joinId.trim(), deckId);
   };
   const showDeck = !!session?.account && !accountHasRoom && !roomId && (loading || !!selected);
   const showRoomActions = showDeck && !!selected && handoff.kind === 'none';
@@ -135,8 +137,12 @@ export default function StartScreen({ decksUrl, leaving = false, accountHasRoom 
         </div>}
 
         {showRoomActions && <div className="lobby-room-actions">
-          <button type="button" className="pregame-action pregame-primary" disabled={!!blockReason}
-            aria-describedby={status ? 'room-setup-reason' : undefined} onClick={() => submitRoom('create')}>Create New Room</button>
+          <div className="lobby-new-match-actions">
+            <button type="button" className="pregame-action" disabled={!!blockReason}
+              aria-describedby={status ? 'room-setup-reason' : undefined} onClick={() => submitRoom('practice')}>Practice vs Bot</button>
+            <button type="button" className="pregame-action pregame-primary" disabled={!!blockReason}
+              aria-describedby={status ? 'room-setup-reason' : undefined} onClick={() => submitRoom('create')}>Create New Room</button>
+          </div>
           <form className="join-row" onSubmit={event => { event.preventDefault(); submitRoom('join'); }}>
             <label htmlFor="lobby-room-code">Room code</label>
             <input id="lobby-room-code" type="text" maxLength={128} disabled={pending}

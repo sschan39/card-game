@@ -4,7 +4,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import helmet from 'helmet';
 import { Server as SocketIOServer, type Socket } from 'socket.io';
-import { PROTOCOL_VERSION, AutoPassRequestSchema, PlatformResponseSchema, isProtocolMessage, PlaytestSeatAuthSchema, RoomSetupRequestSchema, JoinRoomRequestSchema, SubmitRpsSchema, RoomSnapshotRequestSchema, type ActionInspectionMessage, type OptionsMessage, type SnapshotMessage } from '@card-game/protocol';
+import { PROTOCOL_VERSION, AutoPassRequestSchema, PlatformResponseSchema, isProtocolMessage, PlaytestSeatAuthSchema, RoomSetupRequestSchema, PracticeRoomRequestSchema, JoinRoomRequestSchema, SubmitRpsSchema, RoomSnapshotRequestSchema, type ActionInspectionMessage, type OptionsMessage, type SnapshotMessage } from '@card-game/protocol';
 import { createBrowserRouter } from './auth/browser-routes';
 import { createPasswordLimiter } from './auth/password-rate-limit';
 import { gameConfig, getRuleDefaults, getSetupPreset, snapshotSetupConfig } from './config/gameplay';
@@ -23,21 +23,21 @@ import { createCatalogRouter } from './http/catalog-router';
 import { createDecksRouter } from './http/decks-router';
 import { buildCatalog } from './catalog/catalog';
 import { DeckService } from './decks/deck-service';
-import { loadStarterDecks } from './decks/starter-decks';
+import { loadStarterDeckTemplates } from './decks/starter-decks';
 import { SqliteStore } from './stores/sqlite-store';
 import { AuditService } from './admin/audit';
 import { DiagnosticLogReader } from './admin/log-reader';
 import { originAllowed, originPolicy } from './http/origin-policy';
 import { authenticateHandshake, type SocketIdentity } from './realtime/handshake';
-import { parseActionPacket, type ActionPacket } from './rooms/action-packet';
+import { parseActionPacket } from './rooms/action-packet';
 import { RoomRuntime } from './rooms/room-runtime';
 import { SyncService } from './rooms/sync-service';
 import { InMemoryStore, type ServerStateStore } from './rooms/state-store';
 import { buildPlayerView } from './projection/view-builder';
-import { decodeChoiceAnswer, projectActionInspection } from './projection/choice-view';
+import { projectActionInspection } from './projection/choice-view';
 import { createDebugRouter } from './projection/debug-channel';
 import { projectActionOptions } from './projection/action-options';
-import { decodeAbilityId } from './projection/wire-identifiers';
+import { decodeActionOptions } from './projection/action-input';
 
 import { MemoryScenarioRepository } from './scenarios/repository';
 import { ScenarioService, scenariosEnabled } from './scenarios/service';
@@ -59,6 +59,8 @@ export interface ApplicationOptions {
   accountsFetch?: typeof fetch;
 }
 
+const practiceSeatOwner = 'bot:practice';
+
 /** Application composition is reusable by short HTTP/socket acceptance tests. */
 export function createGameApplication(options: ApplicationOptions = {}) {
   const environment = options.environment ?? process.env, config = options.effectiveConfig ?? loadServerConfig(environment, options.configuration), settings = options.settings ?? config.auth;
@@ -70,9 +72,12 @@ export function createGameApplication(options: ApplicationOptions = {}) {
   if (options.databasePath !== undefined && !options.databasePath.trim()) throw new Error('Database path must not be empty');
   const authority = loadAccountsAuthority(environment, config.profile, options.accountsFetch, projectId => persistent?.bindAccountProject(projectId));
   const catalog = buildCatalog();
+  const starters = loadStarterDeckTemplates(catalog);
+  const practiceCards = starters.find(template => template.id === 'aurora-guardians')?.deck.cards
+    .flatMap(card => Array<string>(card.quantity).fill(card.cardId));
   const persistent = options.databasePath ? new SqliteStore(options.databasePath, config.storage, {
     ...config.navigation, accountProjectId: authority?.projectId,
-  }, !!authority, loadStarterDecks(catalog)) : undefined;
+  }, !!authority, starters.map(template => template.deck)) : undefined;
   const app = express(), server = http.createServer(app), store = options.store ?? new InMemoryStore(persistent, persistent, persistent);
   const audit = new AuditService(store.audit, options.auditPath ?? environment.ADMIN_AUDIT_PATH ?? '', now);
   const decks = new DeckService(store.decks, catalog, now, config.storage.maxDecksPerAccount);
@@ -108,7 +113,7 @@ export function createGameApplication(options: ApplicationOptions = {}) {
         const delta = sync.buildDelta(request.oldState, request.mutations, {
           action: request.action, playerId: request.playerId, batches: request.batches, viewSeq,
         });
-        sync.broadcast(delta, room, playerId => request.recipients.get(playerId)!);
+        sync.broadcast(delta, room, playerId => request.recipients.get(playerId));
       } catch (error) {
         serverLogger.error('delta:publish-failed', 'Could not publish committed match update', {
           roomId: room.roomId, seq: sync.currentSeq(room.roomId), reason: error instanceof Error ? error.message : 'Unknown publish failure',
@@ -117,6 +122,10 @@ export function createGameApplication(options: ApplicationOptions = {}) {
     },
     autoPassChanged: (socketId, status) => { io.to(socketId).emit('autoPassStatus', status); },
     matchPaused: authority ? matchPaused : undefined,
+    isPracticeSeat: (roomId, playerId) => store.auth.seatOwner(roomId, playerId) === practiceSeatOwner,
+    practiceStalled: socketId => io.to(socketId).emit('error', {
+      protocolVersion: PROTOCOL_VERSION, message: 'Practice Bot could not complete its move. You can concede and start a fresh match.',
+    }),
     authorizeAutoPass: authority ? (socketId, roomId) => {
       const check = currentAccess.get(socketId);
       return check ? check().then(() => true, () => false) : !!io.sockets.sockets.get(socketId)?.connected && !matchPaused(roomId);
@@ -241,12 +250,14 @@ export function createGameApplication(options: ApplicationOptions = {}) {
   const snapshot = (room: GameRoom, playerId: string): SnapshotMessage => {
     const run = runtime.isTestRoom(room.roomId) ? scenarios.run(room.roomId) : null;
     const opponentId = opponentOf(room, playerId);
+    const practice = !!opponentId && runtime.isPracticeSeat(room.roomId, opponentId);
     return {
       protocolVersion: PROTOCOL_VERSION,
       seq: sync.currentSeq(room.roomId),
       room: buildPlayerView(room, playerId),
       lobbyRps: runtime.lobbyView(room.roomId, playerId),
-      ...(opponentId ? { opponentConnected: connectedSeats(room).has(opponentId) } : {}),
+      ...(opponentId ? { opponentConnected: practice || connectedSeats(room).has(opponentId) } : {}),
+      ...(practice ? { practice: true } : {}),
       ...(run ? { testContext: { scenarioId: run.scenarioId, revision: run.revision, name: run.snapshot.name } } : {}),
     };
   };
@@ -265,7 +276,7 @@ export function createGameApplication(options: ApplicationOptions = {}) {
       socket.emit('matchAccess', { protocolVersion: PROTOCOL_VERSION, roomId, paused });
       changed = true;
     }
-    if (changed) runtime.refreshAutoPass(roomId);
+    if (changed) runtime.refreshAutomation(roomId);
   };
   const publishPresence = (room: GameRoom) => {
     if (!room.player2Id) return;
@@ -273,7 +284,7 @@ export function createGameApplication(options: ApplicationOptions = {}) {
     for (const [playerId, socketId] of recipients) {
       const opponentId = opponentOf(room, playerId);
       io.to(socketId).emit('opponentPresence', { protocolVersion: PROTOCOL_VERSION, roomId: room.roomId,
-        connected: !!opponentId && recipients.has(opponentId) });
+        connected: !!opponentId && (recipients.has(opponentId) || runtime.isPracticeSeat(room.roomId, opponentId)) });
     }
     publishMatchAccess(room.roomId);
   };
@@ -353,7 +364,7 @@ export function createGameApplication(options: ApplicationOptions = {}) {
       if (!socket.connected || value === paused) return;
       paused = value;
       socket.emit('matchAccess', { protocolVersion: PROTOCOL_VERSION, roomId, paused });
-      if (!paused) runtime.refreshAutoPass(roomId);
+      if (!paused) runtime.refreshAutomation(roomId);
     };
     let pending: Promise<void> | undefined;
     const check = () => pending ??= authorize().then(() => setPaused(false), error => {
@@ -399,11 +410,6 @@ export function createGameApplication(options: ApplicationOptions = {}) {
         socket.emit('error', { protocolVersion: PROTOCOL_VERSION, message: 'Invalid auto-pass preference or room membership.' });
       }
     });
-    const decodeActionOptions = (packet: ActionPacket, room: GameRoom, actor: string): void => {
-      if (packet.actionId === 'activate_ability' || packet.actionId === 'tapForMana')
-        packet.data = decodeAbilityId(room, actor, packet.data);
-      if (packet.actionId === 'choose') packet.data = decodeChoiceAnswer(room, actor, packet.data);
-    };
     socket.on('inspectPlayerAction', (input: unknown, acknowledge: unknown) => {
       if (typeof acknowledge !== 'function') return;
       const reply = (result: ActionInspectionMessage) => acknowledge(result);
@@ -414,7 +420,7 @@ export function createGameApplication(options: ApplicationOptions = {}) {
       if (!room || runtime.currentRoom(socket.id) !== packet.roomId)
         return reject('This socket is not seated in that room');
       const actor = viewer(packet.roomId);
-      try { decodeActionOptions(packet, room, actor); }
+      try { packet.data = decodeActionOptions(packet, room, actor); }
       catch { return reject('Invalid action option'); }
       reply(projectActionInspection(room, actor, runtime.inspectPlayerAction(socket.id, packet)));
     });
@@ -427,10 +433,7 @@ export function createGameApplication(options: ApplicationOptions = {}) {
         else socket.emit('error', { protocolVersion: PROTOCOL_VERSION, message });
         return;
       }
-      const result = runtime.executePlayerAction(socket.id, packet, (room, actor) => {
-        decodeActionOptions(packet, room, actor);
-        return packet.data;
-      });
+      const result = runtime.executePlayerAction(socket.id, packet, (room, actor) => decodeActionOptions(packet, room, actor));
       if (result.kind === 'error') {
         if (reply) reply({ accepted: false, message: result.message });
         else socket.emit('error', { protocolVersion: PROTOCOL_VERSION, message: result.message, commandId: result.commandId, action: result.action });
@@ -561,6 +564,13 @@ export function createGameApplication(options: ApplicationOptions = {}) {
       const room = store.getRoom(roomId);
       if (room) publishPresence(room);
     });
+    const confirmRoom = (created: ReturnType<RoomRuntime['createRoom']>) => {
+      identity.playerId = created.playerId;
+      socket.emit('sessionReady', { ...auth.info(identity.session, created.roomId), playerId: created.playerId });
+      socket.join(created.roomId);
+      socket.emit('roomCreated', { protocolVersion: PROTOCOL_VERSION, roomId: created.roomId });
+      socket.emit('roomSnapshot', snapshot(created.room, created.playerId));
+    };
     socket.on('createRoom', (input: unknown) => {
       if (runtime.currentRoom(socket.id)) {
         socket.emit('error', { protocolVersion: PROTOCOL_VERSION, message: 'Leave the current room first.' }); return;
@@ -572,11 +582,33 @@ export function createGameApplication(options: ApplicationOptions = {}) {
       catch (error) { socket.emit('error', { protocolVersion: PROTOCOL_VERSION, message: error instanceof AuthError ? error.message : 'Deck selection failed.' }); return; }
       const creator = auth.playerId(identity.session);
       const created = runtime.createRoom(socket.id, creator, cards);
-      identity.playerId = creator;
       auth.claimSeat(identity.session, created.roomId, created.playerId);
-      socket.emit('sessionReady', { ...auth.info(identity.session, created.roomId), playerId: creator });
-      socket.join(created.roomId); socket.emit('roomCreated', { protocolVersion: PROTOCOL_VERSION, roomId: created.roomId });
-      socket.emit('roomSnapshot', snapshot(created.room, created.playerId));
+      confirmRoom(created);
+    });
+    socket.on('createPracticeRoom', (input: unknown) => {
+      const reject = (message: string) => socket.emit('error', { protocolVersion: PROTOCOL_VERSION, message });
+      if (runtime.currentRoom(socket.id)) return reject('Leave the current room first.');
+      const parsed = PracticeRoomRequestSchema.safeParse(input);
+      if (!parsed.success) return reject('Select an owned saved deck to start Practice.');
+      if (identity.session.subject.kind !== 'account') return reject('Sign in to start Practice.');
+      if (!practiceCards) return reject('Practice Bot’s deck is unavailable.');
+      try {
+        auth.assertRoomAvailable(identity.session);
+        const playerId = auth.playerId(identity.session);
+        const cards = decks.matchCards(identity.session.subject.id, parsed.data.deckId);
+        const created = runtime.createPracticeRoom(socket.id, playerId, cards, practiceCards, (roomId, botId) => {
+          auth.claimSeat(identity.session, roomId, playerId);
+          store.auth.saveSeat({ roomId, playerId: botId, owner: practiceSeatOwner });
+        });
+        confirmRoom(created);
+        runtime.refreshAutomation(created.roomId);
+      } catch (error) {
+        if (error instanceof AuthError) return reject(error.message);
+        serverLogger.error('practice:start-failed', 'Practice match could not start', {
+          reason: error instanceof Error ? error.message : 'Unknown practice error',
+        });
+        reject('Could not start Practice. Try again.');
+      }
     });
     socket.on('joinRoom', (input: unknown) => {
       const parsed = JoinRoomRequestSchema.safeParse(input);

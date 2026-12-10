@@ -69,6 +69,7 @@ interface GameStore {
   combatNotification: string | null;
   autoPass: { enabled: boolean; passAt: number | null; untilTurn?: number };
   opponentConnected?: boolean;
+  practice?: true;
 
   // Actions
   applyDelta: (delta: ViewDelta, persistLog?: boolean) => 'applied' | 'ignored' | 'gap';
@@ -172,7 +173,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     setStoredRoomId(id);
     if (id !== get().roomId) set({
       roomId: id, room: null, lastSeq: 0, roomSync: 'waiting', viewUpdate: 'snapshot', testContext: undefined, lobbyRps: undefined, openingResult: undefined,
-      opponentConnected: undefined, matchPaused: false,
+      opponentConnected: undefined, practice: undefined, matchPaused: false,
       log: [], logOpen: false, lastImpacts: undefined, lastEffectVisuals: undefined, lastCardMoves: undefined, lastFeedback: undefined, autoPass: { enabled: false, passAt: null },
     });
   },
@@ -201,6 +202,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       combatNotification: null,
       autoPass: { enabled: false, passAt: null },
       opponentConnected: undefined,
+      practice: undefined,
     });
   },
 

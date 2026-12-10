@@ -499,22 +499,19 @@ export class SyncService {
   }
 
   /**
-   * Emit a delta to a specific player's socket. The player's CURRENT socket.id
-   * is resolved via the resolver (a reconnecting player gets a new socket.id,
-   * so we must not rely on the stable playerId being a valid socket room).
+   * Resolve live recipients, emit filtered deltas, then log the unfiltered delta to JSONL.
    */
-  private emit(playerId: PlayerId, delta: ViewDelta, resolveSocketId: (playerId: PlayerId) => string): void {
-    this.io.to(resolveSocketId(playerId)).emit('stateDelta', delta);
-  }
-
-  /**
-   * Emit per-player filtered deltas, then log the unfiltered delta to JSONL.
-   */
-  broadcast(delta: StateDelta, room: GameRoom, resolveSocketId: (playerId: PlayerId) => string): void {
+  broadcast(delta: StateDelta, room: GameRoom, resolveSocketId: (playerId: PlayerId) => string | undefined): void {
     const before = this.sourceStates.get(delta);
-    const viewers = [room.player1Id, room.player2Id].filter((id): id is PlayerId => Boolean(id));
+    const recipients = new Map<PlayerId, string>();
+    for (const id of [room.player1Id, room.player2Id]) {
+      if (!id) continue;
+      const socketId = resolveSocketId(id);
+      if (socketId) recipients.set(id, socketId);
+    }
+    const viewers = [...recipients.keys()];
     for (const projected of projectViewDeltas(before, room, viewers, delta)) {
-      this.emit(projected.viewerId, this.addPlayerEvents(projected, delta, before, room), resolveSocketId);
+      this.io.to(recipients.get(projected.viewerId)!).emit('stateDelta', this.addPlayerEvents(projected, delta, before, room));
     }
     this.appendToLog(delta);
     if (gameConfig.logging.actions) serverLogger.info('delta:published', 'State sent to players', {

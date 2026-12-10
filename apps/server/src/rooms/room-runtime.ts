@@ -20,6 +20,9 @@ import type { StateStore } from './state-store';
 import type { RoomSettings, SetupConfig } from '../config/gameplay';
 import type { ActionPacket } from './action-packet';
 import { resolveOpeningDecks } from './opening-decks';
+import { simplePracticePolicy, type PracticePolicy } from './practice-policy';
+import { buildPlayerView } from '../projection/view-builder';
+import { decodeActionOptions } from '../projection/action-input';
 import { MatchInputs, openStoredMatch, recordMatchCommand, recoverMatch, type MatchRepository, type StoredMatch } from './match-recovery';
 import {
   bindSocket,
@@ -50,6 +53,8 @@ export interface RoomRuntimePorts {
   autoPassChanged?(socketId: string, status: AutoPassStatus): void;
   matchPaused?(roomId: string): boolean;
   authorizeAutoPass?(socketId: string, roomId: string): boolean | Promise<boolean>;
+  isPracticeSeat?(roomId: string, playerId: PlayerId): boolean;
+  practiceStalled?(socketId: string): void;
   publishDelta(request: RoomDeltaRequest): void;
   roomDestroyed(notice: RoomDestroyedNotice): void;
 }
@@ -97,6 +102,10 @@ export class RoomRuntime {
   private readonly socketRooms = new Map<string, string>();
   private readonly departed = new Map<string, Set<string>>();
   private readonly destroyTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly practiceTimers = new Map<string, {
+    room: GameRoom; socketId: string; timer: ReturnType<typeof setTimeout>;
+  }>();
+  private readonly skippedPracticeCasts = new Map<string, { window: string; cards: Set<string> }>();
   private readonly identity = createIdentityMaps();
   private readonly optionService = new OptionService();
   private readonly runtimeContext: RuntimeContext;
@@ -109,6 +118,7 @@ export class RoomRuntime {
     private readonly roomSettings?: () => RoomSettings,
     autoPassDelayMs = 0,
     private readonly recovery?: MatchRepository,
+    private readonly practicePolicy: PracticePolicy = simplePracticePolicy,
   ) {
     this.runtimeContext = resolveRuntimeContext({
       ...dependencies,
@@ -121,7 +131,8 @@ export class RoomRuntime {
         if (!room || !room.player2Id) return;
         const playerId = declarationPlayer(room) ?? room.priorityPlayerId;
         if (!playerId) return;
-        const connected = [room.player1Id, room.player2Id].every(seat => this.isSeatConnected(roomId, seat));
+        const connected = [room.player1Id, room.player2Id].every(seat =>
+          this.isSeatConnected(roomId, seat) || this.isPracticeSeat(roomId, seat));
         const socketId = this.identity.socketIdByPlayer.get(playerId);
         return connected && socketId ? { room, socketId } : undefined;
       },
@@ -197,7 +208,93 @@ export class RoomRuntime {
     this.autoPass.refresh(roomId);
   }
 
-  refreshAutoPass(roomId: string): void { this.autoPass.refresh(roomId); }
+  refreshAutomation(roomId: string): void {
+    this.autoPass.refresh(roomId);
+    this.refreshPractice(roomId);
+  }
+
+  isPracticeSeat(roomId: string, playerId: PlayerId): boolean {
+    return this.ports.isPracticeSeat?.(roomId, playerId) === true;
+  }
+
+  private practicePosition(roomId: string) {
+    const room = this.store.getRoom(roomId);
+    if (!room?.player2Id || room.status !== 'playing' || room.outcome ||
+        !this.isPracticeSeat(roomId, room.player2Id) || this.ports.matchPaused?.(roomId)) return;
+    const socketId = this.identity.socketIdByPlayer.get(room.player1Id);
+    const engine = this.engines.get(roomId);
+    if (!socketId || this.socketRooms.get(socketId) !== roomId || !engine) return;
+    const botId = room.player2Id;
+    const declarer = room.stack.length ? null : declarationPlayer(room);
+    const owesAction = room.openingHands ? room.openingHands[botId] !== 'kept'
+      : room.pendingChoice ? room.pendingChoice.playerId === botId
+      : !engine.hasPendingRulesWork && (declarer ?? room.priorityPlayerId) === botId;
+    if (owesAction) return { room, socketId, botId, engine };
+  }
+
+  private cancelPractice(roomId: string): void {
+    const pending = this.practiceTimers.get(roomId);
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    this.practiceTimers.delete(roomId);
+  }
+
+  /** Keep one decision in flight per room, including while checking account access. */
+  private refreshPractice(roomId: string): void {
+    const position = this.practicePosition(roomId);
+    const pending = this.practiceTimers.get(roomId);
+    if (position && pending?.room === position.room && pending.socketId === position.socketId) return;
+    this.cancelPractice(roomId);
+    if (!position) return;
+    const { room, socketId, botId } = position;
+    const developing = room.activeTurnPlayerId === botId && !room.stack.length &&
+      (room.phase === 'stateMainPhase' || room.phase === 'postcombatMainPhase');
+    const delay = developing || declarationPlayer(room) ? 350 : 150;
+    const scheduled = { room, socketId, timer: setTimeout(() => {
+      void (async () => {
+        if (!(await this.ports.authorizeAutoPass?.(socketId, roomId) ?? true)) return;
+        const current = this.practicePosition(roomId);
+        if (this.practiceTimers.get(roomId) !== scheduled || current?.room !== room || current.socketId !== socketId) return;
+        const view = buildPlayerView(room, botId);
+        const window = `${room.turnNumber}:${room.phase}`;
+        const skipped = this.skippedPracticeCasts.get(roomId);
+        let attempts = 0;
+        for (const command of this.practicePolicy(view)) {
+          if (++attempts > 128) break;
+          if (command.actionId === 'cast_spell' && typeof command.data.cardUuid === 'string' &&
+              skipped?.window === window && skipped.cards.has(command.data.cardUuid)) continue;
+          const packet = { roomId, ...command };
+          packet.data = decodeActionOptions(packet, room, botId);
+          const inspection = current.engine.inspectPlayerAction(botId, packet.actionId, packet.data);
+          if (inspection.kind !== 'ready' && inspection.kind !== 'input') continue;
+          const result = this.commitPlayerAction(botId, packet, true);
+          if (result.kind === 'success' && this.store.getRoom(roomId) !== room) {
+            const continuation = room.pendingChoice?.continuation;
+            const card = continuation?.type === 'action' && continuation.actionId === 'cast_spell' && continuation.data.cardUuid;
+            if (command.data.cancel && typeof card === 'string') {
+              const cards = skipped?.window === window ? skipped.cards : new Set<string>();
+              cards.add(card);
+              this.skippedPracticeCasts.set(roomId, { window, cards });
+            }
+            return;
+          }
+        }
+        serverLogger.warn('practice:stalled', 'Practice bot could not complete a decision', {
+          roomId, phase: room.phase, choice: room.pendingChoice?.kind,
+        });
+        this.ports.practiceStalled?.(socketId);
+      })().catch(error => {
+        serverLogger.error('practice:failed', 'Practice bot decision failed', {
+          roomId, reason: error instanceof Error ? error.message : 'Unknown practice error',
+        });
+        if (this.practiceTimers.get(roomId) === scheduled) this.ports.practiceStalled?.(socketId);
+      }).finally(() => {
+        if (this.practiceTimers.get(roomId) === scheduled) this.practiceTimers.delete(roomId);
+      });
+    }, delay) };
+    scheduled.timer.unref?.();
+    this.practiceTimers.set(roomId, scheduled);
+  }
 
   testCheckpoint(roomId: string) {
     if (!this.isTestRoom(roomId)) throw new Error('Not a test room');
@@ -213,7 +310,8 @@ export class RoomRuntime {
   }
   connect(socketId: string, authPlayerId?: PlayerId, authRoomId?: string | null): ConnectResult {
     if (!authPlayerId || !authRoomId) return { kind: 'no_rejoin' };
-    if (this.departed.get(authRoomId)?.has(authPlayerId)) return { kind: 'rejoin_failed', reason: 'not_a_member' };
+    if (this.departed.get(authRoomId)?.has(authPlayerId) || this.isPracticeSeat(authRoomId, authPlayerId))
+      return { kind: 'rejoin_failed', reason: 'not_a_member' };
 
     const decision = decideRejoin(roomId => this.store.getRoom(roomId), authPlayerId, authRoomId);
     if (decision.kind !== 'rejoin') {
@@ -234,7 +332,7 @@ export class RoomRuntime {
       playerId: authPlayerId,
       socketId,
     });
-    this.autoPass.refresh(authRoomId);
+    this.refreshAutomation(authRoomId);
     return { kind: 'rejoined', roomId: authRoomId, playerId: authPlayerId, room: decision.room };
   }
 
@@ -249,6 +347,27 @@ export class RoomRuntime {
     this.replaceRoomEngine(room);
     serverLogger.info('room:created', `room created: ${roomId}`, { roomId, playerId });
     return { roomId, playerId, room };
+  }
+
+  createPracticeRoom(socketId: string, playerId: PlayerId, cards: readonly string[], botCards: readonly string[],
+    claimSeats: (roomId: string, botId: PlayerId) => void): { roomId: string; playerId: PlayerId; room: GameRoom } {
+    const roomId = this.runtimeContext.uuid();
+    const botId = this.runtimeContext.uuid();
+    const setup = this.roomSettings?.().setup ?? gameConfig.setup;
+    const lobby = createRoom(roomId, playerId, cards, { setup, debugMode: 'off' });
+    joinRoom(lobby, botId, botCards);
+    this.store.saveRoom(lobby.room);
+    try {
+      claimSeats(roomId, botId);
+      const first = this.runtimeContext.random() < 0.5 ? playerId : botId;
+      const room = this.startMatch(lobby.room, lobby.setup, first);
+      this.bindPlayerSocket(socketId, playerId);
+      this.socketRooms.set(socketId, roomId);
+      return { roomId, playerId, room };
+    } catch (error) {
+      this.destroyRoom(roomId);
+      throw error;
+    }
   }
 
   joinRoom(socketId: string, authPlayerId: PlayerId | undefined, roomId: string, cards?: readonly string[]): JoinRoomResult {
@@ -294,14 +413,9 @@ export class RoomRuntime {
       return { kind: 'pending', room };
     }
     const firstPlayerId = first === second || beats[first] === second ? room.player1Id : room.player2Id;
-    const engine = this.getOrCreateEngine(roomId);
+    let started: GameRoom;
     try {
-      engine.startMatch(firstPlayerId, resolveOpeningDecks(room, setup));
-      if (this.recovery) {
-        const head = openStoredMatch(engine);
-        this.recovery.createMatch(head);
-        this.matchHeads.set(roomId, head);
-      }
+      started = this.startMatch(room, setup, firstPlayerId);
     } catch (error) {
       if (!this.recovery) throw error;
       this.replaceRoomEngine(room);
@@ -310,12 +424,22 @@ export class RoomRuntime {
     }
     this.lobbyPicks.delete(roomId);
     this.lobbySetups.delete(roomId);
-    const started = engine.roomState;
-    this.store.saveRoom(started);
-    engine.drainEventBatches();
     serverLogger.info('match:started', 'Opening round resolved', { roomId, firstPlayerId, picks: [first, second] });
     this.autoPass.refresh(roomId);
     return { kind: 'started', room: started, firstPlayerId, picks: [first, second] };
+  }
+
+  private startMatch(room: GameRoom, setup: SetupConfig, firstPlayerId: PlayerId): GameRoom {
+    const engine = this.getOrCreateEngine(room.roomId, room);
+    engine.startMatch(firstPlayerId, resolveOpeningDecks(room, setup));
+    if (this.recovery) {
+      const head = openStoredMatch(engine);
+      this.recovery.createMatch(head);
+      this.matchHeads.set(room.roomId, head);
+    }
+    this.store.saveRoom(engine.roomState);
+    engine.drainEventBatches();
+    return engine.roomState;
   }
 
   getOptions(socketId: string, roomId: string, cardUuid: string, zone: 'hand' | 'battlefield'): ActionOption[] {
@@ -336,11 +460,16 @@ export class RoomRuntime {
   executePlayerAction(
     socketId: string, packet: ActionPacket, decode?: (room: GameRoom, playerId: PlayerId) => ActionPacket['data'],
   ): PlayerActionRuntimeResult {
-    const commandId = packet.commandId ?? this.runtimeContext.uuid();
     const playerId = resolvePlayerId(this.identity, socketId);
+    const seated = this.socketRooms.get(socketId) === packet.roomId && !this.isPracticeSeat(packet.roomId, playerId);
+    return this.commitPlayerAction(playerId, packet, seated, decode);
+  }
+
+  private commitPlayerAction(playerId: PlayerId, packet: ActionPacket, seated: boolean,
+    decode?: (room: GameRoom, playerId: PlayerId) => ActionPacket['data']): PlayerActionRuntimeResult {
+    const commandId = packet.commandId ?? this.runtimeContext.uuid();
     const trace = serverLogger.withContext({ roomId: packet.roomId, commandId, action: packet.actionId, playerId });
     const room = this.store.getRoom(packet.roomId);
-    const seated = this.socketRooms.get(socketId) === packet.roomId;
     const head = room && seated ? this.matchHeads.get(packet.roomId) : undefined;
     const accepted = head && this.recovery?.acceptedAction(packet.roomId, playerId, commandId);
     let invalidOption = false;
@@ -412,7 +541,7 @@ export class RoomRuntime {
       oldState, room: currentRoom, mutations, action: packet.actionId, playerId, batches,
       recipients: this.recipientsFor(currentRoom), viewSeq: committedHead?.viewSeq,
     });
-    this.autoPass.refresh(packet.roomId);
+    this.refreshAutomation(packet.roomId);
     return { kind: 'success', commandId, action: packet.actionId };
   }
 
@@ -457,10 +586,11 @@ export class RoomRuntime {
     unbindSocket(this.identity, socketId);
     this.socketRooms.delete(socketId);
     this.cancelScheduledDestroy(roomId);
-    const remaining = [room.player1Id, room.player2Id].filter((id): id is string => !!id && !departed.has(id));
+    const remaining = [room.player1Id, room.player2Id].filter((id): id is string =>
+      !!id && !departed.has(id) && !this.isPracticeSeat(roomId, id));
     if (!remaining.length) this.destroyRoom(roomId);
     else this.scheduleDestroyIfEmpty(room);
-    this.autoPass.refresh(roomId);
+    this.refreshAutomation(roomId);
     return { playerId };
   }
 
@@ -478,11 +608,13 @@ export class RoomRuntime {
     const otherPlayerId = room.player1Id === playerId ? room.player2Id : room.player1Id;
     if (!otherPlayerId && !preserveSeat) this.destroyRoom(roomId);
     else this.scheduleDestroyIfEmpty(room);
-    this.autoPass.refresh(roomId);
+    this.refreshAutomation(roomId);
   }
 
   dispose(): void {
     this.autoPass.dispose();
+    for (const roomId of this.practiceTimers.keys()) this.cancelPractice(roomId);
+    this.skippedPracticeCasts.clear();
     for (const roomId of [...this.destroyTimers.keys()]) this.cancelScheduledDestroy(roomId);
     for (const engine of this.engines.values()) engine.dispose();
     this.engines.clear();
@@ -516,7 +648,7 @@ export class RoomRuntime {
       const oldRoomId = this.socketRooms.get(oldSocketId);
       this.autoPass.forgetSocket(oldSocketId);
       this.socketRooms.delete(oldSocketId);
-      this.autoPass.refresh(oldRoomId!);
+      this.refreshAutomation(oldRoomId!);
     }
     bindSocket(this.identity, socketId, playerId);
   }
@@ -531,7 +663,7 @@ export class RoomRuntime {
   recipientsFor(room: GameRoom): Map<PlayerId, string> {
     return new Map(
       [room.player1Id, room.player2Id]
-        .filter((playerId): playerId is PlayerId => playerId !== null)
+        .filter((playerId): playerId is PlayerId => playerId !== null && !this.isPracticeSeat(room.roomId, playerId))
         .map(playerId => [playerId, resolveSocketId(this.identity, playerId)]),
     );
   }
@@ -539,6 +671,8 @@ export class RoomRuntime {
   private destroyRoom(roomId: string): void {
     this.lobbySetups.delete(roomId);
     this.autoPass.cancel(roomId);
+    this.cancelPractice(roomId);
+    this.skippedPracticeCasts.delete(roomId);
     this.cancelScheduledDestroy(roomId);
     const room = this.store.getRoom(roomId);
     if (this.matchHeads.has(roomId)) this.recovery?.deleteMatch(roomId);

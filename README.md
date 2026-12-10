@@ -29,6 +29,11 @@ npm run demo       # in a second terminal
 
 The script must stay running: the server destroys a room 30 seconds after its last seat disconnects. Press `Ctrl+C` to end the demo. Re-running it releases the previous room automatically; if a room is left behind that it cannot name, it falls back to fresh accounts and prints their names. Sign-in is rate limited to 20 attempts per 15 minutes, so restarting the server clears the counter if you re-run the demo repeatedly.
 
+## Practice vs Bot
+
+With the game server running, open **Play**, sign in, select a saved deck, and choose **Practice vs Bot**.
+The server seats a scripted opponent using Aurora Guardians. Its decisions live in [practice-policy.ts](apps/server/src/rooms/practice-policy.ts).
+
 ## Project map
 
 The game uses a TypeScript, Express, and Socket.IO server with a React and Zustand client. The repository uses npm workspaces.

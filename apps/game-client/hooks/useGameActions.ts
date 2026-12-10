@@ -28,6 +28,11 @@ export function useGameActions() {
     socket.emit('createRoom', { protocolVersion: PROTOCOL_VERSION, ...(deckId ? { deckId } : {}) });
   }, []);
 
+  const createPracticeRoom = useCallback((deckId: string) => {
+    useGameStore.getState().setError(null);
+    socket.emit('createPracticeRoom', { protocolVersion: PROTOCOL_VERSION, deckId });
+  }, []);
+
   const joinRoom = useCallback(
     (id: string, deckId?: string) => {
       useGameStore.getState().setError(null);
@@ -90,5 +95,5 @@ export function useGameActions() {
       ...(untilTurn === undefined ? {} : { untilTurn }) });
   }, [roomId, matchSocket]);
 
-  return { createRoom, joinRoom, playerAction, getOptions, leaveRoom, setAutoPass };
+  return { createRoom, createPracticeRoom, joinRoom, playerAction, getOptions, leaveRoom, setAutoPass };
 }

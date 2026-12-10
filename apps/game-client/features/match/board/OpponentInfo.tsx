@@ -11,6 +11,7 @@ export default function OpponentInfo({ targetingEnabled = true, openGraveyard }:
   const toggleTarget = useGameStore((s) => s.toggleTarget);
   const opponent = useGameStore((s) => (s.room && opponentId ? s.room.players[opponentId] : null));
   const opponentConnected = useGameStore(s => s.opponentConnected);
+  const practice = useGameStore(s => s.practice);
   const matchActive = useGameStore(s => s.room?.status !== 'gameOver');
 
   // Spell targeting: the opponent is a legal player target unless restricted to self.
@@ -45,7 +46,7 @@ export default function OpponentInfo({ targetingEnabled = true, openGraveyard }:
           }}>
           <img className="seat-portrait" alt="" src={cardArt('phantom-queen-hera')} />
           <span className="life-value">{opponent.life}<span className="sr-only"> life</span></span>
-          <h3 className="life-label">Opponent</h3>
+          <h3 className="life-label">{practice ? 'Practice Bot' : 'Opponent'}</h3>
           {opponent.shield && <span className="sr-only">Damage shield{opponent.shield.amount !== undefined ? ` ${opponent.shield.amount}` : ''}</span>}
         </div>
         {matchActive && opponentConnected === false && <span className="seat-turn" role="status">Opponent disconnected</span>}

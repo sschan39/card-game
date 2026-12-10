@@ -41,6 +41,8 @@ html[data-route='play'] body {
 }
 
 .lobby-room-actions { display: grid; gap: 1rem; }
+.lobby-new-match-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+.lobby-new-match-actions > button { flex: 1 0 max-content; }
 
 .join-row {
   display: grid;
