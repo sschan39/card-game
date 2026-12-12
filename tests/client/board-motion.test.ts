@@ -402,6 +402,30 @@ describe('board damage motion', () => {
     useGameStore.setState({ roomSync: 'offline' });
     expect(layer.children).toHaveLength(0);
   });
+
+  it('shows the new graveyard position immediately when a targeted card leaves under reduced motion', () => {
+    media.matches = true;
+    const base = createTestRoom();
+    const target = creature('target', 'player2');
+    const survivor = creature('survivor', 'player2');
+    const slot = anchor(cardAnchor('battlefield', target), rect(240, 100), true);
+    const nextSlot = anchor(cardAnchor('battlefield', survivor), rect(340, 100), true);
+    const grave = anchor(seatAnchor('graveyard', 'player2'), rect(50, 320));
+    const initial = { ...base, battlefield: [target, survivor] };
+    board.anchors = [slot, nextSlot, grave];
+    const { commit } = mount(initial);
+
+    const buried = { ...target, state: { ...target.state, zone: 'graveyard' as const } };
+    const player2 = { ...base.players.player2, graveyard: [buried] };
+    const resolved = { ...base, battlefield: [survivor], players: { ...base.players, player2 } };
+    publish(resolved, 2);
+    board.anchors = [nextSlot, grave];
+    commit();
+
+    expect(useGameStore.getState().room?.players.player2.graveyard).toEqual([buried]);
+    expect(layer.children.some(element => hasClass(element, 'board-flight'))).toBe(false);
+    expect(nextSlot.motions).toHaveLength(0);
+  });
 });
 
 it('animates a grouped token once, pulses the survivor, then removes the final ghost', () => {
@@ -524,8 +548,8 @@ it('plays anonymous backs for an opposing draw, caps the burst, and cleans up on
   board.anchors = [deck, anchor(seatAnchor('hand', opponent.id), rect(110, 30))];
   commit();
   expect(layer.children.filter(element => hasClass(element, 'board-flight')).sort((a, b) => Number(a.motions[0].options.delay) - Number(b.motions[0].options.delay))
-    .map(element => [element.className, element.children.length, element.textContent, element.motions[0].options.delay]))
-    .toEqual([0, 1, 2].map(index => ['board-flight board-flight-back', 0, '', index * timing.moveStaggerMs]));
+    .map(element => [element.className, element.children.map(child => child.className), element.textContent, element.motions[0].options.delay]))
+    .toEqual([0, 1, 2].map(index => ['board-flight board-flight-back', ['card-back'], '', index * timing.moveStaggerMs]));
   expect(layer.children.find(element => element.dataset.feedback === 'arrival')?.textContent).toBe('+4 cards');
 
   publish(after, 3, 'snapshot');

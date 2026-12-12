@@ -6,7 +6,7 @@ import { collectCards } from '@card-game/engine/shared/card-query';
 import { cardZonePlayer } from '@card-game/engine/shared/card-visibility';
 import { getTokenBlueprint, getTokenIds } from '../catalog/card-catalog';
 import { getPlayableBlueprint } from '../catalog/card-factory';
-import { CardCharacteristicService } from '@card-game/engine/engine/card-characteristic-service';
+import { CardCharacteristicService, withCharacteristicCache } from '@card-game/engine/engine/card-characteristic-service';
 import type { RoomRuntime } from '../rooms/room-runtime';
 import type { SessionRecord } from '../auth/account-store';
 import { AuthError } from '../auth/errors';
@@ -62,16 +62,17 @@ export class PlaytestRun {
     const player = (id: string) => ({ id, life: room.players[id].life, mana: room.players[id].mana, landPlaysUsed: room.turnHistory?.landPlays?.[id] ?? 0 });
     const seat = (id: string) => id === this.players[0] ? 0 : 1;
     return { protocolVersion: PROTOCOL_VERSION, roomId: room.roomId, revision, editing: this.editing,
+      ...(this.runtime.isBotSeat(room.roomId, this.players[1]) ? { bot: true as const } : {}),
       canUndo: this.undoStack.length > 0, history: this.history, message,
       checkpoints: [...this.checkpoints.keys()], tokens: tokenCatalog,
       stack: room.stack.map(object => ({ uuid: object.uuid, name: object.source.blueprint.name, seat: seat(object.controllerId) })),
       turn: { seat: seat(room.activeTurnPlayerId), priority: room.priorityPlayerId ? seat(room.priorityPlayerId) : null, number: room.turnNumber ?? 1, phase: room.phase },
       players: [player(this.players[0]), player(this.players[1])],
-      cards: collectCards(room).map(card => ({ uuid: card.uuid, zoneRevision: card.state.zoneRevision ?? 0, zone: card.state.zone,
+      cards: withCharacteristicCache(room, () => collectCards(room).map(card => ({ uuid: card.uuid, zoneRevision: card.state.zoneRevision ?? 0, zone: card.state.zone,
         name: card.blueprint.name, seat: seat(card.state.zone === 'battlefield' ? card.state.controllerId : cardZonePlayer(card)),
         tapped: card.state.isTapped, summoningSickness: card.state.summoningSickness, damage: card.state.damageTaken, counters: card.state.counters,
         equipment: card.state.zone === 'battlefield' && CardCharacteristicService.resolveSubTypes(room, card).includes('Equipment'),
-        activatedAbilities: stageablePlaytestAbilities(room, card).map(ability => ability.id) })) };
+        activatedAbilities: stageablePlaytestAbilities(room, card).map(ability => ability.id) }))) };
   }
 
   private restore(checkpoint: Checkpoint) {
@@ -111,6 +112,10 @@ export class PlaytestRun {
   }
 
   command(command: PlaytestCommand): string {
+    if (command.kind === 'bot') {
+      this.runtime.setTestBot(this.run.roomId, command.enabled);
+      return command.enabled ? 'Practice Bot controls Seat B.' : 'Seat B is available for manual play.';
+    }
     if (command.kind === 'play' || command.kind === 'edit') {
       this.editing = command.kind === 'edit';
       this.runtime.pauseTestRoom(this.run.roomId, this.editing);

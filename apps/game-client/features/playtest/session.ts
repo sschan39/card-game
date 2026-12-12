@@ -48,11 +48,11 @@ export function connectPlaytest(access: PlaytestCredentials) {
     if (active === seat || disposed) return;
     active = seat;
     clearTimer();
-    useGameStore.setState({ room: null, log: [], myPlayerId: null, roomSync: 'waiting', matchPaused: paused[seat], autoPass: preferences[seat], error: null });
+    useGameStore.setState({ room: null, log: [], myPlayerId: null, roomSync: 'waiting', matchPaused: paused[seat], practice: undefined, autoPass: preferences[seat], error: null });
     recover();
   };
 
-  useGameStore.setState({ roomId, room: null, log: [], logOpen: false, lastSeq: 0, myPlayerId: null, roomSync: 'waiting', matchPaused: false, error: null, autoPass: emptyAutoPass });
+  useGameStore.setState({ roomId, room: null, log: [], logOpen: false, lastSeq: 0, myPlayerId: null, roomSync: 'waiting', matchPaused: false, practice: undefined, error: null, autoPass: emptyAutoPass });
   sockets.forEach((socket, seat) => {
     let view: SeatHistory | undefined;
     let observedSeq = 0;
@@ -77,7 +77,7 @@ export function connectPlaytest(access: PlaytestCredentials) {
       view = { room: data.room, seq: data.seq, log: view?.log ?? [] };
       if (!selected()) return;
       clearTimer();
-      useGameStore.setState({ myPlayerId: viewerId, opponentConnected: data.opponentConnected, autoPass: preferences[seat] });
+      useGameStore.setState({ myPlayerId: viewerId, opponentConnected: data.opponentConnected, practice: data.practice, autoPass: preferences[seat] });
       useGameStore.getState().setRoom(data.room, data.seq, data.testContext, data.lobbyRps, view.log);
     });
 

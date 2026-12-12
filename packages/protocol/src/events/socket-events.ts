@@ -17,9 +17,10 @@ export type RpsPick = typeof RPS_PICKS[number];
 export interface LobbyRpsView { myPick: RpsPick | null; opponentReady: boolean }
 export const SubmitRpsSchema = z.object({ protocolVersion: z.literal(PROTOCOL_VERSION),
   roomId: z.string().min(1).max(128), pick: z.enum(RPS_PICKS) }).strict();
-export interface SnapshotMessage extends Versioned { lobbyRps?: LobbyRpsView; opponentConnected?: boolean; practice?: true; seq: number; room: PlayerView; testContext?: {scenarioId:string;revision:number;name:string} }
+export interface SnapshotMessage extends Versioned { lobbyRps?: LobbyRpsView; opponentConnected?: boolean; practice?: true; canReplayPractice?: true; seq: number; room: PlayerView; testContext?: {scenarioId:string;revision:number;name:string} }
 export interface OptionsMessage extends Versioned { roomId: string | null; cardUuid: string | null; zone: 'hand' | 'battlefield' | null; options: ActionOption[] }
 export interface RoomMessage extends Versioned { roomId: string }
+export type PracticeReplayReceipt = { accepted: true } | { accepted: false; message: string };
 export interface MatchStartedMessage extends RoomMessage {
   firstPlayerId: string;
   /** Picks in seat order. Sent only after the round resolves. */
@@ -43,6 +44,7 @@ export interface ClientEvents {
   leaveRoom(message: RoomMessage): void;
   createRoom(message: RoomSetupMessage): void;
   createPracticeRoom(message: z.infer<typeof PracticeRoomRequestSchema>): void;
+  replayPracticeRoom(message: RoomMessage, acknowledge: (result: PracticeReplayReceipt) => void): void;
   joinRoom(message: RoomMessage & RoomSetupMessage): void;
   requestRoomSnapshot(message: RoomMessage): void;
   playerAction(message: ClientActionMessage, acknowledge?: (receipt: import('../actions/action-packet').PlayerActionReceipt) => void): void;

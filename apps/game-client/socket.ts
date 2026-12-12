@@ -138,7 +138,7 @@ socket.on('roomSnapshot', (data: SnapshotMessage) => {
   if (recovery?.roomId === data.room.roomId && data.seq < recovery.minimumSeq) return;
   clearRecovery();
   state.setRoom(data.room, data.seq, data.testContext, data.lobbyRps);
-  useGameStore.setState({ opponentConnected: data.opponentConnected, practice: data.practice });
+  useGameStore.setState({ opponentConnected: data.opponentConnected, practice: data.practice, canReplayPractice: data.canReplayPractice });
 });
 
 socket.on('roomJoined', (data: { roomId: string }) => {

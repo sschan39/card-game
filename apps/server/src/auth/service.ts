@@ -85,9 +85,9 @@ export class AuthService {
   accountRoom(accountId: string, exceptRoomId?: string) {
     return this.repository.accountSeats(accountId).find(seat => seat.roomId !== exceptRoomId && !!this.rooms.getRoom(seat.roomId));
   }
-  claimSeat(session: SessionRecord, roomId: string, playerId: string): void {
+  claimSeat(session: SessionRecord, roomId: string, playerId: string, replacingRoomId?: string): void {
     if (session.scope !== 'game' || session.kind === 'browser') throw new AuthError(403, 'A game session is required.');
-    this.assertRoomAvailable(session, roomId);
+    this.assertRoomAvailable(session, replacingRoomId ?? roomId);
     const accountSeat = session.subject.kind === 'account'
       ? this.repository.accountSeats(session.subject.id).find(seat => seat.roomId === roomId) : undefined;
     if (accountSeat && accountSeat.owner !== sessionOwner(session)) throw new AuthError(409, 'Another game tab owns this account’s room.');

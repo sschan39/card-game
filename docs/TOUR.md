@@ -24,11 +24,9 @@ from it.
 
 **Try it:** `npm ci && npm run build && npm start`, then open `http://localhost:3000/home`.
 
-**See a match without a second person:** with the server running, `npm run demo` in another terminal
-seeds two accounts, opens a room and seats a scripted opponent that plays a real game on its own. It
-prints the room code and the username to sign in with at `/play` (password `demo-password-123456`).
-The script must stay running, because the server destroys a room 30 seconds after its last seat
-disconnects.
+**Play solo.** Open **Play**, sign in, select a saved deck, and choose **Practice vs Bot**.
+To test a specific board position, open a single-operator Test Room and turn on **Bot plays Seat B**.
+Use `npm run demo` when you need the scripted multiplayer room-join flow. [Demo instructions](../README.md#scripted-multiplayer-demo)
 
 ---
 

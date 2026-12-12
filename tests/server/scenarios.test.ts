@@ -159,6 +159,44 @@ describe('short real lab HTTP/socket acceptance', () => {
         expect((await req(endpoint, 'GET', undefined, access.editor)).status).toBe(403);
         expect(app.store.getRoom(roomId)).toBeUndefined();
     });
+    it('runs Practice Bot in a single-operator scenario and hands Seat B back on demand', async () => {
+        const scenario = { ...setup(), firstPlayer: 1 as const };
+        scenario.players[1].hand = [{ cardId: 'land-red', quantity: 1 }];
+        const launched = await req('/api/admin/scenarios/playtest', 'POST', { protocolVersion: 1, scenario });
+        expect(launched.status).toBe(201);
+        const { run: { roomId }, editor, seats } = await launched.json();
+        const endpoint = '/api/lab/playtest/' + roomId;
+        const connectSeat = async (playtestToken: string) => {
+            const socket = io(url, { transports: ['websocket'], autoConnect: false, reconnection: false, auth: { protocolVersion: 1, playtestToken, roomId } });
+            sockets.push(socket);
+            const incoming = once(socket, 'roomSnapshot');
+            socket.connect();
+            return { socket, snapshot: await incoming };
+        };
+        const a = await connectSeat(seats[0]), b = await connectSeat(seats[1]);
+        expect(a.snapshot.practice).toBeUndefined();
+        const command = (expectedRevision: number, operation: Record<string, unknown>, token = editor) =>
+            req(endpoint, 'POST', { protocolVersion: 1, expectedRevision, ...operation }, token);
+        const pass = () => b.socket.timeout(1500).emitWithAck('playerAction', { protocolVersion: 1, roomId, actionId: 'pass_priority' });
+        expect((await command(0, { kind: 'bot', enabled: true }, seats[1])).status).toBe(403);
+        expect((await command(0, { kind: 'edit' })).status).toBe(200);
+        const humanView = once(a.socket, 'roomSnapshot'), botView = once(b.socket, 'roomSnapshot');
+        expect(await (await command(1, { kind: 'bot', enabled: true })).json()).toMatchObject({ bot: true, editing: true, revision: 2 });
+        expect(await humanView).toMatchObject({ practice: true, opponentConnected: true });
+        expect((await botView).practice).toBeUndefined();
+        expect(await pass()).toMatchObject({ accepted: false });
+        await new Promise(resolve => setTimeout(resolve, 500));
+        expect(app.store.getRoom(roomId)?.battlefield).toHaveLength(0);
+        const firstMove = once(a.socket, 'stateDelta');
+        expect((await command(2, { kind: 'play' })).status).toBe(200);
+        expect(await firstMove).toMatchObject({ seq: 4 });
+        expect(app.store.getRoom(roomId)?.battlefield[0]).toMatchObject({ blueprint: { id: 'land-red' } });
+        const position = await (await req(endpoint, 'GET', undefined, editor)).json();
+        const manualView = once(a.socket, 'roomSnapshot');
+        expect((await command(position.revision, { kind: 'bot', enabled: false })).status).toBe(200);
+        expect((await manualView).practice).toBeUndefined();
+        expect(await pass()).toMatchObject({ accepted: true });
+    });
     it('applies playtest recipes atomically and stages tokens, resources, hosted cards and combat', async () => {
         const launched = await req('/api/admin/scenarios/playtest', 'POST', { protocolVersion: 1, scenario: setup() });
         const { run, editor } = await launched.json(), endpoint = `/api/lab/playtest/${run.roomId}`;

@@ -59,6 +59,8 @@ export interface MatchPosition {
     turnNumber?: number;
     /** Absent until the game ends. */
     outcome?: GameOutcome;
+    /** Original player card list for replaying a Practice match. Kept out of player projections. */
+    practiceDeck?: readonly string[];
     /** Present while both players finish their opening hand decisions. */
     openingHands?: OpeningHands | null;
 

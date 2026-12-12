@@ -180,7 +180,7 @@ export class SqliteStore implements AccountRepository, DeckRepository, AuditRepo
       .get(roomId, playerId, commandId) as { actionId: string } | undefined;
     return row?.actionId;
   }
-  createMatch(match: StoredMatch): void {
+  createMatch(match: StoredMatch, replacingRoomId?: string): void {
     this.database.transaction(() => {
       const seats = this.seats.get(match.roomId);
       if (seats?.size !== 2) throw new Error('Active match requires two seat owners');
@@ -191,6 +191,7 @@ export class SqliteStore implements AccountRepository, DeckRepository, AuditRepo
         this.statement('INSERT INTO match_seats(room_id,player_id,owner,account_id) VALUES (?,?,?,?)')
           .run(seat.roomId, seat.playerId, seat.owner, seat.accountId ?? null);
       }
+      if (replacingRoomId) this.deleteMatch(replacingRoomId);
     }).immediate();
   }
   appendMatchCommand(roomId: string, command: StoredMatchCommand, head: StoredMatch): void {

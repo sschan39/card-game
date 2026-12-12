@@ -138,9 +138,9 @@ export default function StartScreen({ decksUrl, leaving = false, accountHasRoom 
 
         {showRoomActions && <div className="lobby-room-actions">
           <div className="lobby-new-match-actions">
-            <button type="button" className="pregame-action" disabled={!!blockReason}
-              aria-describedby={status ? 'room-setup-reason' : undefined} onClick={() => submitRoom('practice')}>Practice vs Bot</button>
             <button type="button" className="pregame-action pregame-primary" disabled={!!blockReason}
+              aria-describedby={status ? 'room-setup-reason' : undefined} onClick={() => submitRoom('practice')}>Practice vs Bot</button>
+            <button type="button" className="pregame-action" disabled={!!blockReason}
               aria-describedby={status ? 'room-setup-reason' : undefined} onClick={() => submitRoom('create')}>Create New Room</button>
           </div>
           <form className="join-row" onSubmit={event => { event.preventDefault(); submitRoom('join'); }}>

@@ -55,6 +55,9 @@ function ActivePlaytest({ access }: { access: PlaytestCredentials }) {
   const currentSeat = room && owner ? owner === room.player1Id ? 0 : 1 : null;
   const turn = room ? room.activeTurnPlayerId === room.player1Id ? 'Seat A' : 'Seat B' : '';
   const editing = state?.editing ?? false;
+  const bot = state?.bot === true;
+  const actingSeat = currentSeat === null ? 'No player input needed.'
+    : currentSeat === 0 ? 'Seat A to act.' : bot ? 'Practice Bot to act.' : 'Seat B to act.';
 
   useEffect(() => {
     const handle = connectPlaytest(access);
@@ -66,12 +69,19 @@ function ActivePlaytest({ access }: { access: PlaytestCredentials }) {
   }, [access]);
 
   useEffect(() => {
-    if (follow && !editing && !busy && sync === 'live' && currentSeat !== null && currentSeat !== seat) {
+    if (bot) {
+      setFollow(false);
+      if (seat !== 0) {
+        if (board.current?.contains(document.activeElement)) board.current.focus();
+        connection?.select(0);
+        setSeat(0);
+      }
+    } else if (follow && !editing && !busy && sync === 'live' && currentSeat !== null && currentSeat !== seat) {
       if (board.current?.contains(document.activeElement)) board.current.focus();
       connection?.select(currentSeat);
       setSeat(currentSeat);
     }
-  }, [follow, editing, busy, sync, currentSeat, seat, connection]);
+  }, [bot, follow, editing, busy, sync, currentSeat, seat, connection]);
 
   useEffect(() => {
     if (!reveal) return;
@@ -92,13 +102,14 @@ function ActivePlaytest({ access }: { access: PlaytestCredentials }) {
     setError('');
     setNotice('');
     try {
-      const current = 'kind' in command && command.kind === 'edit' ? await playtestRequest(access, controller.signal) : state;
+      const liveControl = 'kind' in command && (command.kind === 'edit' || command.kind === 'bot');
+      const current = liveControl ? await playtestRequest(access, controller.signal) : state;
       if (!current) throw new Error('Could not read the current position.');
       const result = await playtestRequest(access, controller.signal, { ...command, expectedRevision: current.revision });
       if (controller.signal.aborted) return;
       setState(result);
       setNotice(result.message);
-      if (!result.editing) requestAnimationFrame(() => playButton.current?.focus());
+      if ('kind' in command && command.kind === 'play') requestAnimationFrame(() => playButton.current?.focus());
     } catch (cause) {
       if (controller.signal.aborted) return;
       setError(cause instanceof Error ? cause.message : 'The edit could not be applied.');
@@ -115,17 +126,18 @@ function ActivePlaytest({ access }: { access: PlaytestCredentials }) {
       <div className="playtest-toolbar" aria-label="Playtest controls">
         <fieldset className="playtest-seats" disabled={!connection || editing || busy}>
           <legend>Controlled seat</legend>
-          {([0, 1] as const).map(index => <label key={index}><input type="radio" name="playtest-seat" checked={seat === index} onChange={() => {
+          {([0, 1] as const).map(index => <label key={index}><input type="radio" name="playtest-seat" checked={seat === index} disabled={bot && index === 1} onChange={() => {
             setFollow(false);
             connection?.select(index);
             setSeat(index);
           }} /> Seat {index === 0 ? 'A' : 'B'}</label>)}
         </fieldset>
-        <label><input type="checkbox" checked={follow} disabled={editing || busy} onChange={event => setFollow(event.target.checked)} /> Follow action</label>
+        <label><input type="checkbox" checked={follow} disabled={bot || editing || busy} onChange={event => setFollow(event.target.checked)} /> Follow action</label>
+        <label><input type="checkbox" checked={bot} disabled={!state || !connection || busy} onChange={event => void submit({ kind: 'bot', enabled: event.target.checked })} /> Bot plays Seat B</label>
         <label><input type="checkbox" checked={reveal} onChange={event => { setVisibleHands([]); setReveal(event.target.checked); }} /> Reveal both hands</label>
         <button type="button" ref={playButton} aria-expanded={editing} disabled={!state || busy} onClick={() => void submit({ kind: editing ? 'play' : 'edit' })}>{editing ? 'Resume play' : 'Edit board'}</button>
       </div>
-      <p role="status" aria-atomic="true">{`Controlling Seat ${seat === 0 ? 'A' : 'B'}. `}{editing ? 'Play paused for editing.' : sync !== 'live' ? 'Waiting for the selected seat’s board.' : `${turn}’s turn. ${currentSeat === null ? 'No player input needed.' : `Seat ${currentSeat === 0 ? 'A' : 'B'} to act.`}`}</p>
+      <p role="status" aria-atomic="true">{`Controlling Seat ${seat === 0 ? 'A' : 'B'}. `}{editing ? 'Play paused for editing.' : sync !== 'live' ? 'Waiting for the selected seat’s board.' : `${turn}’s turn. ${actingSeat}`}</p>
       <p role="status" aria-atomic="true">{notice}</p>
       {error && <p role="alert" className="playtest-error">{error}</p>}
       {roomError && <Toast message={roomError} tone="error" onDismiss={() => useGameStore.getState().setError(null)} />}
@@ -140,7 +152,7 @@ function ActivePlaytest({ access }: { access: PlaytestCredentials }) {
       if (await confirm({ title: 'Reset this playtest?', message: 'This restores the starting scenario and clears the undo history for this run.', confirmLabel: 'Reset scenario' })) void submit({ kind: 'reset' });
     }} />}
     {connection && <MatchConnectionContext.Provider value={{ socket: connection.sockets[seat], recover: connection.recover, playtest: true }}>
-      <div className="playtest-board" ref={board} tabIndex={-1} aria-label="Match board" inert={editing || busy}><GameScreen key={seat} /></div>
+      <div className="playtest-board" ref={board} tabIndex={-1} aria-label="Match board" inert={editing || busy || (bot && seat === 1)}><GameScreen key={seat} /></div>
     </MatchConnectionContext.Provider>}
   </>;
 }

@@ -123,8 +123,11 @@ export function createGameApplication(options: ApplicationOptions = {}) {
     autoPassChanged: (socketId, status) => { io.to(socketId).emit('autoPassStatus', status); },
     matchPaused: authority ? matchPaused : undefined,
     isPracticeSeat: (roomId, playerId) => store.auth.seatOwner(roomId, playerId) === practiceSeatOwner,
-    practiceStalled: socketId => io.to(socketId).emit('error', {
-      protocolVersion: PROTOCOL_VERSION, message: 'Practice Bot could not complete its move. You can concede and start a fresh match.',
+    practiceStalled: (socketId, roomId) => io.to(socketId).emit('error', {
+      protocolVersion: PROTOCOL_VERSION,
+      message: runtime.isTestRoom(roomId)
+        ? 'Practice Bot could not complete its move. Turn off bot control to play Seat B.'
+        : 'Practice Bot could not complete its move. You can concede and start a fresh match.',
     }),
     authorizeAutoPass: authority ? (socketId, roomId) => {
       const check = currentAccess.get(socketId);
@@ -250,7 +253,7 @@ export function createGameApplication(options: ApplicationOptions = {}) {
   const snapshot = (room: GameRoom, playerId: string): SnapshotMessage => {
     const run = runtime.isTestRoom(room.roomId) ? scenarios.run(room.roomId) : null;
     const opponentId = opponentOf(room, playerId);
-    const practice = !!opponentId && runtime.isPracticeSeat(room.roomId, opponentId);
+    const practice = !!opponentId && runtime.isBotSeat(room.roomId, opponentId);
     return {
       protocolVersion: PROTOCOL_VERSION,
       seq: sync.currentSeq(room.roomId),
@@ -258,6 +261,7 @@ export function createGameApplication(options: ApplicationOptions = {}) {
       lobbyRps: runtime.lobbyView(room.roomId, playerId),
       ...(opponentId ? { opponentConnected: practice || connectedSeats(room).has(opponentId) } : {}),
       ...(practice ? { practice: true } : {}),
+      ...(practice && room.practiceDeck ? { canReplayPractice: true } : {}),
       ...(run ? { testContext: { scenarioId: run.scenarioId, revision: run.revision, name: run.snapshot.name } } : {}),
     };
   };
@@ -284,7 +288,7 @@ export function createGameApplication(options: ApplicationOptions = {}) {
     for (const [playerId, socketId] of recipients) {
       const opponentId = opponentOf(room, playerId);
       io.to(socketId).emit('opponentPresence', { protocolVersion: PROTOCOL_VERSION, roomId: room.roomId,
-        connected: !!opponentId && (recipients.has(opponentId) || runtime.isPracticeSeat(room.roomId, opponentId)) });
+        connected: !!opponentId && (recipients.has(opponentId) || runtime.isBotSeat(room.roomId, opponentId)) });
     }
     publishMatchAccess(room.roomId);
   };
@@ -571,6 +575,15 @@ export function createGameApplication(options: ApplicationOptions = {}) {
       socket.emit('roomCreated', { protocolVersion: PROTOCOL_VERSION, roomId: created.roomId });
       socket.emit('roomSnapshot', snapshot(created.room, created.playerId));
     };
+    const startPractice = (playerId: string, cards: readonly string[], botCards: readonly string[], replacingRoomId?: string) => {
+      const created = runtime.createPracticeRoom(socket.id, playerId, cards, botCards, (roomId, botId) => {
+        auth.claimSeat(identity.session, roomId, playerId, replacingRoomId);
+        store.auth.saveSeat({ roomId, playerId: botId, owner: practiceSeatOwner });
+      }, replacingRoomId);
+      if (replacingRoomId) void socket.leave(replacingRoomId);
+      confirmRoom(created);
+      runtime.refreshAutomation(created.roomId);
+    };
     socket.on('createRoom', (input: unknown) => {
       if (runtime.currentRoom(socket.id)) {
         socket.emit('error', { protocolVersion: PROTOCOL_VERSION, message: 'Leave the current room first.' }); return;
@@ -596,18 +609,36 @@ export function createGameApplication(options: ApplicationOptions = {}) {
         auth.assertRoomAvailable(identity.session);
         const playerId = auth.playerId(identity.session);
         const cards = decks.matchCards(identity.session.subject.id, parsed.data.deckId);
-        const created = runtime.createPracticeRoom(socket.id, playerId, cards, practiceCards, (roomId, botId) => {
-          auth.claimSeat(identity.session, roomId, playerId);
-          store.auth.saveSeat({ roomId, playerId: botId, owner: practiceSeatOwner });
-        });
-        confirmRoom(created);
-        runtime.refreshAutomation(created.roomId);
+        startPractice(playerId, cards, practiceCards);
       } catch (error) {
         if (error instanceof AuthError) return reject(error.message);
         serverLogger.error('practice:start-failed', 'Practice match could not start', {
           reason: error instanceof Error ? error.message : 'Unknown practice error',
         });
         reject('Could not start Practice. Try again.');
+      }
+    });
+    socket.on('replayPracticeRoom', (input: unknown, acknowledge) => {
+      if (typeof acknowledge !== 'function') return;
+      const reject = (message: string) => acknowledge({ accepted: false, message });
+      const parsed = RoomSnapshotRequestSchema.safeParse(input);
+      if (!parsed.success) return reject('Invalid Practice replay request.');
+      if (identity.session.subject.kind !== 'account') return reject('Sign in to start Practice.');
+      if (!practiceCards) return reject('Practice Bot’s deck is unavailable.');
+      const { roomId } = parsed.data;
+      const cards = runtime.finishedPracticeDeck(socket.id, roomId);
+      if (!cards) return reject('This Practice match is no longer available to replay.');
+      try {
+        const playerId = auth.playerId(identity.session, roomId);
+        if (store.auth.seatOwner(roomId, playerId) !== sessionOwner(identity.session)) return reject('Rejoin your Practice seat to replay.');
+        startPractice(playerId, cards, practiceCards, roomId);
+        acknowledge({ accepted: true });
+      } catch (error) {
+        if (error instanceof AuthError) return reject(error.message);
+        serverLogger.error('practice:replay-failed', 'Practice replay could not start', {
+          reason: error instanceof Error ? error.message : 'Unknown practice error',
+        });
+        reject('Could not start a new Practice match. Try again.');
       }
     });
     socket.on('joinRoom', (input: unknown) => {

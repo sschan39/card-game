@@ -68,3 +68,15 @@ Tested in Scenario Lab at 1280 × 720 and 615 × 720. The working fixture had 13
 | Hand | The 20-card fan remained keyboard-operable at 1280 px. Pressing Enter on the last Frozen Snowball put it on the stack and reduced the hand to 19. At 615 px, four of the 19 card bounds extended beyond the clipped table edges. |
 | Other zones | Both seats showed the expected library, graveyard and exile counts. The room displayed each graveyard and exile as a read-only count without an in-room control to inspect the cards. |
 | Heavy mixed battlefield | Starting from Combat practice, a single setup recipe added 11 Frozen Snowballs, 12 Ancient Weapon Battlefields, four Ice Dragon Staffs, and three Dragon Tombs per seat, plus the same large hands and piles. The editor stayed busy and a second tab timed out loading Home. Restarting the disposable lab restored access. The minimum failing setup and cause are unverified. |
+
+## Practice release retest
+
+On Play, a fresh player account had both starter decks and could choose Ember Wolfpack and start Practice. After conceding and reloading the result, **Play again** opened a new room. The socket regression also sends the replay request twice and checks that only one new room opens with the original card list.
+
+The Codex browser showed the sparse opening and a 36-permanent match at 1280 × 720 and 1224 × 603. The crowded position used five distinct lands, five artifacts, and five creatures per seat. The player had 20 cards in hand. Distinct creatures stayed separate, and tapping a copy from a four-land stack preserved the row and card widths. The combat control stayed in view with no page or battlefield scrollbar.
+
+At the short viewport, keyboard activation near the end of the hand opened Flame Fangs' targeting controls. At 1280 × 720, the stack identified the selected Aurora Northland, and the opponent's graveyard showed that specific copy after resolution. The match-motion tests cover reduced-motion playback.
+
+To reproduce the Icewind Guardian redirect regression in Scenario Lab, give one seat Fireball and three red mana. Put Winter Drake and two Icewind Guardians on the other seat. Cast Fireball in its Scorch mode targeting Winter Drake, enable the bot on the defending seat, and pass priority through the stack. The bot may accept a redirect from each Guardian once for that spell's target group. It declines a repeated redirect so the original spell can resolve.
+
+The 60-permanent edit recipe completed in 3.8 seconds on the same machine after the Lab editor began sharing a characteristic evaluation across the position. A concurrent Home request returned 200 after 3.7 seconds. The recipe still delays other requests while it runs.

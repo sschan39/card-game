@@ -135,7 +135,7 @@ describe('durable match restart', () => {
 
   afterEach(async () => { vi.restoreAllMocks(); await stop(); if (directory) rmSync(directory, { recursive: true, force: true }); });
 
-  it('creates a private Practice match from a saved deck, then resumes it with the same bot after restart', async () => {
+  it('resumes a private Practice match after restart and replays it once with the original deck', async () => {
     directory = mkdtempSync(join(tmpdir(), 'card-game-practice-restart-'));
     databasePath = join(directory, 'game.sqlite');
     await start(5000, 30_000, true, true);
@@ -156,6 +156,8 @@ describe('durable match restart', () => {
     expect(first.room.players[botId]).toMatchObject({ hand: [], handCount: setup.openingHandSize });
     expect((await botKept).playerId).toBe(botId);
     const { roomId } = first.room;
+    expect(await tab.socket.timeout(2000).emitWithAck('replayPracticeRoom', { ...version, roomId }))
+      .toMatchObject({ accepted: false });
     const secondStart = receive<{ message: string }>(tab.socket, 'error');
     tab.socket.emit('createPracticeRoom', { ...version, deckId: savedDeck.id });
     expect((await secondStart).message).toContain('Leave the current room');
@@ -174,11 +176,25 @@ describe('durable match restart', () => {
     const returning = await connect(recovered.token, roomId);
     expect(returning.snapshot).toMatchObject({ practice: true, room: { player2Id: botId, status: 'playing' } });
     expect(app!.store.getRoom(roomId)?.openingHands?.[botId]).toBe('kept');
+    await send(returning.socket, packet(roomId, 'concede'));
+    const replayed = receive<SnapshotMessage>(returning.socket, 'roomSnapshot', value => value.room.roomId !== roomId);
+    const replay = () => returning.socket.timeout(2000).emitWithAck('replayPracticeRoom', { ...version, roomId });
+    const replies = await Promise.all([replay(), replay()]);
+    expect(replies).toMatchObject([{ accepted: true }, { accepted: false }]);
+    const fresh = await replayed;
+    const freshRoomId = fresh.room.roomId;
+    expect(fresh).toMatchObject({ practice: true, canReplayPractice: true, room: { status: 'playing' } });
+    expect(fresh.room.player2Id).not.toBe(botId);
+    expect(fresh.room.outcome).toBeUndefined();
+    expect(app!.store.getRoom(freshRoomId)?.practiceDeck)
+      .toEqual(savedDeck.cards.flatMap(card => Array(card.quantity).fill(card.cardId)));
+    expect(auth.accountRoom(browser.account!.id)).toMatchObject({ roomId: freshRoomId });
+    expect(app!.store.getRoom(roomId)).toBeUndefined();
     const left = receive(returning.socket, 'roomLeft');
-    returning.socket.emit('leaveRoom', { ...version, roomId });
+    returning.socket.emit('leaveRoom', { ...version, roomId: freshRoomId });
     await left;
     expect(auth.accountRoom(browser.account!.id)).toBeUndefined();
-    expect(app!.store.getRoom(roomId)).toBeUndefined();
+    expect(app!.store.getRoom(freshRoomId)).toBeUndefined();
   });
 
   it('lets a returning account discover, resume and leave its restored room from a fresh browser session', async () => {

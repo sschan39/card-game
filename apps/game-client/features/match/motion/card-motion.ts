@@ -143,6 +143,9 @@ export function playCue(cue: Exclude<BoardCue, { kind: 'token-appear' | 'token-c
     if (cast) visual.dataset.castFlight = '';
     if (!cue.card) {
       visual.classList.add('board-flight-back');
+      const back = document.createElement('span');
+      back.className = 'card-back';
+      visual.append(back);
     } else if (face) {
       visual.append(face.cloneNode(true));
       visual.style.width = `${face.offsetWidth || (face === destination.card ? destination.rect.width : origin.rect.width)}px`;

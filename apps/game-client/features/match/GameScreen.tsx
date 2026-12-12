@@ -1,6 +1,6 @@
 import { useGameStore } from '../../store/gameStore';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ACTION_IDS, type PlayerView } from '@card-game/protocol';
+import { ACTION_IDS, PROTOCOL_VERSION, type PlayerView } from '@card-game/protocol';
 import { useGameActions } from '../../hooks/useGameActions';
 import { CardBack, reducedMotionQuery, usePageEntrance } from '@card-game/ui';
 import { useMatchConnection } from '../../match-connection';
@@ -26,7 +26,8 @@ import TargetSelector from './decisions/TargetSelector';
 import ChoicePanel from './decisions/ChoicePanel';
 import CardObservations from './cards/CardObservations';
 import RoomControls from './decisions/RoomControls';
-import { GraveyardPanel, type GraveyardSelection } from './cards/Graveyards';
+import { GraveyardPanel } from './cards/Graveyards';
+import type { GraveyardSelection } from './cards/SeatPiles';
 
 function matchResult(outcome: PlayerView['outcome'], viewerId: string | null): {
   kind: 'victory' | 'defeat' | 'draw'; title: string; reason?: string;
@@ -55,6 +56,7 @@ export default function GameScreen({ leaving = false }: { leaving?: boolean } = 
   const targeting = useGameStore((s) => s.targeting);
   const feedback = useGameStore((s) => s.lastFeedback);
   const matchPaused = useGameStore((s) => s.matchPaused);
+  const canReplayPractice = useGameStore((s) => s.canReplayPractice);
   const myPlayerId = useGameStore((s) => s.myPlayerId);
   const [graveyard, setGraveyard] = useState<GraveyardSelection | null>(null);
   const [stackPreview, setStackPreview] = useState<string | null>(null);
@@ -72,6 +74,9 @@ export default function GameScreen({ leaving = false }: { leaving?: boolean } = 
     setAutoPass(getAutoPassPreference());
   }, [connectionId, matchPaused, playing, playtest, roomId, roomSync, setAutoPass]);
   const [reviewedRoom, setReviewedRoom] = useState<string | null>(null);
+  const [replaying, setReplaying] = useState(false);
+  const [replayError, setReplayError] = useState('');
+  const replayPending = useRef(false);
   const resultDialog = useRef<HTMLDialogElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const resultButton = useRef<HTMLButtonElement>(null);
@@ -139,6 +144,22 @@ export default function GameScreen({ leaving = false }: { leaving?: boolean } = 
 
   function reviewBoard() {
     setReviewedRoom(roomId ?? null);
+  }
+
+  async function replayPractice() {
+    if (!roomId || unavailable || replayPending.current) return;
+    replayPending.current = true;
+    setReplaying(true);
+    setReplayError('');
+    try {
+      const result = await socket.timeout(5000).emitWithAck('replayPracticeRoom', { protocolVersion: PROTOCOL_VERSION, roomId });
+      if (!result.accepted) setReplayError(result.message);
+    } catch {
+      if (useGameStore.getState().roomId === roomId) setReplayError('Could not confirm the new match. Try again after reconnecting.');
+    } finally {
+      replayPending.current = false;
+      setReplaying(false);
+    }
   }
 
   return (
@@ -216,14 +237,17 @@ export default function GameScreen({ leaving = false }: { leaving?: boolean } = 
         {showResult && result && (
           <dialog ref={resultDialog} className="game-outcome" data-result={result.kind}
             aria-labelledby="match-outcome-title" aria-describedby={result.reason ? 'match-outcome-reason' : undefined}
-            onCancel={(event) => { event.preventDefault(); reviewBoard(); }}>
+            onCancel={(event) => { event.preventDefault(); if (!replayPending.current) reviewBoard(); }}>
             <h2 ref={resultHeading} id="match-outcome-title" tabIndex={-1}>{result.title}</h2>
             {result.reason && <p id="match-outcome-reason">{result.reason}</p>}
             {!playtest && unavailable && <p role="status">{syncLabel}</p>}
+            {replayError && <p role="alert">{replayError}</p>}
             <div className="game-outcome-actions">
-              {!playtest && <button className="primary-action" disabled={unavailable} onClick={leaveRoom}>Return to lobby</button>}
-              {!playtest && canRetry && <button onClick={recover}>Retry</button>}
-              <button onClick={reviewBoard}>Review board</button>
+              {!playtest && canReplayPractice && <button className="primary-action" disabled={unavailable || replaying}
+                onClick={() => void replayPractice()}>{replaying ? 'Starting match…' : 'Play again'}</button>}
+              {!playtest && <button className={canReplayPractice ? undefined : 'primary-action'} disabled={unavailable || replaying} onClick={leaveRoom}>Return to lobby</button>}
+              {!playtest && canRetry && <button disabled={replaying} onClick={recover}>Retry</button>}
+              <button disabled={replaying} onClick={reviewBoard}>Review board</button>
             </div>
           </dialog>
         )}

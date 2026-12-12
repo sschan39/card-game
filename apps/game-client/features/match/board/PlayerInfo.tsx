@@ -2,7 +2,7 @@ import { cardArt } from '@card-game/ui';
 import { isLegalTarget } from '../decisions/targeting';
 import { useGameStore, selectMyPlayerId, selectTargeting } from '../../../store/gameStore';
 import { seatAnchor } from '../motion/board-anchors';
-import { GraveyardButton, type GraveyardSelection } from '../cards/Graveyards';
+import { SeatPiles, type GraveyardSelection } from '../cards/SeatPiles';
 
 export default function PlayerInfo({ targetingEnabled = true, openGraveyard }: { targetingEnabled?: boolean; openGraveyard?: (selection: GraveyardSelection) => void } = {}) {
   const myPlayerId = useGameStore(selectMyPlayerId);
@@ -50,12 +50,8 @@ export default function PlayerInfo({ targetingEnabled = true, openGraveyard }: {
         </div>
       </div>
       <div className="seat-body">
+        <SeatPiles player={player} graveyardLabel="Your graveyard" openGraveyard={openGraveyard} />
         <dl className="seat-stats">
-          <div className="seat-zone" data-board-anchor={seatAnchor('deck', player.id)}>
-            <dt>Deck</dt>
-            <dd>{player.deckCount}</dd>
-          </div>
-          <GraveyardButton player={player} label="Your graveyard" onOpen={openGraveyard} />
           {player.exile.length > 0 && <div className="seat-zone" data-board-anchor={seatAnchor('exile', player.id)}>
             <dt>Exile</dt>
             <dd>{player.exile.length}</dd>

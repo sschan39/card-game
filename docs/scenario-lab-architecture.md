@@ -14,6 +14,8 @@ Open `http://localhost:3001/lab` for **Design Preview** and **Play Both Seats**.
 
 To play alone, open **Scenarios**. Choose **Play both seats** to use your draft, **Start with an empty board** to build a position from scratch, or **Start combat practice** to start with an attacker and blocker ready. The room opens in the same tab with two synthetic seats and one lab operator sign-in. Use the **Controlled seat** radios to switch sides, or turn on **Follow action** to switch to the seat that needs to respond. The room shows the active turn, selected seat and who needs to act. Both hands are available through an explicit opt-in.
 
+Turn on **Bot plays Seat B** in the playtest toolbar to control Seat A against the Practice Bot. The bot uses Seat B's current cards, mana, and board position. **Edit board** pauses it, **Resume play** lets it act, and clearing the checkbox hands Seat B back to you. The setting stays with the room when resetting the board or restoring a checkpoint. New rooms start with manual control of both seats.
+
 For assigned-seat testing, select two distinct enabled lab accounts in the editor. Use separate browser profiles or independent game tabs for their public sign-ins. The lab operator may use a separate public game sign-in for one seat.
 
 The default profile uses instance ID scenario-lab, its own SQLite database and JSONL paths under data/scenario-lab/. CONFIG_FILE can select a deliberately adapted lab override. Other allowlisted environment overrides still apply; check DATABASE_PATH/PORT/origin settings before starting. Existing persistent database identity binding rejects a mismatched instance. No tunnel is configured and no network-isolation claim follows from the label.

@@ -1,27 +1,8 @@
-import { useEffect, useRef, type MouseEvent } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { PlayerStateView } from '@card-game/protocol';
-import { seatAnchor } from '../motion/board-anchors';
 import { CardTray } from './CardTray';
 import { MatchCardFace } from './MatchCardFace';
-
-export type GraveyardSelection = { playerId: string; label: string; opener: HTMLButtonElement };
-
-export function GraveyardButton({ player, label, onOpen }: {
-  player: PlayerStateView;
-  label: string;
-  onOpen?: (selection: GraveyardSelection) => void;
-}) {
-  function open(event: MouseEvent<HTMLButtonElement>) {
-    event.stopPropagation();
-    onOpen?.({ playerId: player.id, label, opener: event.currentTarget });
-  }
-
-  return <div className="seat-zone seat-graveyard" data-board-anchor={seatAnchor('graveyard', player.id)}>
-    <dt><button type="button" aria-label={label} aria-haspopup="dialog" onClick={open}>Graveyard</button></dt>
-    <dd>{player.graveyard.length}</dd>
-  </div>;
-}
 
 export function GraveyardPanel({ opener, label, cards, onClose }: {
   opener: HTMLButtonElement;

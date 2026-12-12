@@ -1,8 +1,8 @@
-import { cardArt } from '@card-game/ui';
+import { CardBack, cardArt } from '@card-game/ui';
 import { isLegalTarget } from '../decisions/targeting';
 import { useGameStore, selectOpponentId, selectOpponentHandCount, selectTargeting } from '../../../store/gameStore';
 import { seatAnchor } from '../motion/board-anchors';
-import { GraveyardButton, type GraveyardSelection } from '../cards/Graveyards';
+import { SeatPiles, type GraveyardSelection } from '../cards/SeatPiles';
 
 export default function OpponentInfo({ targetingEnabled = true, openGraveyard }: { targetingEnabled?: boolean; openGraveyard?: (selection: GraveyardSelection) => void } = {}) {
   const opponentId = useGameStore(selectOpponentId);
@@ -51,20 +51,16 @@ export default function OpponentInfo({ targetingEnabled = true, openGraveyard }:
         </div>
         {matchActive && opponentConnected === false && <span className="seat-turn" role="status">Opponent disconnected</span>}
         <div className="opponent-hand" data-board-anchor={seatAnchor('hand', opponent.id)} aria-hidden="true">
-          {Array.from({ length: Math.min(handCount, 7) }, (_, index) => <span key={index} />)}
+          {Array.from({ length: Math.min(handCount, 7) }, (_, index) => <CardBack key={index} />)}
         </div>
       </div>
       <div className="seat-body">
+        <SeatPiles player={opponent} graveyardLabel="Opponent’s graveyard" openGraveyard={openGraveyard} />
         <dl className="seat-stats">
           <div className="seat-zone">
             <dt>Hand</dt>
-            <dd>{handCount} cards</dd>
+            <dd>{handCount}<span className="sr-only"> cards</span></dd>
           </div>
-          <div className="seat-zone" data-board-anchor={seatAnchor('deck', opponent.id)}>
-            <dt>Deck</dt>
-            <dd>{opponent.deckCount}</dd>
-          </div>
-          <GraveyardButton player={opponent} label="Opponent’s graveyard" onOpen={openGraveyard} />
           {opponent.exile.length > 0 && <div className="seat-zone" data-board-anchor={seatAnchor('exile', opponent.id)}>
             <dt>Exile</dt>
             <dd>{opponent.exile.length}</dd>

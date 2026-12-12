@@ -19,6 +19,16 @@ function cardCount(deck: SavedDeck) {
   return deck.cards.reduce((total, entry) => total + entry.quantity, 0);
 }
 
+function deckSummary(deck: SavedDeck) {
+  if (deck.name === 'Ember Wolfpack' && deck.cards.some(card => card.cardId === 'red-wolf')) {
+    return 'Attack early with wolves and finish with fire spells.';
+  }
+  if (deck.name === 'Aurora Guardians' && deck.cards.some(card => card.cardId === 'icewind-guardian')) {
+    return 'Protect your creatures and build toward powerful Ice Dragons.';
+  }
+  return `${cardCount(deck)} cards`;
+}
+
 export default function LobbyDeckPicker({ decks, selected, disabled, onSelect, onRefresh }: {
   decks: readonly SavedDeck[];
   selected: SavedDeck;
@@ -60,7 +70,7 @@ export default function LobbyDeckPicker({ decks, selected, disabled, onSelect, o
       <DeckCover deck={selected} catalog={catalog} eager />
       <span className="lobby-deck-title">
         <strong>{selected.name}</strong>
-        <span>{cardCount(selected)} cards</span>
+        <span>{deckSummary(selected)}</span>
       </span>
       <span className="lobby-deck-change">Change <span className="lobby-deck-chevron" aria-hidden="true" /></span>
     </button>
@@ -81,7 +91,7 @@ export default function LobbyDeckPicker({ decks, selected, disabled, onSelect, o
             <button type="button" className="lobby-deck-tile" aria-pressed={deck.id === selected.id}
               onClick={() => { onSelect(deck.id); dialog.current?.close(); }}>
               <DeckCover deck={deck} catalog={catalog} />
-              <span className="lobby-deck-title"><strong>{deck.name}</strong><span>{cardCount(deck)} cards</span></span>
+              <span className="lobby-deck-title"><strong>{deck.name}</strong><span>{deckSummary(deck)}</span></span>
               {deck.id === selected.id && <span className="lobby-deck-check" aria-hidden="true">✓</span>}
             </button>
           </li>)}

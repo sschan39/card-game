@@ -14,25 +14,26 @@ The clip follows one player's view through a blocked attack and a spell cast. Th
 
 [Annotated battlefield and UI source files](docs/frontend-map.md#match-board)
 
-## Try it in two commands
+## Practice vs Bot
+
+With the game server running, open **Play**, sign in, select a saved deck, and choose **Practice vs Bot**.
+Choose **Play again** on the result screen to start a fresh match with the deck you just used.
+The server seats Aurora Guardians. In a single-operator Lab playtest, turn on **Bot plays Seat B** to use the same opponent policy with the scenario's cards and board. Its decisions live in [practice-policy.ts](apps/server/src/rooms/practice-policy.ts).
+
+## Scripted multiplayer demo
 
 ```sh
 npm start          # build and serve everything on http://localhost:3000
 npm run demo       # in a second terminal
 ```
 
-`npm run demo` seeds two accounts, opens a room and seats a scripted opponent that plays a real game — it plays lands, taps mana, casts spells and passes priority on its own. It prints the room code and the credentials to use:
+`npm run demo` exercises the multiplayer room flow. It seeds two accounts, creates a room, and fills one seat with a scripted socket client. It prints a room code and sign-in credentials.
 
 1. Open `http://localhost:3000/play`
 2. Sign in with the printed username and `demo-password-123456`
 3. Paste the printed room code and press **Join Room**
 
 The script must stay running: the server destroys a room 30 seconds after its last seat disconnects. Press `Ctrl+C` to end the demo. Re-running it releases the previous room automatically; if a room is left behind that it cannot name, it falls back to fresh accounts and prints their names. Sign-in is rate limited to 20 attempts per 15 minutes, so restarting the server clears the counter if you re-run the demo repeatedly.
-
-## Practice vs Bot
-
-With the game server running, open **Play**, sign in, select a saved deck, and choose **Practice vs Bot**.
-The server seats a scripted opponent using Aurora Guardians. Its decisions live in [practice-policy.ts](apps/server/src/rooms/practice-policy.ts).
 
 ## Project map
 

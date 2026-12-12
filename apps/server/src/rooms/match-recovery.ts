@@ -48,7 +48,7 @@ export interface MatchRepository {
   matches(): StoredMatch[];
   matchCommands(roomId: string, afterOrdinal: number): StoredMatchCommand[];
   acceptedAction(roomId: string, playerId: PlayerId, commandId: string): string | undefined;
-  createMatch(match: StoredMatch): void;
+  createMatch(match: StoredMatch, replacingRoomId?: string): void;
   appendMatchCommand(roomId: string, command: StoredMatchCommand, head: StoredMatch): void;
   deleteMatch(roomId: string): void;
 }

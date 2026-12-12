@@ -52,11 +52,15 @@ export const PlaytestEditRequestSchema = z.union([
 export type PlaytestRecipe = z.infer<typeof PlaytestRecipeSchema>;
 const simpleCommand = z.object({ kind: z.enum(['undo', 'reset', 'play', 'edit']) });
 const namedCommand = z.object({ kind: z.enum(['saveCheckpoint', 'restoreCheckpoint']), name: checkpointName });
+const botCommand = z.object({ kind: z.literal('bot'), enabled: z.boolean() });
 const requestFields = { protocolVersion: version, expectedRevision: revision };
-export const PlaytestCommandSchema = z.union([simpleCommand.extend(requestFields).strict(), namedCommand.extend(requestFields).strict()]);
-export type PlaytestCommand = z.infer<typeof simpleCommand> | z.infer<typeof namedCommand>;
+export const PlaytestCommandSchema = z.union([
+  simpleCommand.extend(requestFields).strict(), namedCommand.extend(requestFields).strict(), botCommand.extend(requestFields).strict(),
+]);
+export type PlaytestCommand = z.infer<typeof simpleCommand> | z.infer<typeof namedCommand> | z.infer<typeof botCommand>;
 const resourceView = z.object({ id: uuid, life: z.number(), mana: z.record(z.enum(['white', 'blue', 'black', 'red', 'green', 'yellow']), revision), landPlaysUsed: revision }).strict();
 export const PlaytestStateSchema = z.object({ protocolVersion: version, roomId: uuid, revision, editing: z.boolean(), canUndo: z.boolean(),
+  bot: z.literal(true).optional(),
   history: z.array(z.string()).max(30), message: z.string(), players: z.tuple([resourceView, resourceView]),
   turn: z.object({ seat, priority: seat.nullable(), number: revision.min(1), phase: z.string() }).strict(),
   tokens: z.array(z.object({ cardId: CardIdSchema, name: z.string() }).strict()),
