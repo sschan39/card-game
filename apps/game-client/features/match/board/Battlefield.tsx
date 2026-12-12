@@ -33,7 +33,8 @@ export default function Battlefield({ center }: { center?: ReactNode } = {}) {
     ...targeting?.completedGroups?.flatMap(group => group.targets) ?? [],
     ...targeting?.collected ?? [],
   ];
-  const separate = new Set(cards?.filter(card => combatIds.has(card.uuid) || targets.some(target =>
+  const separate = new Set(cards?.filter(card => combatIds.has(card.uuid) ||
+    targeting?.zone === 'battlefield' && targeting.cardUuid === card.uuid || targets.some(target =>
     target.cardUuid === card.uuid && (target.zoneRevision === undefined || target.zoneRevision === (card.state.zoneRevision ?? 0)),
   )).map(card => cardAnchor('battlefield', card)));
   const combatRoles = new Map<string, 'attacker' | 'blocker'>();

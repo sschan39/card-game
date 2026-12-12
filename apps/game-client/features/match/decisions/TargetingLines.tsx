@@ -129,7 +129,8 @@ export function TargetingLines({ board, room, stackPreview }: {
       const rendered = new Set<string>();
       const nextLines = current.flatMap(link => {
         const start = anchors.get(link.from), target = anchors.get(link.to);
-        if (!start || !target || start === target) return [];
+        if (!start || !target || start === target ||
+            (link.kind === 'skill' && target.element.dataset.boardAnchor !== link.to)) return [];
         const id = link.kind + ':' + link.from + '>' + link.to;
         if (rendered.has(id)) return [];
         rendered.add(id);

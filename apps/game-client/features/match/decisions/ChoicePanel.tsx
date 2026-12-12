@@ -83,7 +83,7 @@ export function ChoiceForm({ choice, selected, allocations, onSelection, onAlloc
     </label>;
     const disabled = busy || (choice.max > 1 && index < 0 && option.distinctGroup !== undefined && selectedGroups.has(option.distinctGroup));
     if (option.card) return <div className="card-tray-option">
-      <MatchCardFace card={option.card} label={option.label} role="button" aria-label={order + option.label}
+      <MatchCardFace card={option.card} role="button" aria-label={order + option.label}
         aria-pressed={index >= 0} aria-disabled={disabled || undefined}
         onClick={() => { if (!disabled) onSelection(option.id); }} />
       {order && <span className="card-tray-order" aria-hidden="true">{index + 1}</span>}

@@ -27,13 +27,20 @@
   pointer-events: none;
 }
 
-.permanent-attachment {
-  --match-card-title-padding: 0;
+.permanent-attachments {
   position: absolute;
   inset: auto 4px 0;
   display: flex;
-  align-items: stretch;
+  gap: 2px;
   block-size: var(--attachment-height);
+}
+
+.permanent-attachment {
+  --match-card-title-padding: 0;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: stretch;
   border: 1px solid #bc9c5b;
   border-radius: 3px;
   background: #352a1c;
@@ -63,6 +70,16 @@
   background: transparent;
   box-shadow: none;
   transform: none;
+}
+
+.permanent-attachment > .card.targetable:not(:where(.selected, [data-effect-target])) {
+  outline: 1px solid #e8cb7d99;
+  outline-offset: 0;
+}
+
+.permanent-attachment > .card.targetable.selected {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 0;
 }
 
 .permanent-attachment > .card > :not(.card-top),

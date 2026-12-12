@@ -37,6 +37,9 @@ it('keeps unknown effects visible and identifies same-name source and target cop
   const another = structuredClone(source); another.uuid = 'another'; room.battlefield.push(another);
   object.effects[0] = { action: 'NEW_EFFECT', params: { amount: 2 }, tags: [], targeting: { type: 'permanent', required: true }, targets: [{ targetType: 'permanent', cardUuid: another.uuid }] };
   expect(describeStackObject(room, object, 'player1')).toBe('Trigger Probe #1 · onDeath: { new effect 2 → Trigger Probe #2 }');
+  expect(buildStackView(room, 'player1', object).presentation).toMatchObject({
+    sourceName: 'Trigger Probe', effects: ['new effect 2 → Trigger Probe'],
+  });
 });
 it('records the source and instructions when an ability enters and leaves the client stack', () => {
   const { room, object } = fixture(); useGameStore.setState({ room: buildPlayerView(room, 'player1'), lastSeq: 0, myPlayerId: 'player1', log: [] });

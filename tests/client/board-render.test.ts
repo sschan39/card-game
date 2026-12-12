@@ -251,6 +251,37 @@ describe('battlefield board', () => {
     expect(declaring.match(/is-selectable-stack/g)).toHaveLength(2);
   });
 
+  it('shows plain names and gives a selected attachment its own endpoint under the host', () => {
+    const host = permanent('dragon', { name: 'Aurora Ice Dragon', cardTypes: ['Creature'] });
+    const staff = (uuid: string, label: string) => permanent(uuid, {
+      name: 'Ice Dragon Staff', label, cardTypes: ['Artifact'],
+      state: { attachedTo: host.uuid, attachedToRevision: 0 } as CardView['state'],
+    });
+    const first = staff('first-staff', 'Ice Dragon Staff #12');
+    const second = staff('second-staff', 'Ice Dragon Staff #13');
+    const third = staff('third-staff', 'Ice Dragon Staff #14');
+    const cards = [host, first, second, third];
+    const pointer = { targetType: 'permanent', cardUuid: second.uuid, zoneRevision: 0 } as const;
+    expect(renderBattlefield(cards)).toContain('data-board-token-members="battlefield:second-staff:0 battlefield:third-staff:0"');
+
+    const criteria = { type: 'permanent', required: true } as const;
+    const choosing = renderBattlefield(cards, {}, {
+      cardUuid: 'spell', zone: 'hand', actionId: 'cast_spell', collected: [pointer],
+      targeting: criteria, groups: [{ id: 'targets', targeting: criteria, legalTargets: [pointer] }],
+    });
+    expect(choosing).toContain('data-board-anchor="battlefield:second-staff:0"');
+    expect(choosing).toContain('data-board-token-members="battlefield:third-staff:0"');
+    expect(choosing).toContain('aria-label="Ice Dragon Staff #13"');
+    expect(choosing).not.toContain('>Ice Dragon Staff #13<');
+    expect(choosing).toContain('aria-pressed="true"');
+
+    const committed = renderBattlefield(cards, { stack: [{
+      uuid: 'effect', type: 'spell', controllerId: 'player2', source: null, description: 'Destroy', targets: [pointer],
+    }] });
+    expect(committed).toContain('data-board-anchor="battlefield:second-staff:0"');
+    expect(committed).not.toContain('data-board-token-members="battlefield:second-staff:0');
+  });
+
   it('keeps an attached token individual and only links the current host revision', () => {
     const token = (uuid: string) => permanent(uuid, {
       isToken: true, name: 'Soldier', cardTypes: ['Creature'],

@@ -25,7 +25,7 @@ export function GraveyardPanel({ opener, label, cards, onClose }: {
       }}>
       <header><h3>{label} ({cards.length})</h3><button type="button" ref={closeButton} onClick={onClose}>Close</button></header>
       {cards.length ? <CardTray label={label} items={cards.map(card => ({
-        id: card.uuid, content: <MatchCardFace card={card} label={card.label} aria-label={card.label} />,
+        id: card.uuid, content: <MatchCardFace card={card} aria-label={card.label} />,
       }))} /> : <p>No cards.</p>}
     </section>, document.body);
 }

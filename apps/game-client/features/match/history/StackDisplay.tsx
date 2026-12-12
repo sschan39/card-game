@@ -14,14 +14,14 @@ const timingLabels: Record<string, string> = {
 const FAN_SIZE = 3;
 const effectName = (effect: StackView) => effect.presentation?.sourceName ?? effect.source?.name ?? effect.description;
 
-function targetName(room: PlayerView, target: TargetPointer) {
+function targetName(room: PlayerView, target: TargetPointer, accessible = false) {
   if (target.playerId) return target.playerId === room.viewerId ? 'You' : 'Opponent';
   const effect = room.stack.find(entry => entry.uuid === target.stackUuid);
   if (effect) return effectName(effect);
   const card = [...room.battlefield, ...(room.players[room.viewerId]?.hand ?? [])]
     .find(entry => entry.uuid === target.cardUuid &&
       (target.zoneRevision === undefined || target.zoneRevision === (entry.state.zoneRevision ?? 0)));
-  if (card) return (card.state.controllerId === room.viewerId ? 'Your ' : 'Opponent’s ') + card.label;
+  if (card) return (card.state.controllerId === room.viewerId ? 'Your ' : 'Opponent’s ') + (accessible ? card.label : card.name);
   return 'Unavailable target';
 }
 
@@ -72,6 +72,7 @@ export default function StackDisplay({ room, onPreview }: {
         const art = cardArt(effect.source?.definitionId);
         const targetable = !!stackTarget(targeting, effect.uuid);
         const selected = targeting?.collected.some(target => target.stackUuid === effect.uuid) ?? false;
+        const targetLabels = effect.targets?.map(target => targetName(room, target, true)).join(', ');
         return <li key={effect.uuid} data-board-anchor={stackAnchor(effect.uuid)}
           data-stack-depth={depth} style={{ '--effect-depth': depth } as CSSProperties}>
           <button type="button" className="stack-effect-card"
@@ -79,7 +80,7 @@ export default function StackDisplay({ room, onPreview }: {
             data-effect-kind={effect.type} data-preview={preview === effect || undefined}
             data-resolves-next={next === effect || undefined}
             data-targetable={targetable || undefined} data-inactive={effect.countered || effect.fizzled || undefined}
-            aria-label={[effect === ordered[0] ? 'Resolves next' : 'Waiting', name, kind, text, targets].filter(Boolean).join(', ')}
+            aria-label={[effect === ordered[0] ? 'Resolves next' : 'Waiting', effect.source?.label ?? name, kind, text, targetLabels].filter(Boolean).join(', ')}
             aria-pressed={targetable ? selected : front === effect}
             title={name} onClick={() => select(effect)}
             onPointerEnter={event => { if (event.pointerType === 'mouse') hover(effect.uuid); }}

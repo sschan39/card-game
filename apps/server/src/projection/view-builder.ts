@@ -6,6 +6,7 @@ import { baseCardVisibleTo } from '@card-game/engine/shared/card-visibility';
 import { discoverPlayerControls } from '@card-game/engine/engine/player-action-query';
 import { declarationPlayer } from '@card-game/engine/shared/turn-utils';
 import { formatStackDescription, stackDescription } from '@card-game/engine/shared/action-description';
+import { battlefieldCardName } from '@card-game/engine/shared/card-label';
 import { engineDiagnostics } from '@card-game/engine/shared/diagnostic-settings';
 import { landPlayLimit } from '@card-game/engine/shared/match-rules';
 import { PROTOCOL_VERSION, type PlayerView, type StackView } from '@card-game/protocol';
@@ -30,9 +31,10 @@ export function buildStackView(room: GameRoom, viewerId: string, object: StackOb
     return card ? [{ targetType: target.targetType, cardUuid: card.uuid, zoneRevision: card.state.zoneRevision ?? 0 }] : [];
   }) : undefined;
   const details = visible ? stackDescription(room, object, viewerId) : undefined;
+  const visibleDetails = visible ? stackDescription(room, object, viewerId, undefined, battlefieldCardName) : undefined;
   // A choice can use a placeholder effect as its continuation. Show the actual decision.
-  const presentation = details && { ...details, effects: object.effects.map((effect, index) =>
-    effect.choice?.prompt ?? details.effects[index]) };
+  const presentation = visibleDetails && { ...visibleDetails, effects: object.effects.map((effect, index) =>
+    effect.choice?.prompt ?? visibleDetails.effects[index]) };
   return { uuid: object.uuid, type: object.type, controllerId: object.controllerId,
     source: visible ? buildCardView(room, viewerId, source) : null,
     description: details ? formatStackDescription(details) : 'Hidden source · ' + object.type,

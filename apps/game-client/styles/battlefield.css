@@ -141,7 +141,7 @@
   .permanent-front .permanent-slot[data-combat-role] { translate: none; }
 }
 
-.permanent-slot:has(> .permanent-attachment) { padding-block-end: var(--attachment-height); }
+.permanent-slot:has(> .permanent-attachments) { padding-block-end: var(--attachment-height); }
 .land-slot-reserve { aspect-ratio: 7 / 5; pointer-events: none; }
 
 .permanent-slot .card {
@@ -287,9 +287,11 @@ body:has(.targeting-banner) .permanent-stack-picker { inset: 0.75rem auto auto 5
   overscroll-behavior: contain;
 }
 .graveyard-panel .card-tray-scroll { scrollbar-width: thin; }
-.permanent-stack-picker-actions { margin-top: 0.35rem; }
 .permanent-stack-picker-card .card-art-frame { min-height: 1.5rem; }
-.permanent-stack-picker-actions:empty { display: none; }
+.permanent-stack-picker-card > .card.targetable:is(:hover, :focus-visible) {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 2px;
+}
 .match-card-face[data-permanent-action] {
   border-color: var(--brass);
   cursor: pointer;

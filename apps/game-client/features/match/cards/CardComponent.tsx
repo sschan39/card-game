@@ -153,7 +153,6 @@ export default function CardComponent({ card, zone, onOpenStack, onSelection }: 
       layout={zone === 'battlefield' ? 'table' : 'portrait'}
       showType={zone !== 'battlefield'}
       battlefieldStats={battlefieldStats}
-      label={label}
       role="button"
       aria-label={label}
       aria-description={description || undefined}

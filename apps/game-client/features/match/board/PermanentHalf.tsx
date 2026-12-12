@@ -86,30 +86,40 @@ export default function PermanentHalf({ cards, side, attachments, tucked, separa
   );
 
   const renderStackPicker = (slot: Slot, title?: string) => slot.stackKey && slot.stackKey === activeStack && (
-    <PermanentStackPicker cards={slot.cards} eligible={eligible} triggerKey={slot.stackKey}
+    <PermanentStackPicker cards={slot.cards} triggerKey={slot.stackKey}
       title={title}
-      label={card => room ? battlefieldCardLabel(room, card) : card.name}
       onClose={() => setActiveStack(null)} />
   );
 
   const renderAttachments = (host: CardView, anchor: string) => {
     const attached = attachments?.get(anchor)?.filter(source => tucked?.has(cardAnchor('battlefield', source)));
     if (!attached?.length) return null;
-    const source = attached[0];
-    const stackKey = attached.length > 1 ? `attachments:${anchor}` : undefined;
-    const slot = { cards: attached, stackKey };
     const title = `Attachments on ${host.name}`;
-    const label = room ? battlefieldCardLabel(room, source) : source.name;
-    return <div className={`permanent-attachment${stackKey && attached.some(eligible) ? ' is-selectable-stack' : ''}`}
-      role="group" aria-label={stackKey ? title : `Attached ${label}`}
-      data-board-anchor={cardAnchor('battlefield', source)}
-      data-board-token-members={stackMembers(slot)}
-      data-stack-picker-trigger={stackKey}
-      data-tapped={source.state.isTapped || undefined}>
-      <CardComponent card={source} zone="battlefield" onOpenStack={stackKey ? () => toggleStack(stackKey) : undefined} />
-      {stackKey && <button type="button" className="stack-badge" aria-expanded={activeStack === stackKey}
-        aria-label={`${attached.length} attachments on ${host.name}`} onClick={() => toggleStack(stackKey)}>×{attached.length}</button>}
-      {renderStackPicker(slot, title)}
+    const grouped = attached.filter(card => !separate?.has(cardAnchor('battlefield', card)));
+    const slots: Slot[] = attached.flatMap(card => {
+      if (separate?.has(cardAnchor('battlefield', card))) return [{ cards: [card] }];
+      if (card === grouped[0]) return [{ cards: grouped, stackKey: grouped.length > 1 ? `attachments:${anchor}` : undefined }];
+      return [];
+    });
+    return <div className="permanent-attachments">
+      {slots.map(slot => {
+        const source = slot.cards[0];
+        const sourceAnchor = cardAnchor('battlefield', source);
+        const { stackKey } = slot;
+        const label = room ? battlefieldCardLabel(room, source) : source.name;
+        return <div key={sourceAnchor}
+          className={`permanent-attachment${stackKey && slot.cards.some(eligible) ? ' is-selectable-stack' : ''}`}
+          role="group" aria-label={stackKey ? title : `Attached ${label}`}
+          data-board-anchor={sourceAnchor}
+          data-board-token-members={stackMembers(slot)}
+          data-stack-picker-trigger={stackKey}
+          data-tapped={source.state.isTapped || undefined}>
+          <CardComponent card={source} zone="battlefield" onOpenStack={stackKey ? () => toggleStack(stackKey) : undefined} />
+          {stackKey && <button type="button" className="stack-badge" aria-expanded={activeStack === stackKey}
+            aria-label={`${slot.cards.length} attachments on ${host.name}`} onClick={() => toggleStack(stackKey)}>×{slot.cards.length}</button>}
+          {renderStackPicker(slot, title)}
+        </div>;
+      })}
     </div>;
   };
 

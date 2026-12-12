@@ -3,11 +3,10 @@ import { createPortal } from 'react-dom';
 import type { CardView } from '@card-game/protocol';
 import CardComponent from '../cards/CardComponent';
 import { CardTray } from '../cards/CardTray';
+import { cardAnchor } from '../motion/board-anchors';
 
-export function PermanentStackPicker({ cards, eligible, label, onClose, triggerKey, title }: {
+export function PermanentStackPicker({ cards, onClose, triggerKey, title }: {
   cards: CardView[];
-  eligible: (card: CardView) => boolean;
-  label: (card: CardView) => string;
   onClose: () => void;
   triggerKey: string;
   title?: string;
@@ -46,13 +45,14 @@ export function PermanentStackPicker({ cards, eligible, label, onClose, triggerK
       <CardTray label="Cards in stack" items={cards.map(card => ({
         id: card.uuid,
         content: <div className="permanent-stack-picker-card">
-          <CardComponent card={card} zone="battlefield" onSelection={onClose} />
-          <div className="permanent-stack-picker-actions">
-            {eligible(card) && <button type="button" aria-label={`Select ${label(card)} on battlefield`}
-              onClick={event => event.currentTarget.closest('.permanent-stack-picker-card')?.querySelector<HTMLElement>('.card')?.click()}>
-              Select
-            </button>}
-          </div>
+          <CardComponent card={card} zone="battlefield" onSelection={() => {
+            onClose();
+            const anchor = cardAnchor('battlefield', card);
+            window.requestAnimationFrame(() => {
+              const selected = document.querySelector<HTMLElement>(`[data-board-anchor="${CSS.escape(anchor)}"] > .card`);
+              selected?.focus({ preventScroll: true });
+            });
+          }} />
         </div>,
       }))} />
     </section>,

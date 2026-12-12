@@ -45,7 +45,8 @@ export function formatStackDescription({ sourceName, timing, effects }: ReturnTy
   return `${sourceName} · ${timing}: { ${effects.join('; ') || 'no effects'} }`;
 }
 
-export function stackDescription(room: GameRoom, object: StackObject, viewerId?: string | null, results?: ResolutionEffectResult[]) {
+export function stackDescription(room: GameRoom, object: StackObject, viewerId?: string | null,
+  results?: ResolutionEffectResult[], labelCard = battlefieldCardLabel) {
   const ability = object.type === 'spell' ? undefined : object.ability;
   let label = object.type === 'spell' ? 'onPlay' : object.type === 'activated' ? 'activate'
     : ability?.type === 'triggered' ? TRIGGERS[ability.triggerCondition] ?? ability.triggerCondition
@@ -57,7 +58,7 @@ export function stackDescription(room: GameRoom, object: StackObject, viewerId?:
       if (target.playerId) return target.playerId === viewerId ? 'You' : 'Opponent';
       const card = room.battlefield.find(card => card.uuid === target.cardUuid &&
         (target.zoneRevision === undefined || (card.state.zoneRevision ?? 0) === target.zoneRevision));
-      if (card) return battlefieldCardLabel(room, card);
+      if (card) return labelCard(room, card);
       const stack = room.stack.find(item => item.uuid === target.stackUuid);
       return stack?.source.blueprint.name ?? (target.cardUuid ? 'selected card' : undefined);
     }).filter(Boolean);
@@ -66,5 +67,5 @@ export function stackDescription(room: GameRoom, object: StackObject, viewerId?:
     const status = result?.skipped ? ` (skipped: ${reasons[result.skipped]})` : result?.fizzled ? ' (fizzled)' : '';
     return effectDescription(effect) + (targets.length ? ' → ' + [...new Set(targets)].join(', ') : '') + status;
   });
-  return { sourceName: battlefieldCardLabel(room, object.sourceInfo?.card ?? object.source), timing: label, effects: effectLines };
+  return { sourceName: labelCard(room, object.sourceInfo?.card ?? object.source), timing: label, effects: effectLines };
 }
