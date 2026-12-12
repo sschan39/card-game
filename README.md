@@ -20,6 +20,8 @@ With the game server running, open **Play**, sign in, select a saved deck, and c
 Choose **Play again** on the result screen to start a fresh match with the deck you just used.
 The server seats Aurora Guardians. In a single-operator Lab playtest, turn on **Bot plays Seat B** to use the same opponent policy with the scenario's cards and board. Its decisions live in [practice-policy.ts](apps/server/src/rooms/practice-policy.ts).
 
+For seeded bot matches and offline balance reports, use the [standalone balance lab](tools/balance/README.md).
+
 ## Scripted multiplayer demo
 
 ```sh

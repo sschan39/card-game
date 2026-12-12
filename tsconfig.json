@@ -11,6 +11,9 @@
       "path": "apps/server"
     },
     {
+      "path": "tools/balance"
+    },
+    {
       "path": "apps/game-client"
     },
     {
