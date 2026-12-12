@@ -16,6 +16,23 @@ After enabling CI and confirming a successful run, **Build and test** can serve 
 
 The Accounts 4A repo defines its own PostgreSQL and Flyway checks. Run that workflow from the authority's own remote once configured. The game's test suite checks the federation contract with its fixtures. Verify production sign-in against the real 4A deployment during rollout.
 
+## Routine GitHub update
+
+On this WSL deployment, install the helpers once from a reviewed checkout. Run this in Ubuntu, using the absolute path to the checkout:
+
+~~~sh
+install -m 0755 /path/to/checkout/deploy/wsl/prepare-update.sh "$HOME/projects/card-game/operations/prepare-update.sh"
+sudo install -m 0755 /path/to/checkout/deploy/wsl/promote-release.sh /usr/local/sbin/card-game-promote
+~~~
+
+For each update:
+
+1. Run ~/projects/card-game/operations/prepare-update.sh. It fetches GitHub main into a private cache and prints the exact commit. It installs from the lockfile, typechecks, runs the ordinary suite, builds, and stages the tested archive. A commit already staged is reused.
+2. Review database changes and choose when to briefly restart the game. Run sudo card-game-promote "$HOME/projects/card-game" FULL_COMMIT with the commit printed above. Promotion backs up the live SQLite database and switches the game service. If the new release fails local readiness, the command reinstates the previous service configuration. Review database compatibility before using an older release against the live database.
+3. Check public readiness, a player sign-in through 4A, deck access, and the WebSocket connection. Record the active commit and the backup location in DEPLOYMENT.md.
+
+The current host uses an installed Node runtime under ~/projects/card-game/runtime. Install the exact version from the candidate's .node-version before preparing a release that updates Node.
+
 ## What the release includes
 
 A release contains `card-game-<commit>-linux-x64.tar.gz`, its `.sha256` checksum, and `stage-release.sh`. The archive contains the server, game client, deck builder, and admin build, along with the production npm dependencies needed on Linux x64. The `release.json` manifest records the full commit, platform, architecture, and exact Node version. Use Ubuntu 22.04 to match the deployment host and keep its Node version aligned with `.node-version`.

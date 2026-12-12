@@ -17,6 +17,7 @@ export function nextEffectTimestamp(room: GameRoom): number {
   ) + 1;
 }
 
+/** Allocate the next effect sequence without reusing an ID in the effect pool. */
 export function nextEffectSequence(room: GameRoom): number {
   let sequence = (room.effectSequence ?? 0) + 1;
 
