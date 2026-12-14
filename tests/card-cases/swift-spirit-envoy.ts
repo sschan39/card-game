@@ -7,7 +7,7 @@ export default (['opposing', 'stays', 'leaves'] as const).map(situation => ({
   prepare(room) {
     room.activeTurnPlayerId = 'player2';
     room.battlefield = [fixtureCard('other-spirit', situation === 'opposing' ? 'player2' : 'player1', 'battlefield', { subTypes: ['迅靈'] })];
-    room.players.player1.deck = [fixtureCard('draw', 'player1', 'library')];
+    room.players.player1.deck = [fixtureCard('bottom', 'player1', 'library'), fixtureCard('draw', 'player1', 'library')];
   },
   run(engine, source) {
     castWithPayment(engine, source, { green: 2 });

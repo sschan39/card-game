@@ -1,14 +1,13 @@
 import { expect } from 'vitest';
-import { instantiateCard } from '@library/card-factory';
+import { companionCard } from '../helpers/companion-card';
 import { act, castWithPayment, choose, fixtureCard, passPriorityPair, permanent, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
 
 export default [true, false].map(leaves => ({
   name: `enters with Aurora and can take a hostile effect aimed at another friendly Ice Dragon (guardian leaves: ${leaves})`,
   covers: ['play', 'ability:entry-aurora', 'ability:guard-ice-dragon'],
-  requires: ['fireball'],
   prepare(room) {
     room.battlefield = [fixtureCard('dragon', 'player1', 'battlefield', { subTypes: ['冰龍'], toughness: 8 })];
-    const spell = instantiateCard('fireball');
+    const spell = companionCard('fireball');
     spell.state = { ...spell.state, zone: 'hand', ownerId: 'player2', controllerId: 'player2' };
     room.players.player2.hand = [spell];
   },

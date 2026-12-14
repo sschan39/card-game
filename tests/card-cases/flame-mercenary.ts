@@ -23,7 +23,7 @@ export default [
       ally.state.summonKind = 'effect';
       room.battlefield = [target, other, ally];
       room.activeTurnPlayerId = 'player2';
-      room.players.player1.deck = [fixtureCard('draw', 'player1', 'library')];
+      room.players.player1.deck = [fixtureCard('bottom', 'player1', 'library'), fixtureCard('draw', 'player1', 'library')];
     },
     run(engine, source) {
       act(engine, 'activate_ability', { cardUuid: source.uuid, abilityId: 'discard-destroy' });

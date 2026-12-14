@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { castWithPayment, choose, fixtureCard, passPriorityPair, permanent, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
+import { castWithPayment, choose, fixtureCard, passPriorityPair, permanent, resolveByPassing, expectAbilityAmount, type CardCase } from '../helpers/card-test-cases';
 
 export default (['deploy and reveal', 'decline deployment', 'cast and skip'] as const).map(action => ({
   name: `answers a friendly marked creature leaving, then can claim an Ice Dragon creature and cold relic (${action})`,
@@ -18,6 +18,7 @@ export default (['deploy and reveal', 'decline deployment', 'cast and skip'] as 
     ];
   },
   run(engine, source) {
+    expectAbilityAmount(source, 'guide-entry-reveal', 'DRAW', 0);
     const player = () => engine.roomState.players.player1;
     const initialDeck = player().deck.map(card => card.uuid);
     const exile = (cardUuid: string, playerId = 'player1') => engine.applyMutations([

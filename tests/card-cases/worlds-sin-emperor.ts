@@ -23,6 +23,7 @@ export default [{
     resolveByPassing(engine);
     const enemy = () => engine.roomState.battlefield.find(card => card.uuid === 'enemy')!;
     expect(stats.resolveToughness(engine.roomState, enemy())).toBe(3);
+    expect(stats.resolvePower(engine.roomState, enemy())).toBe(2);
     expect(enemy().state.damageTaken).toBe(0);
     engine.applyMutations([{ type: 'CLEAR_END_OF_TURN_EFFECTS' }]);
     expect(stats.resolveToughness(engine.roomState, enemy())).toBe(5);

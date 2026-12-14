@@ -1,3 +1,4 @@
+import { checkHost } from '../helpers/equipment-card-case';
 import { expect } from 'vitest';
 import { CardCharacteristicService as stats } from '@engine/card-characteristic-service';
 import { act, castWithPayment, choose, declareAttack, fixtureCard, passPriorityPair, permanent, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
@@ -20,6 +21,9 @@ export default (['recover', 'ineligible', 'decline'] as const).map(decision => (
   run(engine, source) {
     castWithPayment(engine, source, { black: 2, red: 1 });
     resolveByPassing(engine);
+    checkHost(engine, source, 'host', true);
+    checkHost(engine, source, 'enemy', false);
+    checkHost(engine, source, 'ordinary', false);
     const attach = (cardUuid: string) => ({ cardUuid: source.uuid, abilityId: 'attach', targets: [{ targetType: 'permanent', cardUuid }] });
     for (const invalid of ['ordinary', 'enemy']) expect(engine.executePlayerAction('player1', 'activate_ability', attach(invalid)).success).toBe(false);
     act(engine, 'activate_ability', attach('host'));

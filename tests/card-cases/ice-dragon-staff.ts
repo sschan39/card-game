@@ -1,3 +1,4 @@
+import { checkHost } from '../helpers/equipment-card-case';
 import { expect } from 'vitest';
 import { CardCharacteristicService as stats } from '@engine/card-characteristic-service';
 import { act, castWithPayment, declareAttack, fixtureCard, permanent, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
@@ -16,6 +17,9 @@ export default [{
   run(engine, source) {
     castWithPayment(engine, source, { white: 1 });
     resolveByPassing(engine);
+    checkHost(engine, source, 'first', true);
+    checkHost(engine, source, 'enemy', false);
+    checkHost(engine, source, 'ordinary', false);
     const activate = (abilityId: string, cardUuid: string) => ({
       cardUuid: source.uuid, abilityId, targets: [{ targetType: 'permanent', cardUuid }],
     });

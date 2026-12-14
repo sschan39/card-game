@@ -1,17 +1,18 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { GameEngine } from '@engine/game-engine';
 import type { PlaytestRecipe } from '@card-game/protocol';
 import { getBlueprint, getCardIds, getTokenIds } from '@library/card-catalog';
 import { instantiateCard, instantiateToken } from '@library/card-factory';
 import type { CardBlueprint } from '@shared/card.types';
-import { createEmptyTestRoom } from '../helpers/test-room-factory';
-import { runCardCase, type CardCase } from '../helpers/card-test-cases';
-import { commonCardCases } from '../helpers/common-card-cases';
+import { createCardCaseRoom, runCardCase, type CardCase } from '../helpers/card-test-cases';
 import { cardRoomRecipe } from '../helpers/card-room-recipe';
 
-const sharedCases = new Map(Object.entries(commonCardCases));
+// Only the per-card contract runs against the live card and token manifests.
+vi.unmock('../../apps/server/src/catalog/cards/manifest.generated');
+vi.unmock('../../apps/server/src/catalog/tokens/manifest.generated');
+
 const cardFiles = new Map(
   Object.entries(import.meta.glob<CardCase[]>('../card-cases/*.ts', { import: 'default' }))
     .map(([path, load]) => [path.slice('../card-cases/'.length, -'.ts'.length), load]),
@@ -20,7 +21,7 @@ const cardFiles = new Map(
 const tokenIds = new Set(getTokenIds());
 const catalog = new Set([...getCardIds(), ...tokenIds]);
 const requested = new Set((process.env.CARD_TEST_IDS ?? '').split(',').filter(Boolean));
-const selected = [...(requested.size ? requested : new Set([...catalog, ...sharedCases.keys(), ...cardFiles.keys()]))].sort();
+const selected = [...(requested.size ? requested : new Set([...catalog, ...cardFiles.keys()]))].sort();
 const testFiles = await Promise.allSettled(selected.map(id => catalog.has(id) ? cardFiles.get(id)?.() : undefined));
 type CaseResult = { name: string; covers: string[]; status: 'passed' | 'failed' | 'missing dependency'; detail?: string };
 interface CardResult {
@@ -61,7 +62,7 @@ function catalogCheck(card: CardResult) {
   const token = tokenIds.has(card.id);
   const blueprint = getBlueprint(card.id);
   card.required = checksFor(blueprint, token);
-  const room = createEmptyTestRoom();
+  const room = createCardCaseRoom();
   const instance = token ? instantiateToken(card.id, 'player1') : instantiateCard(card.id);
   if (token) room.battlefield.push(instance);
   else {
@@ -87,8 +88,8 @@ function uncovered(card: CardResult): string[] {
 
 for (const [index, id] of selected.entries()) {
   const file = testFiles[index];
-  const scenarios = [...(sharedCases.get(id) ?? []), ...(file.status === 'fulfilled' ? file.value ?? [] : [])];
-  const known = sharedCases.has(id) || cardFiles.has(id);
+  const scenarios = file.status === 'fulfilled' ? file.value ?? [] : [];
+  const known = cardFiles.has(id);
   const card: CardResult = { id, catalog: catalog.has(id) ? 'active' : known ? 'removed' : 'unknown', required: [], cases: [] };
   results.push(card);
   describe(id, () => {

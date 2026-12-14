@@ -1,7 +1,10 @@
 import { expect } from 'vitest';
 import { GameEngine } from '@engine/game-engine';
 import { instantiateCard, instantiateToken } from '@library/card-factory';
-import { isTokenDefinition } from '@library/card-catalog';
+import { parseCounterDefinitions, parseCardDefinition } from '@card-game/engine/rules/parse';
+import counters from '@server/catalog/counters-v1.json';
+import tokens from '../fixtures/catalog/tokens.json';
+import { freezeDefinition, getTokenBlueprint, isTokenDefinition } from '@library/card-catalog';
 import type { CardBlueprint, CardInstance, CardZone, ManaPayment } from '@shared/card.types';
 import type { GameRoom, PlayerId } from '@shared/game.room.types';
 import { createEmptyTestRoom } from './test-room-factory';
@@ -15,8 +18,21 @@ export interface CardCase {
   prepare?: (room: GameRoom) => void;
 }
 
+// A malformed unrelated token should fail its own case, not every room setup.
+// Token producers verify the referenced ID. Each token's stats and abilities
+// are exercised separately using the production instance below.
+const counterDefinitions = freezeDefinition(parseCounterDefinitions(counters));
+const companionTokens = new Map(Object.values(tokens).map(raw =>
+  [raw.id, freezeDefinition(parseCardDefinition(raw))] as const));
+
+export function createCardCaseRoom(requires: string[] = []): GameRoom {
+  const tokenBlueprints = Object.fromEntries(requires.filter(isTokenDefinition).map(id =>
+    [id, companionTokens.get(id) ?? getTokenBlueprint(id)]));
+  return createEmptyTestRoom({ matchContent: { counterDefinitions, tokenBlueprints } });
+}
+
 export function runCardCase(id: string, scenario: CardCase): void {
-  const room = createEmptyTestRoom();
+  const room = createCardCaseRoom(scenario.requires);
   const token = isTokenDefinition(id);
   const source = token ? instantiateToken(id, 'player1') : instantiateCard(id);
   if (token) room.battlefield.push(source);
@@ -32,6 +48,15 @@ export function runCardCase(id: string, scenario: CardCase): void {
   } finally {
     engine.dispose();
   }
+}
+
+/** Inspect declared amounts when an option replaces its parent instruction,
+ * a counter cap masks excess, or a self-discard can only move one card. */
+export function expectAbilityAmount(source: CardInstance, id: string, action: string, amount: number) {
+  const ability = source.blueprint.abilities.find(value => value.id === id);
+  if (!ability || ability.type === 'static') throw new Error('Missing ability ' + id);
+  const effects = ability.effects ?? [ability.effect];
+  expect(effects.filter(effect => effect.action === action).map(effect => effect.params.amount)).toEqual([amount]);
 }
 
 export function act(engine: GameEngine, action: string, data: unknown = {}, player: PlayerId = 'player1') {

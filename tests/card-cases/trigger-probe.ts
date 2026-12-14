@@ -39,7 +39,7 @@ export default [{
   covers: ['ability:probe-block', 'ability:probe-death'],
   prepare(room) {
     room.battlefield = [fixtureCard('attacker', 'player2', 'battlefield')];
-    room.players.player1.deck = ['death-draw', 'spell-draw'].map(id => fixtureCard(id, 'player1', 'library'));
+    room.players.player1.deck = ['bottom', 'death-draw', 'spell-draw'].map(id => fixtureCard(id, 'player1', 'library'));
   },
   run(engine, source) {
     summonProbe(engine, source);
@@ -62,7 +62,7 @@ export default [{
   prepare(room) {
     room.players.player1.hand.push(fixtureCard('ally', 'player1', 'hand'));
     room.battlefield = [fixtureCard('relic', 'player2', 'battlefield', { cardTypes: ['Artifact'] })];
-    room.players.player1.deck = ['death-draw', 'spell-draw'].map(id => fixtureCard(id, 'player1', 'library'));
+    room.players.player1.deck = ['bottom', 'death-draw', 'spell-draw'].map(id => fixtureCard(id, 'player1', 'library'));
   },
   run(engine, source) {
     summonProbe(engine, source);

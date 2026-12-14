@@ -1,18 +1,17 @@
 import { expect } from 'vitest';
-import { instantiateCard } from '@library/card-factory';
+import { companionCard } from './companion-card';
 import { castWithPayment, choose, fixtureCard, passPriorityPair, resolveByPassing, type CardCase } from './card-test-cases';
 
 export function windRevealClaim(): CardCase[] {
   return [true, false].map(accept => ({
     name: `can claim itself after a Wind Spirit reveal (${accept ? 'accept' : 'decline'})`,
     covers: ['ability:recover-when-revealed'],
-    requires: ['wind-spirit-hornblower-murad'],
     prepare(room) {
       const player = room.players.player1;
       const [source] = player.hand.splice(0, 1);
       source.state.zone = 'library';
       player.deck = [fixtureCard('ordinary', 'player1', 'library'), source];
-      const murad = instantiateCard('wind-spirit-hornblower-murad');
+      const murad = companionCard('wind-spirit-hornblower-murad');
       murad.state = { ...murad.state, zone: 'hand', ownerId: 'player1', controllerId: 'player1' };
       player.hand.push(murad);
     },

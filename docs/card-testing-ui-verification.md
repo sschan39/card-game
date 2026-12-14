@@ -2,7 +2,7 @@
 
 All 161 card and token definitions passed strict rules coverage. The project also passed its automated regression suite, including client rendering checks and Test Room integration. Full browser sign-off requires recorded evidence of what players can see and do for each card.
 
-## What passed
+## Historical verification
 
 | Check | Result | What a pass establishes |
 | --- | --- | --- |
@@ -19,11 +19,11 @@ npm run test:cards -- --strict --report outputs/card-tests.json
 npm run test:cards -- --strict --card fireball
 ```
 
-For each active card ID, check for `status: "passed"` and an empty `missing` list. The report includes case names, the behavior categories each case covers, and each case result. The 614 checks comprise 161 setup checks, 292 authored behavior cases, and 161 strict coverage checks.
+For each active card ID, check for `status: "passed"` and an empty `missing` list. The report includes case names, the behavior categories each case covers, and each case result. The December isolation run comprises 161 setup checks, 294 authored behavior cases and 161 strict coverage checks.
 
 The runner loads the actual definition by stable ID and prepares a fresh room for each case. Cases assert explicit outcomes such as life changes, counter amounts, zone movement, valid targets, and payment. Some prepare engine events directly to isolate a trigger. Strict mode checks coverage for play or token lifecycle, each declared ability and mode, and tracked costs, numeric choices, and effects. It takes additional scenarios to verify interactions across cards or behavior outside that checklist. [Runner](../tests/library/per-card.test.ts) · [Fireball cases](../tests/card-cases/fireball.ts)
 
-In an isolated copy, changing Fireball damage from five to six failed its own checks while Frozen Snowball passed. Removing Red Wolf reported the removal and identified four Andu Gittes cases that require it. Moving a definition preserved its stable ID. The [catalog workflow](per-card-testing.md) documents adding, moving, and retiring cards.
+In an isolated copy, changing Fireball damage from five to six failed its own checks while Frozen Snowball passed. Andu Gittes now uses a fixed reveal companion and continues to pass when Red Wolf is removed. Moving a definition preserved its stable ID. The [catalog workflow](per-card-testing.md) documents adding, moving, and retiring cards.
 
 ## How to verify what players see
 

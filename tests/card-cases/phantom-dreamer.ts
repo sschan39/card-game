@@ -6,7 +6,7 @@ export default [true, false].map(buy => ({
   name: `offers a separate draw for two life after the ordinary draw (${buy ? 'paid' : 'declined'})`,
   covers: ['play', 'ability:buy-draw'],
   prepare(room) {
-    room.players.player1.deck = ['extra', 'ordinary'].map(id => fixtureCard(id, 'player1', 'library'));
+    room.players.player1.deck = ['bottom', 'extra', 'ordinary'].map(id => fixtureCard(id, 'player1', 'library'));
   },
   run(engine, source) {
     castWithPayment(engine, source, { black: 2 });

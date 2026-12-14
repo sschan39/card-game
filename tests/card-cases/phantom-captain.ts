@@ -20,6 +20,7 @@ export default [{
     resolveByPassing(engine);
     const puppet = engine.roomState.battlefield.find(card => card.uuid === 'puppet')!;
     expect(stats.resolvePower(engine.roomState, puppet)).toBe(3);
+    expect(stats.resolveToughness(engine.roomState, puppet)).toBe(4);
     engine.applyMutations([{ type: 'CLEAR_END_OF_TURN_EFFECTS' }]);
     expect(stats.resolvePower(engine.roomState, puppet)).toBe(2);
   },

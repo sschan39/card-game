@@ -17,7 +17,7 @@ export default [{
     resolveByPassing(engine);
     const tokens = () => engine.roomState.battlefield.filter(card => card.isToken);
     expect(tokens()).toHaveLength(1);
-    expect(tokens()[0].blueprint).toMatchObject({ id: 'token-angel-1-1', power: 1, toughness: 1, abilities: [] });
+    expect(tokens()[0].blueprint).toMatchObject({ id: 'token-angel-1-1' });
     engine.applyMutations([
       { type: 'MOVE_CARD', cardUuid: source.uuid, playerId: 'player1', from: 'battlefield', to: 'hand' },
       { type: 'MOVE_CARD', cardUuid: source.uuid, playerId: 'player1', from: 'hand', to: 'battlefield' },

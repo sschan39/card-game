@@ -36,12 +36,17 @@ export function temporaryPower(
         expect(engine.roomState.players.player1.mana).toEqual(before);
         expect(engine.roomState.battlefield.find(card => card.uuid === source.uuid)?.state.isTapped).toBe(false);
       }
-      const powers = () => engine.roomState.battlefield
-        .filter(card => card.uuid !== source.uuid)
-        .map(card => stats.resolvePower(engine.roomState, card));
-      expect(powers()).toEqual([2 + bonus * times, scope === 'one' ? 2 : 2 + bonus * times, 2, 2]);
+      const checkStats = (id: string, increase: number) => {
+        const card = engine.roomState.battlefield.find(value => value.uuid === id)!;
+        expect(stats.resolvePower(engine.roomState, card)).toBe(2 + increase);
+        expect(stats.resolveToughness(engine.roomState, card)).toBe(4);
+      };
+      checkStats('ally-one', bonus * times);
+      checkStats('ally-two', scope === 'one' ? 0 : bonus * times);
+      checkStats('enemy', 0);
+      checkStats('wrong-tribe', 0);
       engine.applyMutations([{ type: 'CLEAR_END_OF_TURN_EFFECTS' }]);
-      expect(powers()).toEqual([2, 2, 2, 2]);
+      for (const id of ['ally-one', 'ally-two', 'enemy', 'wrong-tribe']) checkStats(id, 0);
     },
   };
 }

@@ -15,7 +15,7 @@ function game(id: string, red = 1) {
   return { engine, source };
 }
 
-describe('real ST01A card consumers using existing engine primitives', () => {
+describe('fixture ST01A card consumers using existing engine primitives', () => {
   it('retains 血炎山’s printed fire element and land race', () => {
     expect(instantiateCard('land-red').blueprint).toMatchObject({ name: '血炎山', cardTypes: ['Land'], subTypes: ['地界'], colors: ['red'], castRequirements: { cost: { mana: {} } } });
   });

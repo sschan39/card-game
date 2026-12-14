@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import type { CardBlueprint } from '@shared/card.types';
-import { castWithPayment, chooseTarget, fixtureCard, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
+import { castWithPayment, chooseTarget, fixtureCard, resolveByPassing, expectAbilityAmount, type CardCase } from '../helpers/card-test-cases';
 
 export default [true, false].map(friendly => ({
   name: `adds one Frost Gear counter only to eligible friendly equipment (present: ${friendly})`,
@@ -14,6 +14,7 @@ export default [true, false].map(friendly => ({
     ];
   },
   run(engine, source) {
+    expectAbilityAmount(source, 'summon-frost-gear', 'ADD_COUNTER', 1);
     castWithPayment(engine, source, { white: 1, red: 1 });
     resolveByPassing(engine);
     if (friendly) {

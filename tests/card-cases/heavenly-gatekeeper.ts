@@ -6,7 +6,7 @@ export default (['self-block', 'other-block', 'destroy', 'sacrifice'] as const).
   covers: ['play', event.endsWith('block') ? 'ability:block-recovery' : 'ability:destroyed-recovery'],
   prepare(room) {
     room.battlefield = [fixtureCard('ally', 'player1', 'battlefield'), fixtureCard('enemy', 'player2', 'battlefield')];
-    room.players.player1.deck = [fixtureCard('draw', 'player1', 'library')];
+    room.players.player1.deck = [fixtureCard('bottom', 'player1', 'library'), fixtureCard('draw', 'player1', 'library')];
   },
   run(engine, source) {
     castWithPayment(engine, source, { yellow: 1, red: 1 });

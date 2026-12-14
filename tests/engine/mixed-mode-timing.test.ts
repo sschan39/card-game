@@ -25,7 +25,7 @@ function choose(engine: GameEngine, id: string) {
   expect(engine.executePlayerAction('player1', 'choose', { choiceId: choice.id, choices: [id] }).success).toBe(true);
 }
 
-describe('real Fireball mixed timing modes', () => {
+describe('fixture Fireball mixed timing modes', () => {
   it.each([false, true])('offers only modes legal at the current timing (opponent turn=%s)', opponentTurn => {
     const { engine, source } = fixture(opponentTurn);
     expect(engine.executePlayerAction('player1', 'cast_spell', { cardUuid: source.uuid }).success).toBe(true);

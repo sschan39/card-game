@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { castWithPayment, choose, declareAttack, fixtureCard, passPriorityPair, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
+import { castWithPayment, choose, declareAttack, fixtureCard, passPriorityPair, resolveByPassing, expectAbilityAmount, type CardCase } from '../helpers/card-test-cases';
 
 export default [true, false].map(accept => ({
   name: `may draw two and discard one on entry, then mills only the opponent’s top two on attack (draw: ${accept})`,
@@ -11,6 +11,7 @@ export default [true, false].map(accept => ({
     player2.deck = ['enemy-bottom', 'enemy-second', 'enemy-top'].map(id => fixtureCard(id, 'player2', 'library'));
   },
   run(engine, source) {
+    expectAbilityAmount(source, 'entry-draw-discard', 'DRAW', 2);
     castWithPayment(engine, source, { blue: 2 });
     resolveByPassing(engine);
     passPriorityPair(engine);

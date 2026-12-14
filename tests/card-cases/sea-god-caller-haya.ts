@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { castWithPayment, choose, declareAttack, fixtureCard, passPriorityPair, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
+import { castWithPayment, choose, declareAttack, fixtureCard, passPriorityPair, resolveByPassing, expectAbilityAmount, type CardCase } from '../helpers/card-test-cases';
 
 export default [true, false].map(accept => ({
   name: `optionally takes one Giant and one relic, and independently mills twice on entry and attack (reveal: ${accept})`,
@@ -15,6 +15,7 @@ export default [true, false].map(accept => ({
     room.players.player2.deck = ['deep', 'four', 'three', 'two', 'one'].map(id => fixtureCard('opponent-' + id, 'player2', 'library'));
   },
   run(engine, source) {
+    expectAbilityAmount(source, 'reveal-giant-and-relic', 'DRAW', 0);
     castWithPayment(engine, source, { blue: 3 });
     passPriorityPair(engine);
     const order = engine.roomState.pendingChoice;

@@ -1,3 +1,4 @@
+import { checkHost } from '../helpers/equipment-card-case';
 import { expect } from 'vitest';
 import { CardCharacteristicService as stats } from '@engine/card-characteristic-service';
 import { act, castWithPayment, choose, fixtureCard, passPriorityPair, permanent, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
@@ -14,6 +15,8 @@ export default [true, false].map(accept => ({
   run(engine, source) {
     castWithPayment(engine, source, { green: 2, red: 1 });
     resolveByPassing(engine);
+    checkHost(engine, source, 'host', true);
+    checkHost(engine, source, 'enemy', false);
     passPriorityPair(engine);
     choose(engine, accept ? ['replace-hand'] : []);
     const { player1, player2 } = engine.roomState.players;

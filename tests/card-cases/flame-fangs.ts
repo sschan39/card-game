@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { act, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
+import { act, resolveByPassing, fixtureCard, type CardCase } from '../helpers/card-test-cases';
 import { creature } from '../helpers/combat-fixture';
 
 export default [{
@@ -14,7 +14,7 @@ export default [{
     room.battlefield.push(creature('enemy-creature', 'player2'));
     const draw = creature('draw-top', 'player1');
     draw.state.zone = 'library';
-    room.players.player1.deck.push(draw);
+    room.players.player1.deck.push(fixtureCard('bottom', 'player1', 'library'), draw);
   },
   run(engine, source) {
     const castAt = (cardUuid: string) => ({ cardUuid: source.uuid, targets: [{ targetType: 'permanent', cardUuid }] });

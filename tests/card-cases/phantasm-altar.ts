@@ -6,7 +6,7 @@ export default [true, false].map(accept => ({
   covers: ['play', 'ability:altar-entry', 'ability:produce-black'],
   prepare(room) {
     room.players.player1.hand.push(fixtureCard('regular-land', 'player1', 'hand', { cardTypes: ['Land'] }));
-    room.players.player1.deck = [fixtureCard('recent', 'player1', 'library', { colors: ['black'], cardTypes: ['Artifact'] })];
+    room.players.player1.deck = [fixtureCard('bottom', 'player1', 'library'), fixtureCard('recent', 'player1', 'library', { colors: ['black'], cardTypes: ['Artifact'] })];
     room.players.player1.graveyard = [fixtureCard('older', 'player1', 'graveyard', { colors: ['black'], cardTypes: ['Artifact'] })];
     room.players.player1.mana.black = 2;
   },

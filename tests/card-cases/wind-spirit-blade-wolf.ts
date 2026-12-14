@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { castWithPayment, choose, fixtureCard, passPriorityPair, permanent, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
+import { castWithPayment, choose, fixtureCard, passPriorityPair, permanent, resolveByPassing, expectAbilityAmount, type CardCase } from '../helpers/card-test-cases';
 
 export default [3, 4].map(handSize => ({
   name: `deploys a free land and offers up to one Creature per printed Wind Spirit name with ${handSize} cards left in hand`,
@@ -17,6 +17,7 @@ export default [3, 4].map(handSize => ({
     ];
   },
   run(engine, source) {
+    expectAbilityAmount(source, 'blade-wolf-entry', 'DRAW', 0);
     castWithPayment(engine, source, { green: 2 });
     resolveByPassing(engine);
     const player = () => engine.roomState.players.player1;

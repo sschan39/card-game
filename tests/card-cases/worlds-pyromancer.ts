@@ -9,7 +9,7 @@ export default (['friendly-yoel', 'friendly-other', 'opposing-yoel'] as const).m
       subTypes: situation === 'friendly-other' ? [] : ['幽爾'],
     });
     room.battlefield = [attacker, fixtureCard('enemy', 'player2', 'battlefield')];
-    room.players.player1.deck = [fixtureCard('draw', 'player1', 'library')];
+    room.players.player1.deck = [fixtureCard('bottom', 'player1', 'library'), fixtureCard('draw', 'player1', 'library')];
   },
   run(engine, source) {
     castWithPayment(engine, source, { red: 2 });

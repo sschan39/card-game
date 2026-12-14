@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { castWithPayment, choose, fixtureCard, passPriorityPair, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
+import { castWithPayment, choose, fixtureCard, passPriorityPair, resolveByPassing, expectAbilityAmount, type CardCase } from '../helpers/card-test-cases';
 
 export default [{
   name: 'mills only Puppets in the top five once per physical card and otherwise draws normally',
@@ -15,6 +15,7 @@ export default [{
     ];
   },
   run(engine, source) {
+    expectAbilityAmount(source, 'factory-entry', 'DRAW', 0);
     const player = () => engine.roomState.players.player1;
     castWithPayment(engine, source, { black: 2 });
     resolveByPassing(engine);

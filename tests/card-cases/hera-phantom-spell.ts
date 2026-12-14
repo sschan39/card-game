@@ -1,20 +1,19 @@
 import { expect } from 'vitest';
 import { CardCharacteristicService as stats } from '@engine/card-characteristic-service';
-import { instantiateCard } from '@library/card-factory';
+import { companionCard } from '../helpers/companion-card';
 import { castWithPayment, choose, fixtureCard, passPriorityPair, permanent, type CardCase } from '../helpers/card-test-cases';
 
-const candidates = ['phantom-puppet', 'phantom-puppet-legionnaire', 'phantom-giant'];
+const candidates = ['phantom-puppet', 'phantom-puppet-legionnaire', 'phantom-giant'] as const;
 
 export default (['friendly main', 'friendly combat', 'opponent main'] as const).map(timing => ({
   name: `reanimates a friendly Puppet within the printed mana limit during ${timing}`,
-  requires: candidates,
   covers: ['play', 'cast effects'],
   prepare(room) {
     room.phase = timing === 'friendly combat' ? 'beginCombatStep' : 'stateMainPhase';
     room.activeTurnPlayerId = timing === 'opponent main' ? 'player2' : 'player1';
     room.battlefield = Array.from({ length: 5 }, (_, i) => fixtureCard(`ally-${i}`, 'player1', 'battlefield', { colors: ['black'] }));
     room.players.player1.graveyard = candidates.map(id => {
-      const card = instantiateCard(id);
+      const card = companionCard(id);
       card.state = { ...card.state, ownerId: 'player1', controllerId: 'player1', zone: 'graveyard' };
       return card;
     });

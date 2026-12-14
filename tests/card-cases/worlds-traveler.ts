@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { act, castWithPayment, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
+import { act, castWithPayment, resolveByPassing, fixtureCard, type CardCase } from '../helpers/card-test-cases';
 import { creature } from '../helpers/combat-fixture';
 
 export default [{
@@ -8,7 +8,7 @@ export default [{
   prepare(room) {
     const card = creature('draw-me', 'player1');
     card.state.zone = 'library';
-    room.players.player1.deck.push(card);
+    room.players.player1.deck.push(fixtureCard('bottom', 'player1', 'library'), card);
   },
   run(engine, source) {
     castWithPayment(engine, source, { red: 2 });

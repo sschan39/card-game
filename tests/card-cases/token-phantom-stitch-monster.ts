@@ -1,8 +1,9 @@
+import { tokenLifecycle } from '../helpers/common-card-cases';
 import { expect } from 'vitest';
 import { act, passPriorityPair, type CardCase } from '../helpers/card-test-cases';
 import { creature } from '../helpers/combat-fixture';
 
-export default [{
+export default [tokenLifecycle(7, 6, ['stitch-attack']), {
   name: 'attack revives a friendly puppet and excludes the opponent’s puppet',
   covers: ['ability:stitch-attack'],
   prepare(room) {

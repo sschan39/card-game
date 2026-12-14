@@ -41,7 +41,7 @@ export function createEmptyTestRoom(overrides?: Partial<GameRoom>): GameRoom {
   const p2 = defaultPlayer(player2Id);
 
   const room: GameRoom = {
-    matchContent: loadMatchContent(),
+    matchContent: overrides?.matchContent ?? loadMatchContent(),
     roomId: uuidv4(),
     player1Id,
     player2Id,

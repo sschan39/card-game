@@ -1,11 +1,10 @@
 import { expect } from 'vitest';
 import { castWithPayment, choose, fixtureCard, permanent, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
-import { flameRevealCard, prepareFlameReveal, revealWithFlameBeast } from '../helpers/flame-reveal-card-case';
+import { prepareFlameReveal, revealWithFlameBeast } from '../helpers/flame-reveal-card-case';
 
 const reveals: CardCase[] = (['hand', 'library', 'decline', 'replaced'] as const).map(situation => ({
   name: `places two Scorch and draws only after the revealed card reaches the graveyard by discard (${situation})`,
   covers: ['ability:reveal-discard-scorch-draw'],
-  requires: [flameRevealCard],
   prepare(room) {
     prepareFlameReveal(room);
     room.battlefield = [
@@ -33,7 +32,7 @@ const reveals: CardCase[] = (['hand', 'library', 'decline', 'replaced'] as const
     const player = engine.roomState.players.player1;
     expect(player.hand.map(card => card.uuid)).toEqual(resolves ? ['draw'] : []);
     expect(player.graveyard.map(card => card.uuid)).toEqual(resolves ? [source.uuid] : []);
-    expect(player.deck.map(card => card.uuid)).toEqual(resolves ? [] : ['draw', source.uuid]);
+    expect(player.deck.map(card => card.uuid)).toEqual(resolves ? ['bottom'] : ['bottom', 'draw', source.uuid]);
   },
 }));
 

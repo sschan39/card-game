@@ -569,7 +569,7 @@ describe('actual server routing', { timeout: 15_000 }, () => {
     expect(events.filter(e => e.eventId === 'STACK_ITEM_RESOLVED' && (e.payload.stackObj as { uuid?: string })?.uuid === object.uuid).map(e => e.payload.effectId)).toEqual(['MODIFY_STATS', 'DRAW']);
   }, 60_000);
 
-  it('finishes a fresh match using real ST01A mana, creatures and damage spells without editing game state', async () => {
+  it('finishes a fresh match using fixture ST01A mana, creatures and damage spells without editing game state', async () => {
     const originalSetup = gameConfig.setup;
     gameConfig.setup = st01aTestSetup;
     const m = await match('st01a-play', false).finally(() => { gameConfig.setup = originalSetup; });

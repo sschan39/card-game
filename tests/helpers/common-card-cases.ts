@@ -5,7 +5,7 @@ import type { ManaColor } from '@shared/card.types';
 import { act, castWithPayment, resolveByPassing, type CardCase } from './card-test-cases';
 import { creature } from './combat-fixture';
 
-function basicLand(color: ManaColor): CardCase {
+export function basicLand(color: ManaColor): CardCase {
   const abilityId = 'produce-' + color;
   return {
     name: `uses the land play and taps for exactly one ${color} energy`,
@@ -25,7 +25,7 @@ function basicLand(color: ManaColor): CardCase {
   };
 }
 
-function dualLand(colors: readonly [ManaColor, ManaColor]): CardCase[] {
+export function dualLand(colors: readonly [ManaColor, ManaColor]): CardCase[] {
   const supported = new Set<ManaColor>(colors);
   const unsupported = (['red', 'black', 'green', 'yellow', 'white', 'blue'] as const).find(color => !supported.has(color))!;
   return colors.map(color => ({
@@ -46,7 +46,7 @@ function dualLand(colors: readonly [ManaColor, ManaColor]): CardCase[] {
   }));
 }
 
-function vanillaCreature(power: number, toughness: number, payment?: ManaColor): CardCase {
+export function vanillaCreature(power: number, toughness: number, payment?: ManaColor): CardCase {
   return {
     name: `casts for ${payment ? 'one ' + payment : 'zero'} and enters as a ${power}/${toughness}`,
     covers: ['play'],
@@ -60,7 +60,7 @@ function vanillaCreature(power: number, toughness: number, payment?: ManaColor):
   };
 }
 
-function manaCreature(color: ManaColor, cost = 1): CardCase {
+export function manaCreature(color: ManaColor, cost = 1): CardCase {
   const abilityId = 'produce-' + color;
   return {
     name: `costs ${cost} ${color}, then taps for one ${color} after summoning sickness`,
@@ -82,7 +82,7 @@ function manaCreature(color: ManaColor, cost = 1): CardCase {
   };
 }
 
-function anyColorMana(land: boolean): CardCase[] {
+export function anyColorMana(land: boolean): CardCase[] {
   return (['red', 'black', 'green', 'yellow', 'white', 'blue'] as const).map(color => ({
     name: `plays from hand and produces exactly one chosen ${color}`,
     covers: ['play', 'ability:produce-chosen-color'],
@@ -106,7 +106,7 @@ function anyColorMana(land: boolean): CardCase[] {
   }));
 }
 
-function tokenLifecycle(power: number, toughness: number): CardCase {
+export function tokenLifecycle(power: number, toughness: number, abilityIds: string[]): CardCase {
   return {
     name: `enters as a ${power}/${toughness} token and disappears after destruction`,
     covers: ['token lifecycle'],
@@ -126,6 +126,7 @@ function tokenLifecycle(power: number, toughness: number): CardCase {
       expect(engine.roomState.battlefield.find(card => card.uuid === source.uuid)).toMatchObject({
         isToken: true, blueprint: { power, toughness }, state: { zone: 'battlefield' },
       });
+      expect(source.blueprint.abilities.map(ability => ability.id).sort()).toEqual([...abilityIds].sort());
       act(engine, 'cast_spell', { cardUuid: 'fixture-destroy-spell', targets: [{ targetType: 'permanent', cardUuid: source.uuid }] }, 'player2');
       resolveByPassing(engine);
       expect(engine.roomState.battlefield.some(card => card.uuid === source.uuid)).toBe(false);
@@ -133,35 +134,3 @@ function tokenLifecycle(power: number, toughness: number): CardCase {
     },
   };
 }
-
-export const commonCardCases: Record<string, CardCase[]> = {
-  'land-red': [basicLand('red')],
-  'ancient-weapon-battlefield': [basicLand('white')],
-  'angel-holy-land': [basicLand('yellow')],
-  'aurora-northland': [basicLand('white')],
-  'beast-holy-land': [basicLand('green')],
-  'blazing-dragon-habitat': [basicLand('red')],
-  'divine-wind-torii': [basicLand('green')],
-  'nether-ancient-land': [basicLand('black')],
-  'phantom-underworld': [basicLand('black')],
-  'sea-domain': [basicLand('blue')],
-  'thunder-main-camp': [basicLand('yellow')],
-  'blazing-wind-river': dualLand(['green', 'red']),
-  'demon-flame-abyss': dualLand(['red', 'blue']),
-  'far-north-graveyard': dualLand(['white', 'black']),
-  'great-wave-thunder-array': dualLand(['blue', 'yellow']),
-  'thunder-tundra': dualLand(['yellow', 'white']),
-  'undying-dusk-forest': dualLand(['black', 'green']),
-  'frozen-snowball': [vanillaCreature(2, 2)],
-  'musketeer-infantry': [vanillaCreature(4, 5, 'red')],
-  'sky-hound': [vanillaCreature(2, 2, 'yellow')],
-  'empire-servant': [manaCreature('red')],
-  'sea-city-noble': [manaCreature('blue')],
-  'wind-beast-bean': [manaCreature('green')],
-  'winged-envoy': [manaCreature('yellow', 2)],
-  'winter-drake': [manaCreature('white')],
-  'worlds-merchant': anyColorMana(false),
-  'worlds-sea': anyColorMana(true),
-  'token-angel-1-1': [tokenLifecycle(1, 1)],
-  'token-phantom-stitch-monster': [tokenLifecycle(7, 6)],
-};

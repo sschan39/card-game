@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { castWithPayment, choose, passPriorityPair, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
+import { castWithPayment, choose, passPriorityPair, resolveByPassing, fixtureCard, type CardCase } from '../helpers/card-test-cases';
 import { creature } from '../helpers/combat-fixture';
 
 export default (['opposing', 'accept', 'decline'] as const).map(situation => ({
@@ -12,7 +12,7 @@ export default (['opposing', 'accept', 'decline'] as const).map(situation => ({
     room.battlefield = [dragon];
     const card = creature('draw-me', 'player1');
     card.state.zone = 'library';
-    room.players.player1.deck.push(card);
+    room.players.player1.deck.push(fixtureCard('bottom', 'player1', 'library'), card);
   },
   run(engine, source) {
     castWithPayment(engine, source, { white: 1 });
@@ -26,6 +26,6 @@ export default (['opposing', 'accept', 'decline'] as const).map(situation => ({
       choose(engine, [situation === 'accept' ? 'yes' : 'no']);
     }
     expect(engine.roomState.players.player1.hand.map(card => card.uuid)).toEqual(situation === 'accept' ? ['draw-me'] : []);
-    expect(engine.roomState.players.player1.deck).toHaveLength(situation === 'accept' ? 0 : 1);
+    expect(engine.roomState.players.player1.deck).toHaveLength(situation === 'accept' ? 1 : 2);
   },
 }) satisfies CardCase);

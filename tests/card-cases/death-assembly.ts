@@ -3,7 +3,7 @@ import { act, resolveByPassing, type CardCase } from '../helpers/card-test-cases
 import { creature } from '../helpers/combat-fixture';
 
 export default [false, true].map(protectedPuppet => ({
-  name: protectedPuppet ? 'creates no token when one of the three puppets survives' : 'creates a 7/6 token after destroying all three puppets',
+  name: protectedPuppet ? 'creates no token when one of the three puppets survives' : 'creates a Stitch Monster token after destroying all three puppets',
   covers: ['play', 'cast effects'],
   requires: ['token-phantom-stitch-monster'],
   prepare(room) {
@@ -25,7 +25,7 @@ export default [false, true].map(protectedPuppet => ({
       expect(tokens).toHaveLength(0);
     } else {
       expect(tokens).toHaveLength(1);
-      expect(tokens[0].blueprint).toMatchObject({ id: 'token-phantom-stitch-monster', power: 7, toughness: 6 });
+      expect(tokens[0].blueprint).toMatchObject({ id: 'token-phantom-stitch-monster' });
     }
   },
 }) satisfies CardCase);

@@ -1,16 +1,15 @@
 import { expect } from 'vitest';
 import { CardCharacteristicService as stats } from '@engine/card-characteristic-service';
-import { instantiateCard } from '@library/card-factory';
+import { companionCard } from '../helpers/companion-card';
 import { castWithPayment, choose, chooseTarget, fixtureCard, passPriorityPair, permanent, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
 
 export default [true, false].map(ready => ({
   name: `silences tapped opposing creatures and can ready one Wind Beast on a new opposing tap during friendly combat (${ready})`,
   covers: ['play', 'ability:silence-tapped', 'ability:ready-wind-spirit'],
-  requires: ['sea-patrol'],
   prepare(room) {
     const ally = fixtureCard('beast', 'player1', 'battlefield', { name: '風靈獸 ally' });
     const ordinary = fixtureCard('ordinary', 'player1', 'battlefield');
-    const enemy = instantiateCard('sea-patrol');
+    const enemy = companionCard('sea-patrol');
     enemy.uuid = 'enemy';
     enemy.state = { ...enemy.state, zone: 'battlefield', ownerId: 'player2', controllerId: 'player2' };
     ally.state.isTapped = true;

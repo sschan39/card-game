@@ -1,5 +1,13 @@
 # Card testing and catalog changes
 
+## Editing one card
+
+For an existing ID using supported rules, edit its JSON and `tests/card-cases/<id>.ts`. Keep the printed text and executable rules aligned. Run the strict command for that ID. Every card and token has its own case file. Shared helpers accept the expected values from that file.
+
+The [Vitest setup](../tests/helpers/fixture-catalog.ts) supplies a stable [fixture catalog](../tests/fixtures/catalog/) to the engine, integration and client suites. Their historical card IDs describe scenarios. Production parsers, factories, game logic and server routes still execute. The [per-card runner](../tests/library/per-card.test.ts) explicitly restores the live manifests. Its optional Test Room export also uses live definitions.
+
+Use `fixtureCard` for simple setup and `companionCard` for a supporting card with its own mechanics. Use the live source for the card being verified, including any duplicates. Give draws and mills an extra card below the expected ones. Test every choice path and check both changed and unchanged stats. When an amount is capped or replaced by a choice, check the authored amount separately from the observable outcome.
+
 ## Run the tests
 
 ```shell
@@ -14,7 +22,7 @@ npm run test:cards -- --card fireball --recipe outputs/fireball-combat.json --wi
 
 Every catalog card and token has a separate load and room-setup test. The report tracks those checks separately from authored behavior cases. A card is marked **missing coverage** if a declared mode, ability, play, or lifecycle check lacks a passing case. The strict option makes missing coverage fail for the selected cards. A failed behavior case fails either run. A misspelled ID fails explicitly. A removed card with retained cases is reported as **removed** and excluded from the active coverage count.
 
-Add a file under `tests/card-cases/` named after the stable card ID, following the [Fireball example](../tests/card-cases/fireball.ts). The runner discovers it automatically. Use ordinary commands and assert observable state such as life changes, zone movement, counters, or priority. Add separate cases for required choices, illegal timing or targets, and resolution after conditions change. List any other catalog definitions a case needs in `requires` so their removal is reported against that case. Generic targets and library cards can use test fixtures with stable characteristics. A test that derives its expected result from the card under test would pass even if the card's effect were authored incorrectly.
+Add a file under `tests/card-cases/` named after the stable card ID, following the [Fireball example](../tests/card-cases/fireball.ts). The runner discovers it automatically. Use ordinary commands and assert observable state such as life changes, zone movement, counters, or priority. Add separate cases for required choices, illegal timing or targets, and resolution after conditions change. List token IDs that the source explicitly creates in `requires`. The producer checks token identity and ownership. Token cases check their own stats and abilities. Generic targets and library cards can use test fixtures with stable characteristics. A test that derives its expected result from the card under test would pass even if the card's effect were authored incorrectly.
 
 Run the full catalog in strict mode to check for behavior coverage gaps after adding a card or ability. Existing engine and gameplay regressions still run in the normal suite. The card report only credits cases that explicitly declare coverage and pass in that run.
 

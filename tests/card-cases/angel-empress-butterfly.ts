@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
-import { instantiateCard } from '@library/card-factory';
-import { castWithPayment, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
+import { companionCard } from '../helpers/companion-card';
+import { castWithPayment, resolveByPassing, expectAbilityAmount, type CardCase } from '../helpers/card-test-cases';
 
 const emergency: CardCase[] = [true, false].map(replaced => ({
   name: `heals five only after the triggered hand discard succeeds (${replaced ? 'prevented' : 'discarded'})`,
@@ -11,6 +11,7 @@ const emergency: CardCase[] = [true, false].map(replaced => ({
     }];
   },
   run(engine, source) {
+    expectAbilityAmount(source, 'butterfly-emergency-heal', 'DISCARD_FROM_HAND', 1);
     engine.applyMutations([{ type: 'SET_LIFE', playerId: 'player2', amount: 17 }]);
     expect(engine.roomState.stack).toEqual([]);
     engine.applyMutations([{ type: 'SET_LIFE', playerId: 'player1', amount: 17 }]);
@@ -25,9 +26,8 @@ const emergency: CardCase[] = [true, false].map(replaced => ({
 export default [...emergency, {
   name: 'adds two to friendly healing effects and leaves direct life setting at the specified value',
   covers: ['play', 'ability:butterfly-healing-anthem'],
-  requires: ['holy-energy-haste'],
   prepare(room) {
-    const haste = instantiateCard('holy-energy-haste');
+    const haste = companionCard('holy-energy-haste');
     haste.state = { ...haste.state, ownerId: 'player1', controllerId: 'player1', zone: 'hand' };
     room.players.player1.hand.push(haste);
   },

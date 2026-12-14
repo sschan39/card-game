@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import { castWithPayment, choose, fixtureCard, passPriorityPair, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
-import { flameRevealCard, prepareFlameReveal, revealWithFlameBeast } from '../helpers/flame-reveal-card-case';
+import { prepareFlameReveal, revealWithFlameBeast } from '../helpers/flame-reveal-card-case';
 
 export default [{
   name: 'offers a draw only on opposing life loss, with a separate choice for each qualifying event',
@@ -26,12 +26,11 @@ export default [{
 }, ...[true, false].map(accept => ({
   name: `may claim itself after a Flame Beast reveal (${accept ? 'accept' : 'decline'})`,
   covers: ['ability:revealed-self-claim'],
-  requires: [flameRevealCard],
   prepare: prepareFlameReveal,
   run(engine, source) {
     revealWithFlameBeast(engine, source);
     choose(engine, [accept ? 'yes' : 'no']);
     expect(engine.roomState.players.player1.hand.map(card => card.uuid)).toEqual(accept ? [source.uuid] : []);
-    expect(engine.roomState.players.player1.deck.map(card => card.uuid)).toEqual(accept ? ['draw'] : ['draw', source.uuid]);
+    expect(engine.roomState.players.player1.deck.map(card => card.uuid)).toEqual(accept ? ['bottom', 'draw'] : ['bottom', 'draw', source.uuid]);
   },
 }) satisfies CardCase)] satisfies CardCase[];

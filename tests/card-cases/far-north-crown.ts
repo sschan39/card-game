@@ -1,3 +1,4 @@
+import { checkHost } from '../helpers/equipment-card-case';
 import { expect } from 'vitest';
 import { CardCharacteristicService as stats } from '@engine/card-characteristic-service';
 import { act, castWithPayment, fixtureCard, permanent, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
@@ -19,6 +20,9 @@ export default [15, 16].map(life => ({
   run(engine, source) {
     castWithPayment(engine, source, { white: 5 });
     resolveByPassing(engine);
+    checkHost(engine, source, 'dragon', true);
+    checkHost(engine, source, 'enemy-2', false);
+    checkHost(engine, source, 'ordinary', false);
     const attach = (cardUuid: string) => ({ cardUuid: source.uuid, abilityId: 'attach', targets: [{ targetType: 'permanent', cardUuid }] });
     for (const invalid of ['ordinary', 'enemy-2']) expect(engine.executePlayerAction('player1', 'activate_ability', attach(invalid)).success).toBe(false);
     act(engine, 'activate_ability', attach('dragon'));

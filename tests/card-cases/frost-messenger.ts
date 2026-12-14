@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { castWithPayment, choose, fixtureCard, passPriorityPair, permanent, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
+import { castWithPayment, choose, fixtureCard, passPriorityPair, permanent, resolveByPassing, expectAbilityAmount, type CardCase } from '../helpers/card-test-cases';
 
 export default [true, false].map(reveal => ({
   name: `may arrange the top three, keeping a Dragon card on top, and draws only if destroyed (reveal: ${reveal})`,
@@ -13,6 +13,7 @@ export default [true, false].map(reveal => ({
     ];
   },
   run(engine, source) {
+    expectAbilityAmount(source, 'frost-reveal', 'DRAW', 0);
     castWithPayment(engine, source, { white: 1 });
     resolveByPassing(engine);
     passPriorityPair(engine);

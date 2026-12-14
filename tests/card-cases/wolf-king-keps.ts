@@ -11,7 +11,7 @@ export default [true, false].map(protectedTarget => ({
       fixtureCard('land', 'player2', 'battlefield', { cardTypes: ['Land'] }),
       fixtureCard('ally', 'player1', 'battlefield'),
     ];
-    room.players.player1.deck = [fixtureCard('draw', 'player1', 'library')];
+    room.players.player1.deck = [fixtureCard('bottom', 'player1', 'library'), fixtureCard('draw', 'player1', 'library')];
   },
   run(engine, source) {
     castWithPayment(engine, source, { red: 2 });

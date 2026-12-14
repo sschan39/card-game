@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { act, castWithPayment, choose, declareAttack, fixtureCard, passPriorityPair, permanent, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
+import { act, castWithPayment, choose, declareAttack, fixtureCard, passPriorityPair, permanent, resolveByPassing, expectAbilityAmount, type CardCase } from '../helpers/card-test-cases';
 
 export default [true, false].map(accept => ({
   name: `borrows a creature from the opponent’s top six without changing ownership, and offers attack mill (${accept ? 'accept' : 'decline'})`,
@@ -17,6 +17,7 @@ export default [true, false].map(accept => ({
     ];
   },
   run(engine, source) {
+    expectAbilityAmount(source, 'reveal-opponent-library', 'DRAW', 0);
     const player = () => engine.roomState.players.player1;
     const opponent = () => engine.roomState.players.player2;
     castWithPayment(engine, source, { blue: 5 });

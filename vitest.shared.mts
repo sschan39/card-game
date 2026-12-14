@@ -7,6 +7,7 @@ export const testRoot = import.meta.dirname;
 // engine suite under load (the full engine run takes ~143s across 164 files).
 // Every project spreads these so a slow machine cannot fail a correct test.
 export const testDefaults = {
+  setupFiles: [path.join(testRoot, 'tests/helpers/fixture-catalog.ts')],
   testTimeout: 20000,
   hookTimeout: 20000,
 };

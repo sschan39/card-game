@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { instantiateCard } from '@library/card-factory';
+import { companionCard } from '../helpers/companion-card';
 import { act, passPriorityPair, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
 import type { GameEngine } from '@engine/game-engine';
 
@@ -31,14 +31,13 @@ const cast: CardCase = {
 const reveal: CardCase[] = [true, false].map(accept => ({
   name: accept ? 'claims itself when revealed by Red Wolf' : 'stays in the library when the revealed claim is declined',
   covers: ['ability:revealed-self-claim'],
-  requires: ['red-wolf'],
   prepare(room) {
     const player = room.players.player1;
     const fireball = player.hand.pop();
     if (!fireball) throw new Error('The test card must start in hand');
     fireball.state.zone = 'library';
     player.deck.push(fireball);
-    const wolf = instantiateCard('red-wolf');
+    const wolf = companionCard('red-wolf');
     wolf.state = { ...wolf.state, zone: 'hand', ownerId: 'player1', controllerId: 'player1' };
     player.hand.push(wolf);
   },

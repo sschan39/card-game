@@ -5,7 +5,7 @@ export default [true, false].map(hasLand => ({
   name: hasLand ? 'returns a land before drawing' : 'still draws when there is no land to recover',
   covers: ['play', 'entry effects'],
   prepare(room) {
-    room.players.player1.deck = [fixtureCard('draw', 'player1', 'library')];
+    room.players.player1.deck = [fixtureCard('bottom', 'player1', 'library'), fixtureCard('draw', 'player1', 'library')];
     room.players.player1.graveyard = [fixtureCard('ordinary', 'player1', 'graveyard')];
     if (hasLand) room.players.player1.graveyard.push(fixtureCard('recover', 'player1', 'graveyard', { cardTypes: ['Land'] }));
   },

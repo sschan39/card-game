@@ -3,7 +3,7 @@
  * (packages/engine/src/engine/playtest-edit.ts).
  *
  * Every edit is applied to a real GameRoom through the same function the
- * playtest HTTP route uses, with the real card catalog as the blueprint source.
+ * playtest HTTP route uses, with the fixture catalog as the blueprint source.
  */
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';

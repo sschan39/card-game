@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 import { castWithPayment, resolveByPassing, type CardCase } from '../helpers/card-test-cases';
 
 export default [{
-  name: 'summons an 8/5 and creates exactly one 1/1 Angel token on entry',
+  name: 'summons an 8/5 and creates exactly one Angel token on entry',
   covers: ['play', 'ability:create-angel'],
   requires: ['token-angel-1-1'],
   run(engine, source) {
@@ -13,7 +13,7 @@ export default [{
     resolveByPassing(engine);
     const tokens = engine.roomState.battlefield.filter(card => card.isToken);
     expect(tokens).toHaveLength(1);
-    expect(tokens[0]).toMatchObject({ blueprint: { id: 'token-angel-1-1', power: 1, toughness: 1, abilities: [] },
+    expect(tokens[0]).toMatchObject({ blueprint: { id: 'token-angel-1-1' },
       state: { ownerId: 'player1', controllerId: 'player1' } });
   },
 }] satisfies CardCase[];
