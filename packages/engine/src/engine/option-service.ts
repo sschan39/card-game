@@ -1,6 +1,7 @@
 import { CardCharacteristicService, withCharacteristicCache } from './card-characteristic-service';
 import { isManaAbility, manaAbilities, manaOutput } from './mana-abilities';
 import { inspectPlayerAction } from './player-action-query';
+import { cardActionUnavailableReason } from './legal-actions';
 import { landPlayLimit } from '../shared/match-rules';
 import { describeActionCost as describeCost } from '../shared/action-cost-description';
 import { ACTION_IDS, type ActionIdOrAbility } from '../types/action.ids';
@@ -23,9 +24,15 @@ export interface ActionOption {
 }
 
 function actionOption(room: GameRoom, playerId: PlayerId, card: CardInstance, option: ActionOption): ActionOption {
-  const result = inspectPlayerAction(room, playerId, option.actionId, { ...option.data, cardUuid: card.uuid });
+  const data = { ...option.data, cardUuid: card.uuid };
+  const result = inspectPlayerAction(room, playerId, option.actionId, data);
   if (result.kind === 'unavailable') return { ...option, disabled: true, disabledReason: result.reason };
-  if (result.kind === 'input') return { ...option, disabled: false, nextInput: result.choice.kind };
+  if (result.kind === 'input') {
+    const reason = option.actionId === 'cast_spell' || option.actionId === 'activate_ability'
+      ? cardActionUnavailableReason(room, playerId, option.actionId, data) : undefined;
+    if (reason) return { ...option, disabled: true, disabledReason: reason };
+    return { ...option, disabled: false, nextInput: result.choice.kind };
+  }
   return { ...option, disabled: false };
 }
 

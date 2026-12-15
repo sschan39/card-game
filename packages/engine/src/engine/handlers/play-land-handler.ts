@@ -7,11 +7,17 @@ import { landPlayLimit } from '../../shared/match-rules';
 import { planActionCosts } from '../action-costs';
 import { materializeAnnouncementCost } from '../announcement-values';
 import type { CardInstance } from '../../types/card.types';
+import { planAutomaticMana } from '../automatic-mana';
 
 function planLandCost(room: GameRoom, playerId: PlayerId, card: CardInstance, data: ActionData) {
   if (card.blueprint.landPlacement !== 'paid') return { success: true as const, mutations: [] };
   try {
     const cost = materializeAnnouncementCost(CardCharacteristicService.resolve(room, card).castRequirements.cost);
+    if (cost.mana && data.manaActivations === undefined && data.payment === undefined) {
+      const plan = planAutomaticMana(room, playerId, card, cost.mana);
+      if ('reason' in plan) return { success: false as const, reason: plan.reason };
+      return planActionCosts(room, playerId, card, cost, { ...data, manaActivations: plan.activations });
+    }
     return planActionCosts(room, playerId, card, cost, data);
   } catch (error) {
     return { success: false as const, reason: error instanceof Error ? error.message : 'Invalid land payment' };

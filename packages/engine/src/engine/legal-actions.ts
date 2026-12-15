@@ -11,16 +11,18 @@ import { activateAbilityHandler } from './handlers/activate-ability-handler';
 import { tapForManaHandler } from './handlers/tap-for-mana-handler';
 import { validateLandPlay } from './handlers/play-land-handler';
 import { isManaAbility, manaAbilities, manaOutput } from './mana-abilities';
+import { MANA_SEARCH_LIMIT } from './automatic-mana';
 
 export interface LegalActionWitness { actionId: ActionId; data: ActionData }
 export type LegalNonPassActionResult =
   | { kind: 'available'; action: LegalActionWitness }
   | { kind: 'none' }
   | { kind: 'unknown'; reason: 'not_ready' | 'search_limit' | 'number_range_limit' | 'unsupported_choice' };
-export interface LegalActionQueryOptions { maxNodes?: number }
+export interface LegalActionQueryOptions { maxNodes?: number; includeManaOnly?: boolean }
 interface Search {
   remaining: number;
   incomplete?: Extract<LegalNonPassActionResult, { kind: 'unknown' }>['reason'];
+  paymentError?: string;
 }
 interface Candidate extends LegalActionWitness { handler: Pick<ActionHandler, 'validate'> }
 
@@ -98,9 +100,16 @@ function complete(
   if (!spend(search)) return;
   if (depth >= 32) { search.incomplete = 'search_limit'; return; }
   const preparation = prepareActionChoice(room, playerId, candidate.actionId, data, true);
-  if (preparation.kind === 'reject') return;
+  if (preparation.kind === 'reject') {
+    if (preparation.error === MANA_SEARCH_LIMIT) search.incomplete = 'search_limit';
+    if (preparation.error.startsWith('Need ')) search.paymentError = preparation.error;
+    return;
+  }
   if (preparation.kind === 'none') {
-    if (candidate.handler.validate(room, playerId, data).success) return { actionId: candidate.actionId, data };
+    const preparedData = preparation.data ?? data;
+    const validation = candidate.handler.validate(room, playerId, preparedData);
+    if (validation.success) return { actionId: candidate.actionId, data: preparedData };
+    if (validation.reason === MANA_SEARCH_LIMIT) search.incomplete = 'search_limit';
     return;
   }
   const continuation = preparation.choice.continuation as Extract<PendingChoice['continuation'], { type: 'action' }>;
@@ -111,11 +120,20 @@ function complete(
   }
 }
 
-function* candidates(room: GameRoom, playerId: PlayerId): Generator<Candidate> {
+/** A prompt alone does not establish that there is a complete, payable action. */
+export function cardActionUnavailableReason(
+  room: GameRoom, playerId: PlayerId, actionId: 'cast_spell' | 'activate_ability', data: ActionData,
+): string | undefined {
+  const search: Search = { remaining: 512 };
+  const handler = actionId === 'cast_spell' ? playCardHandler : activateAbilityHandler;
+  if (complete(room, playerId, { actionId, data, handler }, search) || search.incomplete) return;
+  return search.paymentError ?? 'No legal choices can complete this action';
+}
+
+function* candidates(room: GameRoom, playerId: PlayerId, includeManaOnly: boolean): Generator<Candidate> {
   const hand = room.players[playerId].hand;
-  // Mana is a legal action itself; no simulation of a later cast is necessary to prove availability.
   const battlefield = room.battlefield.filter(card => CardCharacteristicService.resolveController(room, card) === playerId);
-  for (const card of battlefield) {
+  for (const card of includeManaOnly ? battlefield : []) {
     for (const { ability } of manaAbilities(card, room)) {
       for (const manaColor of manaOutput(ability)?.colors ?? []) {
         yield { actionId: 'tapForMana', data: { cardUuid: card.uuid, abilityId: ability.id, manaColor },
@@ -158,7 +176,7 @@ export function hasLegalNonPassAction(
       !Object.prototype.hasOwnProperty.call(room.players, playerId)) return { kind: 'unknown', reason: 'not_ready' };
   return withCharacteristicCache(room, () => {
     const search: Search = { remaining: limit };
-    for (const candidate of candidates(room, playerId)) {
+    for (const candidate of candidates(room, playerId, options.includeManaOnly ?? true)) {
       const witness = complete(room, playerId, candidate, search);
       if (witness) return { kind: 'available', action: witness };
       if (search.remaining < 0) break;

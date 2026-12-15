@@ -308,7 +308,8 @@ export class GameEngine {
     if (preparation.kind === 'prompt') return { success: true, mutations: this.applyMutations([{ type: 'SET_PENDING_CHOICE', choice: this.identifyChoice(preparation.choice) }]) };
 
     const command = commandFor(actionId);
-    return command ? command.execute(this, playerId, actionData) : this.proposeAndStack(playerId, actionId, actionData);
+    const preparedData = preparation.data ?? actionData;
+    return command ? command.execute(this, playerId, preparedData) : this.proposeAndStack(playerId, actionId, preparedData);
   }
 
   /** Read the current command window without creating choices or committing game state. */
@@ -334,7 +335,7 @@ export class GameEngine {
     // choice and committing the action are one transaction: no checkpoint can
     // interleave between validation and payment, and failure keeps the request.
     const result = this.actionService.proposeAndStack(room, playerId, continuation.actionId,
-      { ...actionData, stackUuid: this.generateUuid() });
+      { ...(preparation.data ?? actionData), stackUuid: this.generateUuid() });
 
     if (!result.success) return result;
 

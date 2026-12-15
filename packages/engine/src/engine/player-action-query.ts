@@ -105,13 +105,14 @@ function inspectAnnouncedAction(
   const prepared = preparePlayerAction(room, playerId, actionId, data, registry, continuing);
   if (prepared.kind === 'reject') return unavailable(prepared.error);
   if (prepared.kind === 'prompt') return { kind: 'input', choice: prepared.choice };
+  const preparedData = prepared.data ?? data;
 
   const checkRoom = commandFor(actionId)?.checkRoom;
   if (checkRoom) {
-    const reason = checkRoom(room, playerId, data);
+    const reason = checkRoom(room, playerId, preparedData);
     return reason ? unavailable(reason) : ready;
   }
-  const result = registry.get(actionId)?.validate(room, playerId, data);
+  const result = registry.get(actionId)?.validate(room, playerId, preparedData);
   return result?.success ? ready : unavailable(result?.reason ?? 'No handler registered for action: ' + actionId);
 }
 

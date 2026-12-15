@@ -146,7 +146,8 @@ export class RoomRuntime {
         try {
           const declarer = declarationPlayer(room);
           if (declarer) return !passForTurn && !!forcedEmptyDeclaration(room, declarer);
-          return passForTurn || (!!room.priorityPlayerId && hasLegalNonPassAction(room, room.priorityPlayerId).kind === 'none');
+          return passForTurn || (!!room.priorityPlayerId &&
+            hasLegalNonPassAction(room, room.priorityPlayerId, { includeManaOnly: false }).kind === 'none');
         } catch {
           serverLogger.error('auto-pass:query-failed', 'Auto-pass paused after a legality query failed', { roomId: room.roomId });
           return false;

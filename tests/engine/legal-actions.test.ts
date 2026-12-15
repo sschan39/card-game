@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { hasLegalNonPassAction } from '@engine/legal-actions';
 import { GameEngine } from '@engine/game-engine';
+import { OptionService } from '@engine/option-service';
 import { parseCardDefinition } from '@library/card-parser';
 import { abilityUseKey, newTurnHistory } from '@engine/turn-history';
 import { createTestRoom, fillTestLibraries } from '../helpers/test-room-factory';
@@ -66,7 +67,39 @@ describe('pure non-pass action availability', () => {
   it('counts a legal mana activation even when no spell can currently be paid for', () => {
     const state = room(); ability(state, { cost: { tap: true }, effect: { action: 'ADD_MANA', params: { color: 'red', amount: 1 } } });
     const result = witnessExecutes(state); expect(result.action.actionId).toBe('tapForMana');
+    expect(hasLegalNonPassAction(state, 'player1', { includeManaOnly: false }).kind).toBe('none');
     state.battlefield[0].state.isTapped = true; expect(hasLegalNonPassAction(state, 'player1')).toEqual({ kind: 'none' });
+  });
+  it.each([
+    { color: 'blue', pooledBlue: 1, payable: true },
+    { color: 'red', pooledBlue: 0, payable: false },
+    { color: 'blue', pooledBlue: 0, payable: false },
+  ])('agrees on targeted spell availability with $pooledBlue pooled blue and a $color source', ({ color, pooledBlue, payable }) => {
+    const state = room();
+    const spell = card(state, { manaCost: '{U}{U}', onCastEffects: [{ ...gain, targeting: { type: 'player', controller: 'opponent', required: true } }] });
+    const manaSource = ability(state, { cost: { tap: true }, effect: { action: 'ADD_MANA', params: { color, amount: 1 } } });
+    state.players.player1.mana.blue = pooledBlue;
+    const options = new OptionService().getOptions(state, 'player1', spell.uuid, 'hand');
+    expect(options[0].disabled, options[0].disabledReason).toBe(!payable);
+    expect(hasLegalNonPassAction(state, 'player1', { includeManaOnly: false }).kind).toBe(payable ? 'available' : 'none');
+    expect(manaSource.state.isTapped).toBe(false);
+    expect(state.players.player1.mana.blue).toBe(pooledBlue);
+    if (!payable) return;
+
+    const engine = new GameEngine(state); engine.initRoom();
+    try {
+      const result = engine.executePlayerAction('player1', 'cast_spell', {
+        cardUuid: spell.uuid, targets: [{ targetType: 'player', playerId: 'player2' }], choosePayment: true,
+      });
+      expect(result.success).toBe(true);
+      const choice = engine.roomState.pendingChoice;
+      expect(choice).toMatchObject({ kind: 'payment', options: [{ id: 'blue', limit: 2 }], total: 2 });
+      expect(engine.roomState.battlefield[0].state.isTapped).toBe(false);
+      expect(engine.executePlayerAction('player1', 'choose', { choiceId: choice!.id, allocations: { blue: 2 } }).success).toBe(true);
+      expect(engine.roomState.battlefield[0].state.isTapped).toBe(true);
+      expect(engine.roomState.players.player1.mana.blue).toBe(0);
+      expect(engine.roomState.stack[0].effects[0].targets).toEqual([{ targetType: 'player', playerId: 'player2' }]);
+    } finally { engine.dispose(); }
   });
   it('does not count opponent abilities or summoning-sick mana creatures', () => {
     const state = room(); const source = ability(state, { cost: { tap: true }, effect: { action: 'ADD_MANA', params: { color: 'red', amount: 1 } } });

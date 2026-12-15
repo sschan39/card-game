@@ -27,6 +27,8 @@ import {
 } from './announcement-values';
 import { composeActionCosts } from './cost-composition';
 import { describeActionCost } from '../shared/action-cost-description';
+import { planAutomaticMana } from './automatic-mana';
+import { validManaAmounts } from '../shared/mana-validation';
 
 type TargetLabelSource = {
   targetType: string;
@@ -50,7 +52,7 @@ function targetLabel(target: TargetLabelSource): string {
 export type ActionChoicePreparation =
   | { kind: 'prompt'; choice: PendingChoice }
   | { kind: 'reject'; error: string }
-  | { kind: 'none' };
+  | { kind: 'none'; data?: ActionData };
 
 /**
  * No prompt is needed: the action has no choice phase, or every choice it needs
@@ -179,7 +181,7 @@ export function prepareActionChoice(
     Boolean(definition.cost?.removeCounters?.length) ||
     definition.alternativeCosts !== undefined ||
     definition.additionalCost !== undefined;
-  const savedData = needsAnnouncementData
+  let savedData = needsAnnouncementData
     ? {
         ...data,
         announcement: announcement.snapshot,
@@ -388,6 +390,19 @@ export function prepareActionChoice(
 
   // Mana activations are prepared one at a time against the evolving room.
   let working = room;
+  let inferredMana: ActionData | undefined;
+  const manaCost = cost?.mana;
+  if (actionId !== 'tapForMana' && validManaAmounts(manaCost, true) &&
+      data.manaActivations === undefined && data.payment === undefined) {
+    const substitution = actionId === 'cast_spell' ? CardCharacteristicService.castManaSubstitution(room, card, playerId) : undefined;
+    const plan = planAutomaticMana(room, playerId, card, manaCost, substitution, !!(cost?.tap || cost?.untap || cost?.sacrifice));
+    if ('reason' in plan) return reject(plan.reason);
+    working = plan.working;
+    if (plan.activations.length) {
+      inferredMana = { ...data, manaActivations: plan.activations };
+      savedData = { ...savedData, manaActivations: plan.activations };
+    }
+  }
 
   if (data.manaActivations !== undefined) {
     if (!Array.isArray(data.manaActivations)) {
@@ -538,7 +553,7 @@ export function prepareActionChoice(
   }
 
   // Every prompt this action needs has been answered.
-  return NO_CHOICE;
+  return inferredMana ? { kind: 'none', data: inferredMana } : NO_CHOICE;
 }
 
 /** Fold a player's answer back into the action data that will be re-validated. */

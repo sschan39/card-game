@@ -17,6 +17,7 @@ export default function TargetSelector() {
   const room = useGameStore((s) => s.room);
   const { playerAction } = useGameActions();
   const [submittingChoice, setSubmittingChoice] = useState<string>();
+  const [submittingCast, setSubmittingCast] = useState(false);
 
   if (!targeting) return null;
 
@@ -38,7 +39,7 @@ export default function TargetSelector() {
   const canConfirm = collected.length >= (def.minTargets ?? (def.required ? 1 : 0)) && collected.length <= (def.maxTargets ?? Infinity);
 
   const choice = targeting.choice;
-  const submitting = !!choice && submittingChoice === choice.id;
+  const submitting = choice ? submittingChoice === choice.id : submittingCast;
   const answerChoice = (cancel = false) => {
     if (!choice || submitting) return;
     const answers = collected.flatMap(target => {
@@ -54,9 +55,15 @@ export default function TargetSelector() {
     if (!command) setSubmittingChoice(undefined);
   };
   const handleConfirm = () => {
+    if (submitting) return;
     if (choice) { answerChoice(); return; }
-    // Dispatch with the collected targets BEFORE clearing targeting state,
-    // so the targets are never lost to a re-render.
+    const receive = (receipt?: { accepted: boolean }) => {
+      setSubmittingCast(false);
+      const current = useGameStore.getState().targeting;
+      if (receipt?.accepted && !current?.choice && current?.cardUuid === targeting.cardUuid &&
+          current.actionId === targeting.actionId) confirmTargeting();
+    };
+    let command: string | undefined;
     if (targeting.groups) {
       const index = targeting.groupIndex ?? 0;
       const completed = [...targeting.completedGroups ?? [], { id: targeting.groups[index].id, targets: collected }];
@@ -64,14 +71,15 @@ export default function TargetSelector() {
         beginTargeting({ ...targeting, groupIndex: index + 1, completedGroups: completed, targeting: targeting.groups[index + 1].targeting, collected: [] });
         return;
       }
-      playerAction(targeting.actionId, targeting.cardUuid, undefined, { ...targeting.data, targetGroups: completed });
-    } else playerAction(targeting.actionId, targeting.cardUuid, collected, targeting.data);
-    confirmTargeting();
+      command = playerAction(targeting.actionId, targeting.cardUuid, undefined,
+        { ...targeting.data, targetGroups: completed }, receive);
+    } else command = playerAction(targeting.actionId, targeting.cardUuid, collected, targeting.data, receive);
+    if (command) setSubmittingCast(true);
   };
 
   return (
     <div className="targeting-banner" role="group" aria-label="Choose targets">
-      {!choice && <label><input type="checkbox" checked={targeting.data?.choosePayment === true}
+      {!choice && <label><input type="checkbox" disabled={submitting} checked={targeting.data?.choosePayment === true}
         onChange={event => useGameStore.setState({ targeting: { ...targeting, data: { ...targeting.data, choosePayment: event.target.checked } } })} />Choose payment</label>}
       <span className="targeting-banner-text">
         {cardName}
