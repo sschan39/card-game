@@ -135,7 +135,9 @@ describe('mana client options', () => {
     expect(actions.playerAction).toHaveBeenCalledWith('cast_spell', card.uuid, undefined, { targetGroups: [
       { id: 'creature', targets: [{ targetType: 'permanent', cardUuid: 'creature' }] },
       { id: 'player', targets: [{ targetType: 'player', playerId: 'player2' }] },
-    ] });
+    ] }, expect.any(Function));
+    expect(useGameStore.getState().targeting?.collected).toEqual([{ targetType: 'player', playerId: 'player2' }]);
+    actions.playerAction.mock.lastCall![4]({ accepted: true });
     expect(useGameStore.getState().targeting).toBeNull();
   });
   it('selects and removes distinct stack objects independently', () => {
@@ -161,6 +163,10 @@ describe('mana client options', () => {
     clickElement(StackDisplay({ room, onPreview: vi.fn() }), element => element.props['data-targetable'] === true);
     expect(useGameStore.getState().targeting?.collected).toEqual([{ targetType: 'spell', stackUuid: 'selected-spell' }]);
     clickButton(TargetSelector(), 'Confirm');
-    expect(actions.playerAction).toHaveBeenCalledWith('cast_spell', counter.uuid, undefined, { targetGroups: [{ id: 'effect-0', targets: [{ targetType: 'spell', stackUuid: 'selected-spell' }] }] });
+    const targets = [{ targetType: 'spell', stackUuid: 'selected-spell' }];
+    expect(actions.playerAction).toHaveBeenCalledWith('cast_spell', counter.uuid, undefined,
+      { targetGroups: [{ id: 'effect-0', targets }] }, expect.any(Function));
+    actions.playerAction.mock.lastCall![4]({ accepted: false });
+    expect(useGameStore.getState().targeting?.collected).toEqual(targets);
   });
 });

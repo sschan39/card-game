@@ -59,7 +59,7 @@ describe('pending choice controls', () => {
     renderToStaticMarkup(createElement(() => { tree = TargetSelector()!; return null; }));
     const actions = tree.props.children.find((child: ReactElement) => child?.props?.className === 'targeting-banner-actions');
     actions.props.children.find((child: ReactElement) => child?.type === 'button' && child.props.children === 'Confirm').props.onClick();
-    expect(socket.emit).toHaveBeenCalledWith('playerAction', expect.objectContaining({ choosePayment: true }));
+    expect(socket.timeout(5000).emitWithAck).toHaveBeenCalledWith('playerAction', expect.objectContaining({ choosePayment: true }));
   });
   it('restores a target continuation and submits the board selection as an opaque choice', () => {
     const room = createTestRoom();

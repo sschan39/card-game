@@ -314,7 +314,7 @@ describe('short real lab HTTP/socket acceptance', () => {
         const hand = a.snapshot.room.players[playerId].hand;
         const land = hand.find((card: any) => card.definitionId === 'land-red');
         const spell = hand.find((card: any) => card.definitionId === 'choice-practice');
-        expect(spell.actions[0]).toMatchObject({ actionId: 'cast_spell', nextInput: 'number' });
+        expect(spell.actions[0]).toMatchObject({ actionId: 'cast_spell', disabled: true });
         const playLand = { cardUuid: land.uuid, zoneRevision: land.state.zoneRevision };
         expect(await inspect(a, 'play_land', playLand)).toMatchObject({ kind: 'ready' });
         expect(await inspect(b, 'play_land', playLand)).toMatchObject({ kind: 'unavailable' });
