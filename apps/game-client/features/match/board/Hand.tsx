@@ -42,7 +42,7 @@ export default function Hand() {
 
   return (
     <div className="hand" data-board-anchor={playerId ? seatAnchor('hand', playerId) : undefined}>
-      <h3 className="sr-only">Your hand ({hand.length})</h3>
+      <h3 className="hand-label">Your hand <span>{hand.length}</span></h3>
       <div className="hand-cards" ref={row} style={{ '--hand-intervals': Math.max(1, hand.length - 1) } as React.CSSProperties}>
         {hand.map((card, index) => {
           const playable = !targeting && card.actions.some(action => !action.disabled && !action.hidden);

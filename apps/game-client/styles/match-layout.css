@@ -105,44 +105,38 @@
 
 @media (width > 44rem) {
   .game-screen {
-    /* Keep a playable table at short heights. The document can scroll below it. */
     flex: 1 0 0;
-    min-block-size: 29rem;
+    min-block-size: 24rem;
     grid-template-rows: minmax(0, 1fr);
   }
 }
 
 @container match (width > 44rem) {
   .board-stage {
-    --seat-height: 3.5rem;
-    --hand-card-width: clamp(4.75rem, min(8.5cqi, 15dvh), 8.5rem);
-    --hand-shelf: calc(var(--hand-card-height) * 0.7);
-    --hand-rise: calc(var(--hand-card-height) * 0.13);
+    --seat-height: 2.75rem;
+    --hand-card-width: clamp(3.8rem, min(8.5cqi, 12dvh), 7rem);
+    --hand-rise: 0.4rem;
+    --hand-shelf: calc(var(--hand-card-height) + 2.25rem);
     grid-template-rows: [controls] auto [opponent] var(--seat-height) [field] minmax(0, 1fr)
       [player] var(--seat-height) [decision hand] var(--hand-shelf) [end];
   }
-  .board-bottom { position: relative; z-index: 24; }
+  /* Seat measurements span the table. Only the actual HUD elements take input. */
+  .board-seat { pointer-events: none; }
+  .board-seat :is(button, [role="button"], [title]) { pointer-events: auto; }
+  .board-bottom { grid-column-end: -2; }
+  .board-bottom .player-info { grid-template-columns: var(--board-side) minmax(0, 1fr); }
 
   .board-skeleton {
-    grid-template-rows: 1.6rem 3.5rem minmax(0, 1fr) 3.5rem auto;
+    grid-template-rows: 1.6rem 2.75rem minmax(0, 1fr) 2.75rem auto;
   }
 }
 
 @media (max-height: 40rem) {
   @container match (width > 44rem) {
     .board-stage {
-      --seat-height: 3.125rem;
-      --hand-card-width: clamp(3.75rem, 12.25dvh, 4.75rem);
+      --seat-height: 2.4rem;
+      --hand-card-width: clamp(3.4rem, 10.5dvh, 4.7rem);
     }
-
-    .board-stage .board-banner {
-      grid-area: opponent / 1 / field / 2;
-      justify-content: start;
-      align-content: start;
-      gap: 0.2rem 0.35rem;
-    }
-
-    .board-banner .board-sync { white-space: normal; }
   }
 }
 

@@ -1,13 +1,13 @@
 .board-rail {
-  grid-area: field / 3 / hand / 4;
+  grid-area: field / 3 / player / 4;
   position: relative;
   z-index: 2;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
-  gap: 0.5rem;
+  gap: 0.25rem;
   min-height: 0;
   min-width: 0;
-  padding: 0 0.8rem 0.65rem 0.35rem;
+  padding: 0 0.2rem 0.25rem;
 }
 
 .board-stack {
@@ -42,11 +42,14 @@
 }
 
 @container match (width > 44rem) {
-  .board-command {
-    grid-area: hand / 3 / end / 4;
+  .board-command,
+  .board-command[data-phase-dock] {
+    grid-area: player / 3 / end / 4;
     align-self: end;
-    padding: 0 0.55rem 0.4rem 0.25rem;
+    padding: 0.25rem 0.2rem 0.45rem;
   }
+
+  .board-command:has(.phase-bar) { align-self: stretch; }
 
   .board-command .targeting-banner {
     inline-size: 100%;
@@ -144,9 +147,8 @@
 }
 
 .board-seat[data-active-turn="true"] .life-seal {
-  outline: 2px solid #d7bb76;
-  outline-offset: 3px;
-  box-shadow: 0 0 20px #c5aa5950;
+  border-color: #d7bb76;
+  box-shadow: 0 0 12px #c5aa5940;
 }
 
 .sr-only {

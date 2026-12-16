@@ -64,7 +64,7 @@ describe('PhaseBar debug integration', () => {
   it('labels postcombat main and offers no second combat shortcut', () => {
     useGameStore.setState({ lastSeq: 0, room: createTestRoom({ phase: 'postcombatMainPhase' }), myPlayerId: 'player1' });
     const html = renderToStaticMarkup(createElement(PhaseBar));
-    expect(html).toContain('Postcombat Main'); expect(html).not.toContain('Pass to Combat');
+    expect(html).toContain('<h3>Second main</h3>'); expect(html).not.toContain('Go to combat');
   });
   beforeEach(() => {
     useGameStore.setState({ lastSeq: 0, room: createTestRoom(), roomId: 'room', myPlayerId: 'player1', targeting: null,
@@ -117,7 +117,7 @@ describe('PhaseBar debug integration', () => {
     const html = renderToStaticMarkup(createElement(PhaseBar));
     expect(html).not.toContain('primary-action');
     expect(html).not.toContain('Play cards or continue toward combat');
-    expect(html).toContain('Opponent’s priority');
+    expect(html).toContain('Waiting for opponent.');
     expect(html).toContain('End Turn');
   });
 

@@ -1,30 +1,45 @@
-import { useShallow } from 'zustand/react/shallow';
-import { useGameStore } from '../../../store/gameStore';
-import { ACTION_ID_LABELS } from '@card-game/protocol';
+import { cardArt } from '@card-game/ui';
+import type { MatchLogEvent } from './game-log-storage';
 
-const EMPTY_LOG: never[] = [];
+const captions: Record<MatchLogEvent['kind'], string> = {
+  turn: 'Turn', cast: 'Stack', resolve: 'Outcome', combat: 'Combat',
+  life: 'Life', board: 'Cards', reveal: 'Revealed',
+};
 
-export default function GameLog() {
-  const log = useGameStore(useShallow((s) => s.log ?? EMPTY_LOG));
-  const room = useGameStore(s => s.room);
-
+export default function GameLog({ events, close }: {
+  events: (MatchLogEvent & { id: string })[];
+  close: () => void;
+}) {
   return (
-    <div className="game-log" id="match-log">
-      <h3>Game Log</h3>
+    <section className="game-log" id="match-log" aria-labelledby="match-log-title" onKeyDown={event => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        close();
+      }
+    }}>
+      <header className="log-heading">
+        <h3 id="match-log-title">Match history</h3>
+        <button type="button" onClick={close} aria-label="Close match history">×</button>
+      </header>
       <div className="log-entries" tabIndex={0} role="region" aria-label="Game events">
-        {room && log.length === 0 && <p>No events yet.</p>}
-        {[...log].reverse().map(entry => (
-          <div key={entry.seq} className="log-entry" title={entry.commandId ? 'Command: ' + entry.commandId : undefined}>
-            <span className="log-seq">#{entry.seq}</span>
-            <span className="log-action">
-              {entry.action ? ACTION_ID_LABELS[entry.action as keyof typeof ACTION_ID_LABELS] ?? entry.action : 'snapshot'}
-            </span>
-            {entry.playerId && <span className="log-player">{entry.playerId === room?.viewerId ? ' · You'
-              : entry.playerId === room?.player1Id || entry.playerId === room?.player2Id ? ' · Opponent' : ''}</span>}
-            {entry.summary && <div className="log-summary">{entry.summary}</div>}
-          </div>
-        ))}
+        {events.length === 0 ? <p>Game events will appear here as you play.</p> : (
+          <ol>
+            {events.map(event => {
+              const art = event.cardId ? cardArt(event.cardId) : undefined;
+              return (
+                <li key={event.id} className="log-entry" data-event={event.kind}>
+                  {art && <img src={art} alt="" />}
+                  <div>
+                    <span className="log-category">{captions[event.kind]}</span>
+                    <strong>{event.label}</strong>
+                    {event.detail && <span className="log-detail">{event.detail}</span>}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
       </div>
-    </div>
+    </section>
   );
 }

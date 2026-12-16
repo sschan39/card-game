@@ -1,11 +1,17 @@
-/* The phase track and action share the lower-right corner of the hand row. */
 .phase-bar {
   position: relative;
-  display: grid;
-  gap: 0.24rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.32rem;
   inline-size: 100%;
   min-inline-size: 0;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #8d805351;
+  border-radius: var(--radius);
+  background: linear-gradient(155deg, #1b2c23, #0d1814);
 }
+.phase-bar[data-can-act] { border-color: var(--brass-dim); }
 
 .phase-heading,
 .phase-track {
@@ -15,25 +21,29 @@
 }
 
 .phase-heading { justify-content: space-between; }
+.phase-owner { color: var(--parchment-dim); font-size: 0.68rem; font-weight: 650; }
 
 .phase-track {
   list-style: none;
-  padding: 0;
+  gap: 0.17rem;
+  padding: 0 0 0.2rem;
   margin: 0;
 }
 
 .phase-track li {
-  inline-size: 0.53rem;
-  aspect-ratio: 1;
-  border: 1px solid var(--brass-dim);
-  border-radius: 50%;
+  flex: 1;
+  padding-block: 0.15rem;
+  border-bottom: 2px solid #8d80534d;
+  color: var(--muted);
+  font: 600 clamp(0.46rem, 0.78cqi, 0.64rem)/1.1 var(--font-ui);
+  text-align: center;
+  white-space: nowrap;
 }
 
 .phase-track li[aria-current="step"] {
-  border-radius: 0.12rem;
-  background: var(--brass-bright);
   border-color: var(--brass-bright);
-  rotate: 45deg;
+  color: var(--brass-bright);
+  background: #e7bb6720;
 }
 
 .phase-state {
@@ -46,9 +56,12 @@
 
 .phase-state span {
   font-family: var(--font-ui);
-  font-size: 0.65rem;
-  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  color: var(--parchment-dim);
 }
+.phase-state h3 { margin: 0; font: 650 1rem/1.05 var(--font-display); }
 
 .phase-actions {
   display: flex;
@@ -84,7 +97,7 @@
   background: #f4d88e;
 }
 
-.phase-bar[data-declaration] .phase-state strong { color: var(--brass-bright); }
+.phase-bar[data-declaration] .phase-state h3 { color: var(--brass-bright); }
 
 .phase-actions .primary-action:enabled {
   box-shadow: 0 0.25rem 0.85rem #ddad3c36;
@@ -92,13 +105,19 @@
 
 .priority-settings summary {
   cursor: pointer;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
   min-inline-size: 1.8rem;
-  min-block-size: 1.65rem;
+  min-block-size: 1.4rem;
+  padding-inline: 0.28rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   list-style: none;
-  font-size: 1rem;
-  color: var(--muted);
+  font-size: 0.63rem;
+  white-space: nowrap;
+  color: var(--parchment-dim);
 }
 
 .priority-settings :is(summary:hover, summary:focus-visible),
@@ -129,10 +148,6 @@
   flex-basis: 100%;
   color: #ffc4ae;
   font-size: 0.75rem;
-}
-.declaration-instruction {
-  margin: 0;
-  font-size: 0.8rem;
 }
 .debug-controls {
   flex-basis: 100%;

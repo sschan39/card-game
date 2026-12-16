@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import App from '@client/App';
-import GameLog from '@client/features/match/history/GameLog';
+import LogDrawer from '@client/features/match/history/LogDrawer';
 import CardComponent from '@client/features/match/cards/CardComponent';
 import CardObservations from '@client/features/match/cards/CardObservations';
 import StartScreen from '@client/features/lobby/StartScreen';
@@ -23,7 +23,7 @@ vi.mock('@client/store/gameStore', async importOriginal => {
 });
 
 describe('action feedback and tracing', () => {
-  beforeEach(() => useGameStore.setState({ lastSeq: 0, room: createTestRoom(), roomId: null, myPlayerId: 'player1', error: null, log: [], targeting: null }));
+  beforeEach(() => useGameStore.setState({ lastSeq: 0, room: createTestRoom(), roomId: null, myPlayerId: 'player1', error: null, log: [], logOpen: false, targeting: null }));
   afterEach(() => vi.restoreAllMocks());
   it('shows active observations without exposing the archived panel', () => {
     const room = createTestRoom();
@@ -142,17 +142,29 @@ describe('action feedback and tracing', () => {
     actions.createRoom('deck-reference'); expect(socket.emit).toHaveBeenLastCalledWith('createRoom', { protocolVersion: 1, deckId: 'deck-reference' });
     actions.joinRoom('room', 'deck-reference'); expect(socket.emit).toHaveBeenLastCalledWith('joinRoom', { protocolVersion: 1, roomId: 'room', deckId: 'deck-reference' });
   });
-  it('retains the delta ID and explains opening a choice in the recent action view', () => {
+  it('retains choice diagnostics without exposing command details in match history', () => {
     const choice = { id: 'q1', playerId: 'player1', kind: 'number', prompt: 'Choose X', range: { min: 0, max: 4 },
       cancellable: true };
     useGameStore.getState().applyDelta({ protocolVersion: 1, viewerId: 'player1', roomId: 'room', seq: 1, timestamp: 0, commandId: 'trace-3', action: 'cast_spell', playerId: 'player1',
       changes: [{ op: 'add', path: 'pendingChoice', value: choice }] });
     expect(useGameStore.getState().log[0]).toMatchObject({ commandId: 'trace-3', summary: expect.stringContaining('Choose X') });
-    const html = renderToStaticMarkup(createElement(GameLog)); expect(html).toContain('Choose X'); expect(html).toContain('trace-3');
+    useGameStore.setState({ logOpen: true });
+    const html = renderToStaticMarkup(createElement(LogDrawer));
+    expect(html).not.toContain('trace-3');
+    expect(html).not.toContain('Choose X');
   });
-  it('uses readable phase names in the recent action view', () => {
-    useGameStore.getState().applyDelta({ protocolVersion: 1, viewerId: 'player1', roomId: 'room', seq: 1, timestamp: 0, changes: [{ op: 'update', path: 'phase', value: 'stateDrawPhase' }] });
-    expect(renderToStaticMarkup(createElement(GameLog))).toContain('Draw Step');
+  it('shows life changes in match history without filling it with phase and priority changes', () => {
+    useGameStore.getState().applyDelta({ protocolVersion: 1, viewerId: 'player1', roomId: 'room', seq: 1, timestamp: 0, changes: [
+      { op: 'update', path: 'phase', value: 'stateDrawPhase' },
+      { op: 'update', path: 'priorityPlayerId', value: 'player2' },
+      { op: 'update', path: 'players.player2.life', value: 17 },
+    ] });
+    useGameStore.setState({ logOpen: true });
+    const html = renderToStaticMarkup(createElement(LogDrawer));
+    expect(html).toContain('Opponent’s life');
+    expect(html).toContain('20 → 17');
+    expect(html).not.toContain('Draw Step');
+    expect(html).not.toContain('Priority');
   });
   it('logs local targeting cancellation without sending a command', () => {
     const info = vi.spyOn(clientLogger, 'info'); const before = vi.mocked(socket.emit).mock.calls.length;

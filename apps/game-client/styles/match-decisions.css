@@ -2,42 +2,57 @@
 
 .board-rail-history {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 0.4rem;
   min-height: 0;
 }
 
-.log-drawer {
-  position: relative;
-  justify-self: start;
-}
+.board-rail-history > .board-stack { grid-area: 1 / 1; }
 
-.log-drawer > button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-block-size: 1.75rem;
-  padding: 0.3rem 0.5rem;
-  border: 1px solid transparent;
+.log-toggle {
+  grid-area: 2 / 1;
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+  min-width: 0;
+  min-block-size: 2.1rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   background: #0c1612d9;
   color: var(--parchment-dim);
-  font-size: 0.7rem;
+  font-size: 0.76rem;
+  text-align: start;
   cursor: pointer;
 }
 
-.log-drawer > button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+.log-toggle-title { display: flex; justify-content: space-between; gap: 0.5rem; font-weight: 650; }
+.log-toggle-title span { color: var(--brass-bright); font-variant-numeric: tabular-nums; }
+.log-toggle-recent {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log-toggle:is(:hover, :focus-visible, [aria-expanded="true"]) {
   border-color: var(--line);
   background: #182920;
   color: var(--parchment);
 }
 
-.log-drawer .game-log {
-  position: absolute;
+.board-rail-history > .game-log {
+  position: relative;
   z-index: 1;
-  inset-inline-end: 0;
-  inset-block-end: calc(100% + 0.35rem);
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: end;
   inline-size: min(22rem, 90cqi);
+  max-block-size: min(100%, 19rem);
+  min-block-size: 0;
 }
 
 
@@ -52,18 +67,17 @@
   box-shadow: var(--shadow-panel);
 }
 
-.game-log h3 {
+.log-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   flex: none;
-  margin-bottom: 0.45rem;
-  padding-bottom: 0.4rem;
+  gap: 0.5rem;
+  padding-bottom: 0.3rem;
   border-bottom: 1px solid var(--line-soft);
-  font-family: var(--font-ui);
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
 }
+.log-heading h3 { margin: 0; font-size: 1rem; }
+.log-heading button { min-width: 2rem; min-height: 1.9rem; padding: 0; font-size: 1.2rem; }
 
 .log-entries {
   display: flex;
@@ -77,47 +91,25 @@
   scrollbar-color: var(--line) transparent;
 }
 
-.log-entries > p {
-  font-style: italic;
-  color: var(--muted);
-}
+.log-entries > p { padding-block: 0.55rem; color: var(--parchment-dim); }
+.log-entries ol { list-style: none; margin: 0; padding: 0; }
 
 .log-entry {
   display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35rem;
-  padding: 0.3rem 0;
-  border-bottom: 1px solid #16241d;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.38rem 0.45rem;
+  border-bottom: 1px solid var(--line-soft);
+  border-inline-start: 2px solid #6c8e7b;
 }
-
-.log-seq {
-  font-family: var(--font-data);
-  font-size: 0.68rem;
-  color: #4f6357;
-}
-
-.log-action {
-  font-weight: 600;
-  color: var(--brass-bright);
-}
-
-.log-player {
-  font-family: var(--font-data);
-  font-size: 0.68rem;
-  color: var(--muted);
-}
-
-.log-summary {
-  flex-basis: 100%;
-  min-width: 0;
-  margin-top: 0.15rem;
-  overflow-wrap: anywhere;
-  font-size: 0.74rem;
-  line-height: 1.45;
-  color: var(--parchment-dim);
-}
+.log-entry[data-event="life"] { border-inline-start-color: #e49886; }
+.log-entry[data-event="combat"] { border-inline-start-color: #deb977; }
+.log-entry[data-event="cast"], .log-entry[data-event="resolve"] { border-inline-start-color: #88b7cb; }
+.log-entry img { flex: none; width: 2.2rem; height: 2.2rem; border-radius: var(--radius-sm); object-fit: cover; }
+.log-entry > div { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.log-entry strong { color: var(--parchment); font-size: 0.83rem; }
+.log-category { color: var(--brass-bright); font-size: 0.62rem; }
+.log-detail { color: var(--parchment-dim); line-height: 1.3; }
 
 /* ── Context menu ─────────────────────────────────────────────────────────── */
 

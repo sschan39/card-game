@@ -32,13 +32,15 @@
     display: flex;
     align-items: start;
   }
-  .log-drawer .game-log {
+  .board-rail-history > .game-log {
     position: fixed;
     inset-block: max(4.5rem, 12dvh) auto;
     inset-inline: 0;
     inline-size: min(22rem, calc(100dvw - 2rem));
+    max-block-size: min(19rem, 60dvh);
     margin-inline: auto;
   }
+  .board-rail-history .log-toggle { inline-size: auto; }
   .board-rail .board-stack { flex: 1; }
   .board-command { grid-column: 1 / -1; }
   .board-command[data-phase-dock] { grid-area: hand / 3 / rail / 4; }
@@ -52,8 +54,10 @@
   .playtest-header:has(.playtest-toolbar) { padding-block: 0.25rem; }
   .board-stage { row-gap: 0.1rem; }
   .board-banner button { padding-block: 0.25rem; }
-  .board-stage .life-seal { width: 2.35rem; height: 2.35rem; }
-  .board-stage .life-value { font-size: 1.056rem; }
+}
+
+@container match (max-width: 44rem) {
+  .board-stage .life-seal { width: 2.75rem; height: 2.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

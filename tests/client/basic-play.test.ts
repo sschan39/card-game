@@ -90,7 +90,7 @@ describe('basic play controls', () => {
   it('makes priority ownership visible on both views', () => {
     expect(renderToStaticMarkup(createElement(PhaseBar))).toContain('Go to combat');
     useGameStore.setState({ myPlayerId: 'player2', room: createTestRoom({}, 'player2') });
-    expect(renderToStaticMarkup(createElement(PhaseBar))).toContain('Opponent’s priority');
+    expect(renderToStaticMarkup(createElement(PhaseBar))).toContain('Waiting for opponent.');
   });
   it('summarizes battlefield and mana changes for the action trace', () => {
     const room = useGameStore.getState().room!; const card = instantiateCard('land-red');

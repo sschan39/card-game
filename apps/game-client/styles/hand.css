@@ -21,9 +21,22 @@
   min-width: 0;
 }
 
+.hand-label {
+  align-self: center;
+  margin: 0;
+  color: var(--parchment-dim);
+  font: 600 0.68rem/1.2rem var(--font-ui);
+}
+
+.hand-label span {
+  margin-inline-start: 0.25rem;
+  color: var(--brass-bright);
+  font-variant-numeric: tabular-nums;
+}
+
 .hand-cards {
   /* Fan the cards more closely before showing the paging controls. */
-  --hand-step: clamp(calc(var(--hand-card-width) * 0.38),
+  --hand-step: clamp(calc(var(--hand-card-width) * 0.64),
     calc((100% - var(--hand-card-width)) / var(--hand-intervals, 1)), calc(var(--hand-card-width) * 0.9));
   display: flex;
   align-items: flex-end;
@@ -40,15 +53,20 @@
   padding-block: 0;
 }
 
+.hand:has(.card-lane-navigation) .hand-cards { margin-inline: 1.25rem; }
+
 @container match (width > 44rem) {
-  .hand-dock { align-items: end; z-index: auto; padding-block-end: 0; pointer-events: none; }
-  .hand-cards:not(:empty) {
-    block-size: calc(var(--hand-card-height) + var(--hand-rise) + 0.35rem);
-    padding-block: 0;
-    pointer-events: auto;
+  .hand-dock {
+    align-items: start;
+    margin-inline: 0.35rem;
+    border: 1px solid #8d805340;
+    border-bottom: 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: linear-gradient(#14251ee8, #0c171299);
   }
-  .hand-card {
-    --hand-idle-drop: calc(var(--hand-card-height) * 0.32);
+  .hand-cards:not(:empty) {
+    block-size: calc(var(--hand-card-height) + 0.75rem);
+    padding-block: 0.15rem 0.45rem;
   }
 }
 
@@ -57,7 +75,7 @@
   position: relative;
   z-index: min(18, var(--hand-order, 1));
   flex: none;
-  transform: translateY(calc(var(--hand-idle-drop, 0px) - 0.35 * var(--hand-rise) * var(--lift, 0))) rotate(var(--rot, 0deg));
+  transform: translateY(calc(-0.35 * var(--hand-rise) * var(--lift, 0))) rotate(var(--rot, 0deg));
   transform-origin: center bottom;
   transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
