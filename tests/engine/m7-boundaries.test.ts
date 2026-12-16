@@ -12,7 +12,6 @@ import { applyDeltaChanges } from '@client/store/deltaReducer';
 import type { GameMutation } from '@shared/game-mutation.types';
 import { registerReplacementOperation } from '@engine/replacement-rules';
 import { planProposedMutations } from '@engine/proposed-events';
-import { startCombatDamage } from '@engine/combat-service';
 
 declare module '@shared/proposed-event.types' {
   interface ReplacementOperationMap { test_last_draw: { type: 'test_last_draw' }; test_result_move: { type: 'test_result_move' } }
@@ -53,18 +52,15 @@ describe('Milestone 7 integration boundaries', () => {
     } finally { unregister(); engine.dispose(); }
   });
 
-  it('returns combat priority after answering a replacement inside manual allocation', () => {
+  it('returns combat priority after answering a replacement on automatic damage', () => {
     const source = creature('source', 'player1', 5, 8);
-    const room = createTestRoom({ phase: 'combatDamageStep', battlefield: [source], priorityPlayerId: null,
+    const room = createTestRoom({ phase: 'declareBlockersStep', battlefield: [source], priorityPlayerId: 'player1',
+      combatDeclarations: { attackers: true, blockers: true },
       combat: [{ attacker: source, blockers: [], targetPlayerId: 'player2', blocked: false }],
       replacementEffects: [{ id: 'shield', label: 'Shield', operation: { type: 'prevent_damage', amount: 1 }, optional: true }] });
     const engine = new GameEngine(room);
-    const plan = startCombatDamage(room);
-    if (plan.kind !== 'prompt') throw new Error('expected a damage assignment prompt');
-    engine.applyMutations([...plan.mutations, { type: 'SET_PENDING_CHOICE', choice: plan.choice }]);
-    let choice = engine.roomState.pendingChoice!;
-    expect(engine.executePlayerAction(choice.playerId, 'choose', { choiceId: choice.id, allocations: { [choice.options[0].id]: 5 } }).success).toBe(true);
-    choice = engine.roomState.pendingChoice!;
+    engine.passPriority('player1'); engine.passPriority('player2');
+    const choice = engine.roomState.pendingChoice!;
     expect(choice.continuation.type).toBe('replacement');
     expect(engine.executePlayerAction(choice.playerId, 'choose', { choiceId: choice.id, choices: ['shield'] }).success).toBe(true);
     expect(engine.roomState.priorityPlayerId).toBe('player1');

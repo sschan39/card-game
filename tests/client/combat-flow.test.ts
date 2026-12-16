@@ -54,6 +54,11 @@ describe('ordinary combat controls', () => {
     expect(useGameStore.getState().combatSelection.blockerPairs).toHaveLength(1);
     button(capture(PhaseBar), 'Clear')!.props.onClick();
     expect(useGameStore.getState().combatSelection.blockerPairs).toEqual([]);
+    useGameStore.getState().selectBlocker(blocker.uuid);
+    expect(renderToStaticMarkup(createElement(PhaseBar))).toContain('Click an attacking creature to block it.');
+    expect(button(capture(PhaseBar), 'No blocks')).toBeUndefined();
+    button(capture(PhaseBar), 'Cancel selection')!.props.onClick();
+    expect(button(capture(PhaseBar), 'No blocks')).toBeDefined();
     useGameStore.getState().selectBlocker(blocker.uuid); useGameStore.getState().assignBlocker(attacker.uuid);
     useGameStore.getState().applyDelta({ protocolVersion: 1, viewerId: 'player1', roomId: 'room', seq: 1, timestamp: 0, action: 'declare_blockers', changes: [{ op: 'update', path: 'combatDeclarations', value: { attackers: true, blockers: true } }] });
     expect(useGameStore.getState().combatSelection.blockerPairs).toEqual([]); expect(useGameStore.getState().combatNotification).toBeNull();

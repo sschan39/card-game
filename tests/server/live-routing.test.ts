@@ -744,11 +744,7 @@ describe('actual server routing', { timeout: 15_000 }, () => {
       await action(m, m.b, 'declare_blockers', { assignments: [{ attackerUuid: a1, blockerUuids: [b1] }] });
       await settle(); expect(m.b.room!.players[m.p2].life).toBe(lifeB + 1);
       await passBoth();
-      for (let index = 0; index < 2; index++) {
-        const c = authoritative(m.a).pendingChoice!;
-        expect(c.kind).toBe('distribution'); if (c.kind === 'number') throw new Error('Expected combat choice');
-        await action(m, viewFor(c.playerId), 'choose', { choiceId: c.id, allocations: { [c.options[0].id]: c.total } });
-      }
+      expect(authoritative(m.a).pendingChoice).toBeNull();
       for (const view of [m.a, m.b]) for (const uuid of [a1, b1])
         expect(view.room!.battlefield.find(c => c.uuid === uuid)?.state.damageTaken).toBe(3);
       await passBoth(); await passBoth();
@@ -831,15 +827,7 @@ describe('actual server routing', { timeout: 15_000 }, () => {
       }
       throw new Error('Ordinary handoff did not reach the next main phase');
     }
-    async function allocate(expected: number, pick?: string) {
-      for (let index = 0; index < expected; index++) {
-        const choice = authoritative(m.a).pendingChoice!;
-        expect(choice.kind).toBe('distribution'); expect(choice.continuation.type).toBe('combat');
-        if (choice.kind === 'number') throw new Error('Expected listed damage choice');
-        const selected = pick && choice.options.find(option => (option.value as { cardUuid?: string }).cardUuid === pick) || choice.options[0];
-        await action(m, choice.playerId === m.p1 ? m.a : m.b, 'choose', { choiceId: choice.id, allocations: { [selected.id]: choice.total! } });
-        if (index < expected - 1) expect(m.a.room!.combatDamage?.completed).toBe(false);
-      }
+    function damageComplete() {
       expect(authoritative(m.a).pendingChoice).toBeNull(); expect(m.b.room!.combatDamage?.completed).toBe(true);
     }
     const a1 = await playCreature(true);
@@ -852,11 +840,11 @@ describe('actual server routing', { timeout: 15_000 }, () => {
     const b1 = await playCreature(true); await attackers([]); await finishTurn();
     const a2 = await playCreature(true); await attackers([a1]);
     await action(m, opponent(), 'declare_blockers', { assignments: [{ attackerUuid: a1, blockerUuids: [b1] }] }); await passBoth();
-    await allocate(2); expect(field(m.p1).map(card => card.uuid)).toEqual([a2]); expect(field(m.p2)).toEqual([]);
+    damageComplete(); expect(field(m.p1).map(card => card.uuid)).toEqual([a2]); expect(field(m.p2)).toEqual([]);
     for (const [id, uuid] of [[m.p1, a1], [m.p2, b1]]) expect(m.b.room!.players[id].graveyard.some(card => card.uuid === uuid)).toBe(true);
     await finishTurn(); const b2 = await playCreature(); await attackers([]); await finishTurn();
     const a3 = await playCreature(); await attackers([a2]);
-    await action(m, opponent(), 'declare_blockers', { assignments: [] }); await passBoth(); await allocate(1);
+    await action(m, opponent(), 'declare_blockers', { assignments: [] }); await passBoth(); damageComplete();
     expect(m.b.room!.players[m.p2].life).toBe(19);
     await finishTurn(); const b3 = await playCreature(); await attackers([]); await finishTurn();
     await attackers([a2, a3]);
@@ -876,8 +864,8 @@ describe('actual server routing', { timeout: 15_000 }, () => {
     expect(diagnostic).toHaveBeenCalledWith('command:received', 'Player action received', expect.objectContaining({
       choiceId: firstChoice.id, allocationTotal: 1, allocationChoices: [{ id: firstChoice.options[0].id, amount: 1 }],
     }));
-    expect(m.a.room!.battlefield).toEqual(boardBefore); // No damage until every source has assigned.
-    await allocate(3);
+    expect(m.a.room!.battlefield).not.toEqual(boardBefore);
+    damageComplete();
     expect(field(m.p1).map(card => card.uuid)).toEqual([a3]); expect(field(m.p2).map(card => card.uuid)).toEqual([b3]);
     expect(m.a.room!.players[m.p2].life).toBe(18);
     expect(diagnostic.mock.calls.some(([event, , details]) => event === 'command:received' && (details as { attackers?: unknown[] })?.attackers?.length === 2)).toBe(true);
@@ -1239,13 +1227,7 @@ describe('actual server routing', { timeout: 15_000 }, () => {
     await action(m, m.a, 'pass_priority'); await action(m, m.b, 'pass_priority');
     await action(m, m.b, 'declare_blockers', { assignments: [] });
     await action(m, m.a, 'pass_priority'); await action(m, m.b, 'pass_priority');
-    for (const view of [m.a, m.b]) {
-      expect(view.room!.players[m.p2].life).toBe(1);
-      expect(view.room!.priorityPlayerId).toBeNull();
-      expect(authoritative(view).pendingChoice?.continuation.type).toBe('combat');
-    }
-    const choice = authoritative(m.a).pendingChoice!;
-    await action(m, m.a, 'choose', { choiceId: choice.id, allocations: { [choice.options[0].id]: choice.total } });
+    for (const view of [m.a, m.b]) expect(authoritative(view).pendingChoice).toBeNull();
     expect(m.a.room!.players[m.p2].life).toBe(0);
     expect(m.a.room!.combat[0].attacker.uuid).toBe(attacker.uuid);
     expect(m.a.room!.battlefield[0].uuid).toBe(attacker.uuid);
@@ -1265,23 +1247,18 @@ describe('actual server routing', { timeout: 15_000 }, () => {
     const choice = authoritative(m.a).pendingChoice!;
     expect(choice.kind).toBe('distribution'); expect(choice.total).toBe(5);
     const allocation = Object.fromEntries(choice.options.map(option => [option.id, option.label === 'blocker1' ? 3 : 2]));
-    await action(m, m.a, 'choose', { choiceId: choice.id, allocations: allocation });
     for (const view of [m.a, m.b]) {
       expect(view.room!.priorityPlayerId).toBeNull();
       expect(view.room!.battlefield.every(card => card.state.damageTaken === 0)).toBe(true);
       expect(view.room!.combatDamage).toEqual({ completed: m.engine.roomState.combatDamage!.completed });
-      expect(authoritative(view).pendingChoice?.playerId).toBe(m.p2);
+      expect(authoritative(view).pendingChoice?.playerId).toBe(m.p1);
     }
-    m.b.socket.disconnect();
-    const recovered = await client(m.p2, m.roomId);
+    m.a.socket.disconnect();
+    const recovered = await client(m.p1, m.roomId);
     await vi.waitFor(() => expect(authoritative(recovered).pendingChoice?.id).toBe(m.engine.roomState.pendingChoice?.id), { timeout: 2500 });
-    const current = { ...m, b: recovered };
-    for (const amount of [1, 2]) {
-      const pending = authoritative(recovered).pendingChoice!;
-      await action(current, recovered, 'choose', { choiceId: pending.id, allocations: { [pending.options[0].id]: amount } });
-      if (amount === 1) expect(recovered.room!.battlefield.every(card => card.state.damageTaken === 0)).toBe(true);
-    }
-    for (const view of [m.a, recovered]) {
+    const current = { ...m, a: recovered };
+    await action(current, recovered, 'choose', { choiceId: choice.id, allocations: allocation });
+    for (const view of [recovered, m.b]) {
       expect(view.room!.battlefield.map(card => card.state.damageTaken)).toEqual([3, 3, 2]);
       expect(authoritative(view).pendingChoice).toBeNull();
       expect(view.room!.priorityPlayerId).toBe(m.p1);
@@ -1302,11 +1279,7 @@ describe('actual server routing', { timeout: 15_000 }, () => {
     await action(m, m.a, 'pass_priority'); await action(m, m.b, 'pass_priority');
     await action(m, m.b, 'declare_blockers', { assignments: [{ attackerUuid: 'survivor', blockerUuids: ['fallen'] }] });
     await action(m, m.a, 'pass_priority'); await action(m, m.b, 'pass_priority');
-    for (const [view, amount] of [[m.a, 3], [m.b, 1]] as const) {
-      const choice = authoritative(view).pendingChoice!;
-      await action(m, view, 'choose', { choiceId: choice.id, allocations: { [choice.options[0].id]: amount } });
-      if (amount === 3) expect(m.a.room!.battlefield.map(card => card.state.damageTaken)).toEqual([0, 0]);
-    }
+    for (const view of [m.a, m.b]) expect(authoritative(view).pendingChoice).toBeNull();
     function assertResult(view: Match['a'], damage: number) {
       expect(view.room!.battlefield).toHaveLength(1);
       expect(view.room!.battlefield[0]).toMatchObject({ uuid: 'survivor', power: 3, toughness: 5,

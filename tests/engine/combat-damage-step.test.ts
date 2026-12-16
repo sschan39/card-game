@@ -28,10 +28,9 @@ describe('combat damage from ordinary declarations', () => {
     }
   }
 
-  it('unblocked damage waits for its controller and preserves source/controller data', () => {
+  it('assigns unblocked damage automatically and preserves source/controller data', () => {
     const engine = setup(creature('a', 'player1', 3, 4));
-    expect(engine.roomState.players.player2.life).toBe(20);
-    assign(engine, { a: { player2: 3 } });
+    expect(engine.roomState.pendingChoice).toBeNull();
     expect(engine.roomState.players.player2.life).toBe(17);
     const event = engine.drainEventBatches().flatMap(batch => batch.events).find(event => event.eventId === 'DAMAGE_DEALT')!;
     expect(event.payload).toMatchObject({ source: 'a', controllerId: 'player1', amount: 3, combat: true, recipient: { playerId: 'player2' } });
@@ -50,7 +49,7 @@ describe('combat damage from ordinary declarations', () => {
     blocker.blueprint = { ...blocker.blueprint, abilities: [{ type: 'triggered', id: 'test-death', triggerCondition: 'ON_DIE', castSpeed: 'instant',
       effect: { action: 'MODIFY_LIFE', params: { amount: 1 }, targeting: { type: 'self', required: false } } }] };
     const engine = setup(creature('a', 'player1', 1, 1), [blocker]);
-    assign(engine, { a: { b: 1 }, b: { a: 1 } });
+    expect(engine.roomState.pendingChoice).toBeNull();
     expect(engine.phase).toBe('combatDamageStep');
     expect(engine.roomState.battlefield).toEqual([]);
     expect(engine.roomState.players.player1.graveyard.map(card => card.uuid)).toEqual(['a']);

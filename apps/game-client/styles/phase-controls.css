@@ -130,6 +130,10 @@
   color: #ffc4ae;
   font-size: 0.75rem;
 }
+.declaration-instruction {
+  margin: 0;
+  font-size: 0.8rem;
+}
 .debug-controls {
   flex-basis: 100%;
   font-size: 0.68rem;

@@ -5,7 +5,7 @@ import type { DamageAssignment, DamageRecipient } from '../types/damage.types';
 import type { GameMutation } from '../types/game-mutation.types';
 import type { GameRoom } from '../types/game.room.types';
 import type { CombatDeclaration } from '../types/effect.types';
-import { CombatRuleRegistry, type CombatDamageContext } from './combat-rules';
+import { canAssignCombatDamageToPlayer, CombatRuleRegistry, type CombatDamageContext } from './combat-rules';
 import { liveCombatCard, reconcileCombat } from './combat-state';
 import { captureSourceInformation } from './source-information';
 import { planDamage } from './damage-service';
@@ -85,15 +85,30 @@ function rejectCombat(reason: string): CombatPlan {
   return { kind: 'reject', error: reason };
 }
 
-/** Prompt for the next unassigned source, or complete the step when none remain. */
+/** Assign forced damage and prompt only where the player has a split to make. */
 function continuePlan(room: GameRoom, state: CombatDamageState): CombatPlanResult {
-  const request = state.requests.find((request) => !Object.prototype.hasOwnProperty.call(state.allocations, request.source.card.uuid));
-
-  if (request) {
+  const allocations = { ...state.allocations };
+  const combat = reconcileCombat(room).combat;
+  for (const request of state.requests) {
+    const sourceUuid = request.source.card.uuid;
+    if (Object.prototype.hasOwnProperty.call(allocations, sourceUuid)) continue;
+    const context: CombatDamageContext = {
+      room, declaration: combat.find(declaration => declaration.uuid === request.declarationUuid)!,
+      source: liveCombatCard(room, request.source.card)!, role: request.role, pass: state.passes[state.passIndex],
+    };
+    const recipients = canAssignCombatDamageToPlayer(context, request.total)
+      ? request.recipients : request.recipients.filter(recipient => recipient.kind !== 'player');
+    if (recipients.length === 1) {
+      const forced = { [damageRecipientKey(recipients[0])]: request.total };
+      if (!CombatRuleRegistry.validateAllocation(context, assignmentsFor(request, forced))) {
+        allocations[sourceUuid] = forced;
+        continue;
+      }
+    }
     return {
       kind: 'prompt',
       mutations: [
-        { type: 'SET_COMBAT_DAMAGE', state },
+        { type: 'SET_COMBAT_DAMAGE', state: { ...state, allocations } },
         { type: 'SET_PRIORITY', playerId: null },
         { type: 'SET_LAST_PASSED', playerId: null },
         { type: 'SET_ENGINE_STATE', state: 'waiting_for_player' },
@@ -105,28 +120,28 @@ function continuePlan(room: GameRoom, state: CombatDamageState): CombatPlanResul
         prompt: `Assign combat damage from ${request.source.card.blueprint.name}`,
         total: request.total,
         min: 0,
-        max: request.recipients.length,
+        max: recipients.length,
         minimumPerOption: 0,
-        options: request.recipients.map((recipient) => ({
+        options: recipients.map((recipient) => ({
           id: damageRecipientKey(recipient),
           value: recipient,
           label: recipient.kind === 'player'
             ? recipient.playerId
             : room.battlefield.find((card) => card.uuid === recipient.cardUuid)!.blueprint.name,
         })),
-        continuation: { type: 'combat', sourceUuid: request.source.card.uuid, passIndex: state.passIndex },
+        continuation: { type: 'combat', sourceUuid, passIndex: state.passIndex },
       },
     };
   }
 
-  const assignments = state.requests.flatMap((request) => assignmentsFor(request, state.allocations[request.source.card.uuid]));
+  const assignments = state.requests.flatMap((request) => assignmentsFor(request, allocations[request.source.card.uuid]));
 
   // No choice: every source has been assigned, so the step completes here.
   return {
     kind: 'complete',
     mutations: [
       ...planDamage(room, assignments),
-      { type: 'SET_COMBAT_DAMAGE', state: { ...state, completed: true } },
+      { type: 'SET_COMBAT_DAMAGE', state: { ...state, allocations, completed: true } },
       { type: 'SET_PENDING_CHOICE', choice: null },
       { type: 'SET_PENDING_TRIGGERS', mutations: [] },
       { type: 'SET_LAST_PASSED', playerId: null },

@@ -1,4 +1,3 @@
-import { answerSingleRecipientCombat } from '../helpers/combat-fixture';
 import { describe, expect, it } from 'vitest';
 import { GameEngine } from '@engine/game-engine';
 import { createTestRoom, fillTestLibraries } from '../helpers/test-room-factory';
@@ -51,8 +50,7 @@ describe('ordinary turn structure', () => {
     expect(engine.executePlayerAction('player2', 'declare_blockers', { assignments: [] }).success).toBe(true);
     expect(engine.phase).toBe('declareBlockersStep'); expect(engine.priorityPlayerId).toBe('player1');
     passBoth(engine); expect(engine.phase).toBe('combatDamageStep');
-    expect(engine.roomState.players.player2.life).toBe(20);
-    answerSingleRecipientCombat(engine);
+    expect(engine.roomState.pendingChoice).toBeNull();
     expect(engine.roomState.players.player2.life).toBe(19);
     for (const phase of ['endCombatStep', 'postcombatMainPhase', 'stateEndPhase', 'upkeepStep', 'stateDrawPhase', 'stateMainPhase']) {
       passBoth(engine); expect(engine.phase).toBe(phase);

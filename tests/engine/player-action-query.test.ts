@@ -13,10 +13,12 @@ const p1 = 'player1', p2 = 'player2';
 describe('engine-backed player action discovery', () => {
   it('previews the next attacker’s damage assignment without making the first one', () => {
     const a = creature('first', p1, 2, 3), b = creature('second', p1, 3, 3);
+    const firstBlockers = [creature('first-left', p2, 0, 4), creature('first-right', p2, 0, 4)];
+    const secondBlockers = [creature('second-left', p2, 0, 4), creature('second-right', p2, 0, 4)];
     const room = createTestRoom({
-      phase: 'combatDamageStep', battlefield: [a, b],
+      phase: 'combatDamageStep', battlefield: [a, b, ...firstBlockers, ...secondBlockers],
       combatDeclarations: { attackers: true, blockers: true },
-      combat: [a, b].map(attacker => ({ uuid: attacker.uuid, attacker, attackerPower: attacker.blueprint.power!, blockers: [] })),
+      combat: [a, b].map((attacker, index) => ({ uuid: attacker.uuid, attacker, attackerPower: attacker.blueprint.power!, blockers: index === 0 ? firstBlockers : secondBlockers })),
     });
     const plan = startCombatDamage(room);
     if (plan.kind !== 'prompt') throw new Error('Expected a combat assignment');
@@ -25,7 +27,7 @@ describe('engine-backed player action discovery', () => {
     const engine = new GameEngine({ ...prepared, pendingChoice: first });
     engine.initRoom();
     try {
-      const answer = { choiceId: first.id, allocations: { 'player:player2': 2 } };
+      const answer = { choiceId: first.id, allocations: { 'permanent:first-left:0': 2 } };
       expect(engine.inspectPlayerAction(p1, 'choose', answer)).toMatchObject({
         kind: 'input', choice: { kind: 'distribution', total: 3, continuation: { sourceUuid: b.uuid } },
       });

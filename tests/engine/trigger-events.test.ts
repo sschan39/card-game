@@ -1,4 +1,3 @@
-import { answerSingleRecipientCombat } from '../helpers/combat-fixture';
 import { describe, expect, it } from 'vitest';
 import { GameEngine } from '@engine/game-engine';
 import { createTestRoom } from '../helpers/test-room-factory';
@@ -37,8 +36,7 @@ describe('canonical trigger events from committed changes', () => {
     attacker.blueprint = { ...attacker.blueprint, abilities: [] }; engine.roomState.battlefield.push(attacker);
     engine.roomState.phase = 'declareBlockersStep'; engine.roomState.combatDeclarations = { attackers: true, blockers: true };
     engine.roomState.combat = [{ uuid: 'combat', attacker, attackerPower: 1, blockers: [] }];
-    engine.advancePhase('complete'); expect(ids()).toEqual([]);
-    answerSingleRecipientCombat(engine);
+    engine.advancePhase('complete');
     expect(engine.roomState.players.player2.life).toBe(19); expect(ids()).toEqual(['COMBAT_DAMAGE']);
     const events = engine.drainEventBatches().flatMap(batch => batch.events);
     expect(events.findIndex(event => event.eventId === 'LIFE_LOST')).toBeLessThan(events.findIndex(event => event.eventId === 'COMBAT_DAMAGE_RESOLVED')); engine.dispose();

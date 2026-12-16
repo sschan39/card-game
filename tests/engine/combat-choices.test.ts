@@ -27,10 +27,6 @@ describe('manual combat damage', () => {
     expect(engine.priorityPlayerId).toBeNull();
     expect(engine.roomState.battlefield.every(card => card.state.damageTaken === 0)).toBe(true);
     expect(answer(engine, { [id(engine, 'b')]: 3, [id(engine, 'c')]: 2 }).success).toBe(true);
-    expect(engine.roomState.battlefield.every(card => card.state.damageTaken === 0)).toBe(true);
-    expect(engine.roomState.pendingChoice?.playerId).toBe('player2');
-    expect(answer(engine, { [id(engine, 'a')]: 1 }).success).toBe(true);
-    expect(answer(engine, { [id(engine, 'a')]: 2 }).success).toBe(true);
     expect(engine.roomState.pendingChoice).toBeNull();
     expect(engine.roomState.battlefield.map(card => card.state.damageTaken)).toEqual([3, 3, 2]);
     expect(engine.priorityPlayerId).toBe('player1');
@@ -69,8 +65,7 @@ describe('manual combat damage', () => {
       const engine = setup(5, keywords, [creature('b', 'player2', 0, 2)]);
       engine.applyMutations([{ type: 'MOVE_CARD', cardUuid: 'b', playerId: 'player2', from: 'battlefield', to: 'exile' }]);
       enter(engine);
-      if (keywords.length) expect(answer(engine, { [id(engine, 'player2')]: 5 }).success).toBe(true);
-      else expect(engine.roomState.pendingChoice).toBeFalsy();
+      expect(engine.roomState.pendingChoice).toBeFalsy();
       expect(engine.roomState.players.player2.life).toBe(keywords.length ? 15 : 20);
     }
   });
@@ -80,24 +75,21 @@ describe('manual combat damage', () => {
       const engine = setup(2, [], []);
       engine.roomState.battlefield[0] = { ...engine.roomState.battlefield[0], blueprint: { ...engine.roomState.battlefield[0].blueprint, power } };
       enter(engine);
-      if (power > 0) { expect(engine.roomState.pendingChoice?.total).toBe(3); expect(answer(engine, { [id(engine, 'player2')]: 3 }).success).toBe(true); }
+      expect(engine.roomState.pendingChoice).toBeFalsy();
       expect(engine.roomState.players.player2.life).toBe(20 - Math.max(0, power));
     }
   });
 
-  it('resumes a serialized room after one controller has allocated', () => {
+  it('resumes a serialized room while a real split is pending', () => {
     let engine = setup(); enter(engine);
-    expect(answer(engine, { [id(engine, 'b')]: 3, [id(engine, 'c')]: 2 }).success).toBe(true);
     const saved = JSON.stringify(engine.roomState); engine.dispose();
     engine = new GameEngine(JSON.parse(saved)); engine.initRoom();
-    expect(answer(engine, { [id(engine, 'a')]: 1 }).success).toBe(true);
-    expect(answer(engine, { [id(engine, 'a')]: 2 }).success).toBe(true);
+    expect(answer(engine, { [id(engine, 'b')]: 3, [id(engine, 'c')]: 2 }).success).toBe(true);
     expect(engine.roomState.battlefield.map(card => card.state.damageTaken)).toEqual([3, 3, 2]);
   });
 
   it('retains participants through the end-combat response window and clears them on leaving combat', () => {
     const engine = setup(2, [], []); enter(engine);
-    expect(answer(engine, { [id(engine, 'player2')]: 2 }).success).toBe(true);
     engine.passPriority('player1'); engine.passPriority('player2');
     expect(engine.phase).toBe('endCombatStep');
     expect(engine.roomState.combat).toHaveLength(1);
@@ -108,7 +100,6 @@ describe('manual combat damage', () => {
 
   it('clears combat when the flow debug command skips to the end of the turn', () => {
     const engine = setup(2, [], []); engine.roomState.debugMode = 'flow'; enter(engine);
-    expect(answer(engine, { [id(engine, 'player2')]: 2 }).success).toBe(true);
     expect(engine.executePlayerAction('player1', 'end_turn').success).toBe(true);
     expect(engine.roomState.combat).toEqual([]);
     expect(engine.roomState.combatDamage).toBeNull();
@@ -122,8 +113,7 @@ describe('manual combat damage', () => {
       expect(engine.priorityPlayerId).toBe('player1');
       expect(engine.roomState.players.player2.life).toBe(20);
       enter(engine);
-      expect(engine.roomState.pendingChoice?.total).toBe(2);
-      expect(answer(engine, { [id(engine, 'player2')]: 2 }).success).toBe(true);
+      expect(engine.roomState.pendingChoice).toBeFalsy();
       expect(engine.roomState.players.player2.life).toBe(18);
       expect(engine.drainEventBatches().flatMap(batch => batch.events).filter(event => event.eventId === 'COMBAT_DAMAGE_RESOLVED')).toHaveLength(2);
     } finally { stop(); }
@@ -133,16 +123,15 @@ describe('manual combat damage', () => {
     const stop = CombatRuleRegistry.register({ damageRecipients: (_context, recipients) => [...recipients, ...recipients] });
     try {
       const engine = setup(5, [], []); enter(engine);
-      expect(answer(engine, { [id(engine, 'player2')]: 5 }).success).toBe(true);
       expect(engine.roomState.players.player2.life).toBe(15);
     } finally { stop(); }
   });
 
   it('rejects a changed live plan without accepting part of the transaction', () => {
-    const engine = setup(5, [], []); enter(engine);
+    const engine = setup(); enter(engine);
     engine.applyMutations([{ type: 'ADD_COUNTER', cardUuid: 'a', counterType: '+1/+1', amount: 1 }]);
     const before = JSON.stringify(engine.roomState);
-    expect(answer(engine, { [id(engine, 'player2')]: 5 })).toMatchObject({ success: false, reason: 'Combat damage plan is stale' });
+    expect(answer(engine, { [id(engine, 'b')]: 5 })).toMatchObject({ success: false, reason: 'Combat damage plan is stale' });
     expect(JSON.stringify(engine.roomState)).toBe(before);
   });
 
@@ -150,7 +139,7 @@ describe('manual combat damage', () => {
     const stop = CombatRuleRegistry.register({ damagePasses: () => ['test-pass', 'normal'] });
     try {
       let engine = setup(2, ['Trample'], [creature('b', 'player2', 0, 9)]); enter(engine);
-      expect(answer(engine, { [id(engine, 'b')]: 2 }).success).toBe(true);
+      expect(engine.roomState.pendingChoice).toBeFalsy();
       expect(engine.roomState.battlefield[1].state.damageTaken).toBe(2);
       expect(engine.priorityPlayerId).toBe('player1');
       engine.applyMutations([{ type: 'ADD_COUNTER', cardUuid: 'a', counterType: '+1/+1', amount: 1 },
@@ -159,8 +148,7 @@ describe('manual combat damage', () => {
       engine = new GameEngine(JSON.parse(saved)); engine.initRoom();
       enter(engine);
       expect(engine.roomState.combatDamage?.passIndex).toBe(1);
-      expect(engine.roomState.pendingChoice?.total).toBe(3);
-      expect(answer(engine, { [id(engine, 'player2')]: 3 }).success).toBe(true);
+      expect(engine.roomState.pendingChoice).toBeFalsy();
       expect(engine.roomState.players.player2.life).toBe(17);
     } finally { stop(); }
   });

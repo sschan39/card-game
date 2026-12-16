@@ -12,6 +12,17 @@ export interface CombatDamageContext {
   role: 'attacker' | 'blocker'; pass: string;
 }
 
+/** False only when the built-in Trample rule forbids assigning any player damage. */
+export function canAssignCombatDamageToPlayer(context: CombatDamageContext, total: number): boolean {
+  const { room, source, role, declaration } = context;
+  if (role !== 'attacker' || !declaration.blocked || !CardCharacteristicService.resolveKeywords(room, source).includes('Trample')) return true;
+  const lethal = declaration.blockers.reduce((sum, snapshot) => {
+    const blocker = room.battlefield.find(card => card.uuid === snapshot.uuid)!;
+    return sum + CombatRuleRegistry.lethalDamage(context, blocker);
+  }, 0);
+  return total > lethal;
+}
+
 export interface AttackerContext { room: GameRoom; playerId: PlayerId; attackers: readonly CardInstance[] }
 
 export interface BlockerContext { room: GameRoom; playerId: PlayerId; assignments: readonly { attacker: CardInstance; blockers: readonly CardInstance[] }[] }

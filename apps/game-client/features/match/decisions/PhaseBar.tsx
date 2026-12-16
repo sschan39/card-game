@@ -21,6 +21,7 @@ export default function PhaseBar() {
   const hasPriority = useGameStore(selectHasPriority);
   const combatSelection = useGameStore((s) => s.combatSelection);
   const clearCombatSelection = useGameStore((s) => s.clearCombatSelection);
+  const selectBlocker = useGameStore((s) => s.selectBlocker);
   const { playerAction } = useGameActions();
   const { recover } = useMatchConnection();
   const submission = useRef<string | null>(null);
@@ -48,6 +49,7 @@ export default function PhaseBar() {
   const towardCombat = commandWindow ? commandWindow.actions.includes(ACTION_IDS.enterBattle) : isMyTurn && !isStackOpen && phase === 'stateMainPhase';
   const combatWindow = `${room?.roomId}:${room?.turnNumber}:${phase}`;
   const currentFeedback = feedback?.window === combatWindow ? feedback : undefined;
+  const choosingBlockTarget = mayDeclare && phase === 'declareBlockersStep' && !!combatSelection.pendingBlocker;
   const submitDeclaration = (action: typeof ACTION_IDS.declareAttackers | typeof ACTION_IDS.declareBlockers, data: Record<string, unknown>) => {
     if (!room || submission.current === combatWindow) return;
     submission.current = combatWindow;
@@ -98,6 +100,7 @@ export default function PhaseBar() {
         {status === 'playing' && !outcome && statusLabel && <span role="status">{statusLabel}</span>}
       </div>
       {mayDeclare && currentFeedback?.message && <p className="declaration-error" role="alert">{currentFeedback.message}</p>}
+      {choosingBlockTarget && <p className="declaration-instruction" role="status">Click an attacking creature to block it.</p>}
       {status === 'playing' && (
         <div className="phase-actions">
           {/* Declare Attackers: active player decision, before the response window.
@@ -113,7 +116,7 @@ export default function PhaseBar() {
           )}
           {/* Declare Blockers: defender decision, independent of priority.
               Click your creatures to select a blocker, then click an attacker to pair. */}
-          {mayDeclare && phase === 'declareBlockersStep' && (
+          {mayDeclare && phase === 'declareBlockersStep' && !choosingBlockTarget && (
             <>
               <button
                 className="primary-action"
@@ -138,7 +141,10 @@ export default function PhaseBar() {
               </button>
             </>
           )}
-          {mayDeclare && (combatSelection.attackers.length > 0 || combatSelection.blockerPairs.length > 0 || combatSelection.pendingBlocker) && (
+          {choosingBlockTarget && (
+            <button className="secondary-action" onClick={() => selectBlocker(combatSelection.pendingBlocker!)}>Cancel selection</button>
+          )}
+          {mayDeclare && !choosingBlockTarget && (combatSelection.attackers.length > 0 || combatSelection.blockerPairs.length > 0) && (
             <button className="secondary-action" onClick={clearCombatSelection}>Clear</button>
           )}
           {/* Pass Priority: whoever has priority can pass (MTG 116.3d) */}
