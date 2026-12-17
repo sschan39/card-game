@@ -139,6 +139,7 @@ export default function CardComponent({ card, zone, onOpenStack, onSelection }: 
     } : undefined;
   const description = [actionDescription,
     battlefieldStats ? `${battlefieldStats.power} power, ${battlefieldStats.health} health remaining` : undefined].filter(Boolean).join('. ');
+  const onBoard = zone === 'battlefield';
   const detailNotes = () => [
     ...card.keywords.filter(keyword => keyword !== 'ImmediateFriendlyCreatures'),
     ...(card.state.isTapped ? ['Tapped'] : []),
@@ -157,6 +158,11 @@ export default function CardComponent({ card, zone, onOpenStack, onSelection }: 
       aria-label={label}
       aria-description={description || undefined}
       data-permanent-action={mana ? 'mana' : opensAbilities ? 'abilities' : undefined}
+      data-scorched={onBoard && (card.state.counters?.scorch ?? 0) > 0 || undefined}
+      data-has-counters={onBoard && Object.entries(card.state.counters ?? {})
+        .some(([name, amount]) => name !== 'scorch' && amount > 0) || undefined}
+      data-shielded={onBoard && card.effects?.some(effect => effect.kind === 'shield') || undefined}
+      data-restricted={onBoard && card.effects?.some(effect => effect.kind === 'restriction') || undefined}
       detailNotes={detailNotes}
       aria-pressed={isTargetable ? isSelected : isCombatCandidate ? isCombatSelected || isPendingBlocker : undefined}
       className={`${card.state.isTapped ? 'tapped' : ''} ${isTargetable || isBlockTarget ? 'targetable' : ''} ${isSelected ? 'selected' : ''} ${isCombatSelected ? 'combat-selected' : ''} ${isPendingBlocker ? 'pending-blocker' : ''} ${isCombatCandidate && !targeting ? 'combat-candidate' : ''} ${isAttacking ? 'is-attacking' : ''} ${isBlocking ? 'is-blocking' : ''} ${targeting && zone === 'battlefield' && !isTargetable && !isTargetingSource ? 'out-of-target' : ''} ${showsSummoningSickness(card) ? 'summoning-sick' : ''}`}

@@ -23,9 +23,10 @@ interface PermanentHalfProps {
   tucked?: ReadonlySet<string>;
   separate?: ReadonlySet<string>;
   combatRoles?: ReadonlyMap<string, 'attacker' | 'blocker'>;
+  inspectedTarget?: string;
 }
 
-export default function PermanentHalf({ cards, side, attachments, tucked, separate, combatRoles }: PermanentHalfProps) {
+export default function PermanentHalf({ cards, side, attachments, tucked, separate, combatRoles, inspectedTarget }: PermanentHalfProps) {
   const [activeStack, setActiveStack] = useState<string | null>(null);
   const creatureLane = useRef<HTMLDivElement>(null);
   const landLane = useRef<HTMLDivElement>(null);
@@ -142,16 +143,13 @@ export default function PermanentHalf({ cards, side, attachments, tucked, separa
                 className={`permanent-slot${stacked ? ' is-stack' : ''}${stacked && slot.cards.some(eligible) ? ' is-selectable-stack' : ''}`}
                 key={anchor}
                 data-board-anchor={anchor}
+                data-inspected-target={anchor === inspectedTarget || undefined}
                 data-board-token-members={stackMembers(slot)}
                 data-combat-role={combatRoles?.get(card.uuid)}
-                data-shielded={card.effects?.some(effect => effect.kind === 'shield') || undefined}
                 data-stack-picker-trigger={stackKey}
               >
                 <CardComponent card={card} zone="battlefield" onOpenStack={stackKey ? () => toggleStack(stackKey) : undefined} />
                 <CardStackDepth size={slot.cards.length} />
-                {(card.state.counters?.scorch ?? 0) > 0 && <div className="permanent-scorch" aria-hidden="true" />}
-                {Object.entries(card.state.counters).some(([key, count]) => key !== 'scorch' && count > 0) &&
-                  <span className="permanent-counter-light" aria-hidden="true" />}
                 {renderAttachments(card, anchor)}
                 {stackKey && renderStackToggle(stackKey, slot.cards.length, 'permanents')}
                 {renderStackPicker(slot)}

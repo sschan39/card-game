@@ -1,29 +1,27 @@
-.permanent-scorch {
-  position: absolute;
-  inset: 0 0 auto;
-  aspect-ratio: 7 / 5;
-  z-index: 2;
-  border-radius: 10px;
-  pointer-events: none;
-  box-shadow: inset 0 0 12px #ef6b34a0, 0 0 8px #f1893f64;
-}
-
 .permanent-slot > .card { z-index: 1; }
 
-.life-seal[data-shielded],
-.permanent-slot[data-shielded] > .card {
+.life-seal[data-shielded] {
   box-shadow: inset 0 0 .5rem #72d8f674, 0 0 .55rem #72d8f69e;
 }
 
-.permanent-counter-light {
+.card[data-scorched] {
+  --scorch-accent: radial-gradient(ellipse at 50% 100%, #ff9246ba, #e3501f48 45%, transparent 72%);
+}
+.card[data-has-counters] {
+  --counter-accent: radial-gradient(circle, #ead5ff 26%, #bc91f299 45%, transparent 70%) right 5% top 8% / 14% 23% no-repeat;
+}
+.card[data-restricted] {
+  --restriction-accent: repeating-linear-gradient(135deg, #ead4fa 0 13%, #703aa65c 13% 26%) left 6% top 13% / 17% 12% no-repeat;
+}
+.card[data-shielded] { --shield-accent: inset 0 0 0 1px #a8edffa8, inset 0 0 .45rem #72d8f6a8; }
+
+.card:is([data-scorched], [data-has-counters], [data-restricted], [data-shielded]) .card-art-frame::before {
+  content: '';
   position: absolute;
-  z-index: 2;
-  inset: 25% 7% auto auto;
-  width: .33rem;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #ead5ff;
-  box-shadow: 0 0 .35rem #bc91f2;
+  inset: 0;
+  z-index: 1;
+  background: var(--counter-accent, none), var(--restriction-accent, none), var(--scorch-accent, none);
+  box-shadow: var(--shield-accent, none);
   pointer-events: none;
 }
 

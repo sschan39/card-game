@@ -8,6 +8,10 @@ const fraction = z.number().min(0).max(1);
 const palette = z.enum(['neutral', 'red', 'blue', 'white', 'black', 'green', 'yellow']);
 const hex = z.string().regex(/^#[a-f\d]{6}$/i);
 const piece = z.strictObject({ description, durationMs: duration });
+const emphasis = z.enum(['edge', 'absorb', 'cross', 'dissolve']);
+export type EmphasisShape = z.infer<typeof emphasis>;
+const pulseTone = z.enum(['scorch', 'status', 'weakening', 'expire', 'mana', 'shield', 'restriction']);
+export type PulseTone = z.infer<typeof pulseTone>;
 const projectile = piece.extend({ shape: z.enum(['bolt', 'flame', 'solar-comet']) });
 const burst = piece.extend({ shape: z.enum(['ring', 'embers', 'frost', 'clash', 'solar-impact']) });
 const frame = z.strictObject({
@@ -87,8 +91,10 @@ export const MatchAnimationsSchema = z.strictObject({
   damageByCard: z.record(id, id),
   marks: z.record(id, mark),
   effectRecipes: z.record(markKinds, id),
+  pulsePalettes: z.record(pulseTone.or(z.literal('default')), palette),
   feedbackRecipes: z.record(z.enum(['paid', 'resolved', 'countered', 'lost-target', 'prevented',
-    'shuffle', 'reveal', 'search', 'reorder', 'arrival', 'hits', 'turn', 'combat-entry', 'mulligan']), piece.extend({ palette })),
+    'shuffle', 'reveal', 'search', 'reorder', 'arrival', 'hits', 'turn', 'combat-entry', 'mulligan']),
+    piece.extend({ palette, emphasis: emphasis.optional() })),
   sounds: z.record(z.enum(['card', 'trigger', 'impact', 'chime', 'victory', 'defeat', 'draw']), sound),
   departureRecipes: z.record(id, DepartureRecipeSchema),
   sequenceRecipes: z.record(id, CastSequenceRecipeSchema),

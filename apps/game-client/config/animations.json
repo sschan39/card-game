@@ -22,12 +22,22 @@
     "targetRevealMs": 220,
     "connectionMs": 330
   },
+  "pulsePalettes": {
+    "default": "neutral",
+    "scorch": "red",
+    "status": "green",
+    "weakening": "red",
+    "expire": "white",
+    "mana": "yellow",
+    "shield": "blue",
+    "restriction": "black"
+  },
   "feedbackRecipes": {
     "paid": { "description": "A small mana receipt immediately before the cast.", "durationMs": 420, "palette": "yellow" },
-    "resolved": { "description": "Confirms a quiet resolution at the stack.", "durationMs": 520, "palette": "neutral" },
-    "countered": { "description": "Marks the stack entry that was countered.", "durationMs": 650, "palette": "black" },
-    "lost-target": { "description": "Marks the stack entry that lost its legal targets.", "durationMs": 650, "palette": "white" },
-    "prevented": { "description": "Shows how much damage the target prevented.", "durationMs": 600, "palette": "blue" },
+    "resolved": { "description": "Confirms a quiet resolution at the stack.", "durationMs": 520, "palette": "neutral", "emphasis": "edge" },
+    "countered": { "description": "Marks the stack entry that was countered.", "durationMs": 650, "palette": "black", "emphasis": "cross" },
+    "lost-target": { "description": "Marks the stack entry that lost its legal targets.", "durationMs": 650, "palette": "white", "emphasis": "dissolve" },
+    "prevented": { "description": "Shows how much damage the target prevented.", "durationMs": 600, "palette": "blue", "emphasis": "absorb" },
     "shuffle": { "description": "Acknowledges a committed shuffle by the deck.", "durationMs": 450, "palette": "neutral" },
     "reveal": { "description": "Groups a public reveal into one receipt.", "durationMs": 620, "palette": "yellow" },
     "search": { "description": "Marks the library for the viewer who is searching it.", "durationMs": 450, "palette": "blue" },

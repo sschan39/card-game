@@ -64,12 +64,22 @@ describe('battlefield board', () => {
     }
   });
 
-  it('shows Scorch from a snapshot and removes the overlay when its counters are cleared', () => {
+  it('keeps independent status accents on the card face and clears expired effects', () => {
     const card = permanent('scorched');
-    card.state.counters.scorch = 2;
-    expect(renderBattlefield([card])).toContain('class="permanent-scorch"');
+    card.state.counters = { scorch: 2, charge: 1 };
+    card.effects = [{ kind: 'shield', amount: 4, duration: 'turn' }, { kind: 'restriction', action: 'block', duration: 'turn' }];
+    const marked = renderBattlefield([card]);
+    expect(marked).toContain('data-scorched="true"');
+    expect(marked).toContain('data-has-counters="true"');
+    expect(marked).toContain('data-shielded="true"');
+    expect(marked).toContain('data-restricted="true"');
     card.state.counters.scorch = 0;
-    expect(renderBattlefield([card])).not.toContain('class="permanent-scorch"');
+    card.effects = [{ kind: 'shield', amount: 2, duration: 'turn' }];
+    const remaining = renderBattlefield([card]);
+    expect(remaining).not.toContain('data-scorched');
+    expect(remaining).not.toContain('data-restricted');
+    expect(remaining).toContain('data-has-counters="true"');
+    expect(remaining).toContain('data-shielded="true"');
   });
 
 

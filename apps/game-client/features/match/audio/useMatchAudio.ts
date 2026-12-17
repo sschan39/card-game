@@ -69,7 +69,7 @@ function playInferno(context: AudioContext) {
   bass.onended = () => { bass.disconnect(); rumble.disconnect(); };
 }
 
-export function useMatchAudio() {
+export function useMatchAudio(reducedPlayback = false) {
   const [enabled, setEnabled] = useState(() => {
     try { return typeof window !== 'undefined' && localStorage.getItem(preference) === 'on'; }
     catch { return false; }
@@ -110,7 +110,7 @@ export function useMatchAudio() {
       if (audio?.state !== 'running' || next.lastSeq === previous.lastSeq || !next.room ||
           next.room.roomId !== previous.room?.roomId) return;
       if (next.lastImpacts?.length) {
-        if (reduced?.matches) impactAt(0);
+        if (reducedPlayback || reduced?.matches) impactAt(0);
         return;
       }
       const added = next.room.stack.find(item => !previous.room!.stack.some(old => old.uuid === item.uuid));
@@ -129,7 +129,7 @@ export function useMatchAudio() {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
     };
-  }, [enabled, impactAt, unlock]);
+  }, [enabled, impactAt, reducedPlayback, unlock]);
 
   useEffect(() => () => {
     if (context.current) void context.current.close().catch(() => undefined);

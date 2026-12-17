@@ -12,7 +12,8 @@ npm run ui:lab
 
 The command opens **Lab → Design Preview** at `http://127.0.0.1:5176/lab`. Design Preview uses sample match data and needs no game server, account, or database.
 
-- Pick **Sparse** or **Crowded** to inspect the real match layout. Resize your browser to check other window sizes. Edits to the client styles and components show up as you save them.
+- Pick **Sparse** or **Crowded** to inspect the real match layout. Use **Preview size** to check phone portrait or landscape, and scroll down to reach the entire board on shorter screens. Switching between the two phone sizes keeps the preview at its current step. Edits to the client styles and components show up as you save them.
+- Choose **Landscape fit study** to compare a scroll-free layout at 844 × 390. Open **Scenario settings** to switch between crowded and sparse boards.
 - Select a **Cue** and click **Play cue** to replay a spell hit, combat clash, graveyard move, Scorch death, draw, token entry, tap, or heal. Each replay starts from a fresh board.
 - Select **Routine moves** to replay draws, land plays, tap and untap, casts and entries, discards, deaths, returns to hand, exile, revival, and control changes. **Acting seat** lets you see which information is available when either player acts.
 - Open **Recipe editor** to browse the pieces, combine them, and preview the result on a creature or player. Use **Timing** to override travel and impact duration for this recipe, and **Inspect timeline** to scrub and jump between beats. The contact marker follows the travel duration.
@@ -85,11 +86,18 @@ The same departure library has entries for destroy, sacrifice, exile, and return
 | `marks` | **ripple** expands over the deck. **halo** rises at the life total. **crystal** lands on a card. **spiral** rises and turns. **collapse** shrinks and fades. |
 | `impactRecipes` | **standard**, **fire**, and **frost** combine flight and hit pieces. **combat** sets the flash at the end of a combat lunge. |
 | `feedbackRecipes` | Set the color and duration for payment, countering, lost targets, prevention, and grouped library and zone receipts. |
+| `pulsePalettes` | Choose the color of a short card or player highlight for Scorch, shield changes, restrictions, expirations, and other confirmed changes. |
 | `departureRecipes` | Choose which departure cause and destination use the char, card flight, embers, and landing pieces. |
 | `palettes` | Pick a `glow` and a brighter `core` using six-digit hex colors. The palette colors every piece in a damage recipe. |
 | `timing` and `sounds` | Adjust card flights, combat contact and recovery, targeting, attachment links, and the match tones. Times are in milliseconds. A sound volume of `0` mutes that cue. |
 
 Change a shared piece when every recipe that uses it should change. To make a change for one card, copy the piece to a new name, describe the variation, and point that card's recipe to it.
+
+### Tune emphasis and ongoing effects
+
+1. In **Design Preview → Stack interaction**, compare **Ability resolves without damage**, **Countered by a response**, **Loses its targets**, and **Damage prevented**. A receipt can combine with `edge`, `cross`, `dissolve`, or `absorb` by setting its optional `emphasis` in `feedbackRecipes`. It shares the receipt's `palette` and `durationMs`. Omit `emphasis` for a receipt alone.
+2. In **Statuses and departures → Overlapping statuses and partial prevention**, watch the card carry Scorch, a counter, a restriction, and a shield at once. The shield stays visible after the partial hit. To restyle an ongoing condition, edit its accent in [permanent-status.css](../apps/game-client/styles/permanent-status.css). The accents follow the card art. Effect names, values and durations live in the hold-to-inspect panel.
+3. In **Attach, transfer, and detach**, check the link from the old position and the highlight at the receiving card. Tune `connectionMs` for the transfer and `statusPulseMs` for ordinary emphasis. The animation takes no board space. Reduced motion keeps a steady outcome cue and the status accents.
 
 ## Combine pieces for one card
 

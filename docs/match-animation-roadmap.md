@@ -21,6 +21,16 @@ The client already has hand and zone flights, anonymous opponent draws, a fanned
 
 The match and Design Preview share card travel, contact, departure, and feedback pieces. The guide lists the named preview and repeatable live check for each pass. [Replay milestones 2–6](match-animation-guide.md#replay-milestones-26) · [Animation GIFs by milestone](match-animation-showcase.md)
 
+## Presentation polish pass
+
+| Order | Work | Check in Design Preview |
+| --- | --- | --- |
+| **1. Shared emphasis** | Use one anchored effect for ordinary card pulses and for confirmed outcomes that need a stronger visual. Keep palettes, timings, and outcome shapes in the animation settings. | Compare a triggered ability, a successful quiet resolution, a countered spell, lost targets, and absorbed damage. The outcome should still read with motion reduced. |
+| **2. Persistent status** | Give Scorch, shields, restrictions, and counters independent accents inside the card face. Keep each accented card's existing stats, name, targeting, and inspection. Give application, partial consumption, and expiry short confirmations. | Apply two effects to the same card, consume part of a shield, then expire the remaining effects. Repeat with the opposite seat selected and on a crowded board. |
+| **3. Action relationships** | Follow attachment transitions with a visible endpoint effect. Make the source and each exact target clear even where a connector would be too short to draw. Keep confirmations steady after the initial beat. | Transfer equipment while a creature has an active status, then inspect a stacked effect and retarget to an identical card. |
+
+All three passes use the current board slots and card dimensions. Arena uses steady cues for ongoing conditions, including multiple conditions on the same permanent. Use distinct parts of the card face to let ours coexist. [Arena persistent VFX examples](https://mtgarena-support.wizards.com/hc/en-us/articles/25736956145556-Patch-Notes-2024-36)
+
 ## Milestone 1 coverage checklist
 
 Review the [reducer operations](../packages/engine/src/engine/game-reducer.ts) by the outcomes they can produce. One operation can lead to several outcomes, and several operations can lead to the same cue. Mark an outcome covered when its confirmed change is visible from the appropriate seat and can be replayed in the Lab.

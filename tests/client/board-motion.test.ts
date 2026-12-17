@@ -4,6 +4,7 @@ import { cardAnchor, measureAnchors, seatAnchor, stackAnchor } from '@client/fea
 import { playImpact } from '@client/features/match/motion/impact-motion';
 import { playReflow } from '@client/features/match/motion/layout-motion';
 import { stageImpacts } from '@client/features/match/motion/motion-batches';
+import type { BoardPlayback } from '@client/features/match/motion/useBoardMotion';
 import { effectMark, impactParts, motionTiming as timing } from '@client/config/animations';
 import settings from '@client/config/animations.json';
 
@@ -47,6 +48,7 @@ const { useBoardMotion } = await import('@client/features/match/motion/useBoardM
 const { useGameStore } = await import('@client/store/gameStore');
 
 class Motion {
+  playbackRate = 1;
   onfinish?: () => void;
   oncancel?: () => void;
   private resolve!: () => void;
@@ -157,14 +159,14 @@ function publish(room: PlayerView, seq: number, viewUpdate: 'delta' | 'snapshot'
   useGameStore.setState({ room, roomSync: 'live', lastSeq: seq, viewUpdate, lastImpacts, lastEffectVisuals });
 }
 
-function mount(room: PlayerView) {
+function mount(room: PlayerView, playback: BoardPlayback = 'standard') {
   const stageRef = { current: dom(board) as HTMLDivElement | null };
   const layerRef = { current: dom(layer) as HTMLDivElement | null };
   const impactSound = vi.fn();
   const commit = () => {
     refIndex = 0;
     layout = [];
-    useBoardMotion(stageRef, layerRef, useGameStore.getState().room, impactSound);
+    useBoardMotion(stageRef, layerRef, useGameStore.getState().room, impactSound, playback);
     cleanup ??= layout[0]();
     layout[1]();
   };
@@ -279,12 +281,12 @@ describe('board damage motion', () => {
     expect(combatHit.map(motion => motion.options.delay)).toEqual(combat.mark ? [0, 0] : [0]);
   });
 
-  it('coalesces live updates and plays one life total change alongside the hit after render', async () => {
+  it.each(['standard', 'fast'] as const)('aligns coalesced damage and audio in %s playback', async playback => {
     const initial = createTestRoom();
     const attacker = anchor('battlefield:attacker:0', rect(10, 10), true);
     attacker.card!.offsetWidth = 76;
     board.anchors = [attacker, anchor(seatAnchor('life', 'player1')), anchor(seatAnchor('life', 'player2'))];
-    const { commit } = mount(initial);
+    const { commit, impactSound } = mount(initial, playback);
     const hit: DamageImpactView = {
       source: { kind: 'permanent', cardUuid: 'attacker', zoneRevision: 0 },
       target: { kind: 'player', playerId: 'player2' }, combat: true,
@@ -301,6 +303,9 @@ describe('board damage motion', () => {
       ['board-number is-gain', '+2', 0], ['board-number is-damage', '-3', timing.combatContactMs],
     ]));
     expect(layer.children.find(element => hasClass(element, 'board-lunge'))?.style.width).toBe('76px');
+    const rate = playback === 'fast' ? 2 : 1;
+    expect(layer.children.every(element => element.motions[0].playbackRate === rate)).toBe(true);
+    expect(impactSound.mock.calls[0][0]).toBe(timing.combatContactMs / rate);
     for (const element of [...layer.children]) element.motions[0].finish();
     await Promise.resolve();
     publish(current, 4);
@@ -474,8 +479,10 @@ it('moves a card between visible zones and falls back to a pulse when its origin
   publish(discarded, 2);
   board.anchors = [grave];
   commit();
-  expect(grave.motions.map(motion => motion.options.duration)).toEqual([440]);
-  expect(layer.children).toHaveLength(0);
+  const emphasis = layer.children.find(element => hasClass(element, 'board-emphasis'))!;
+  expect(emphasis.style.left).toBe('150px');
+  expect(emphasis.motions[0].options.duration).toBe(timing.statusPulseMs);
+  emphasis.motions[0].finish();
 
   publish(initial, 3);
   const handAnchor = anchor(hand, rect(15, 10), true);
@@ -507,6 +514,56 @@ it('moves a card between visible zones and falls back to a pulse when its origin
   board.anchors = [anchor(hand)];
   commit();
   expect(layer.children.find(element => hasClass(element, 'board-flight-label'))?.textContent).toBe(card.name);
+});
+
+it('composes a readable prevention cue with the shield change and clears it on a snapshot', () => {
+  media.matches = true;
+  const wolf = { ...creature('shielded', 'player1'), effects: [{ kind: 'shield', amount: 4, duration: 'turn' }] } as const;
+  const room = createTestRoom();
+  room.battlefield = [{ ...wolf, effects: [...wolf.effects] }];
+  const at = cardAnchor('battlefield', wolf);
+  const slot = anchor(at, rect(30, 40, 80, 64), true);
+  slot.card = new Element(rect(32, 40, 76, 54));
+  board.anchors = [slot];
+  const { commit } = mount(room);
+  const after = structuredClone(room);
+  after.battlefield[0].effects = [{ kind: 'shield', amount: 2, duration: 'turn' }];
+  useGameStore.setState({ room: after, lastSeq: 2, viewUpdate: 'delta', lastFeedback: [{
+    kind: 'prevented', amount: 2, target: { kind: 'permanent', cardUuid: wolf.uuid, zoneRevision: wolf.state.zoneRevision ?? 0 },
+  }] });
+  commit();
+  expect(layer.children.map(element => element.dataset.emphasis ?? element.textContent)).toEqual(['2 prevented', 'absorb']);
+  expect(layer.children[1].style.width).toBe('76px');
+  expect(layer.children[1].motions[0].frames).toEqual([{ opacity: .8 }, { opacity: .8 }]);
+  publish(after, 3, 'snapshot');
+  commit();
+  expect(layer.children).toHaveLength(0);
+});
+
+it('connects simultaneous attachments to the same host with one landing cue', () => {
+  const wolf = creature('host', 'player1');
+  const sword = creature('sword', 'player1');
+  const staff = creature('staff', 'player1');
+  const room = createTestRoom();
+  room.battlefield = [wolf, sword, staff];
+  const host = anchor(cardAnchor('battlefield', wolf), rect(100, 55, 70, 50));
+  board.anchors = [host,
+    anchor(cardAnchor('battlefield', sword), rect(0, 125, 70, 50)),
+    anchor(cardAnchor('battlefield', staff), rect(180, 125, 70, 50))];
+  const { commit } = mount(room);
+  const after = structuredClone(room);
+  for (const equipment of after.battlefield.slice(1)) {
+    equipment.state.attachedTo = wolf.uuid;
+    equipment.state.attachedToRevision = wolf.state.zoneRevision ?? 0;
+  }
+  publish(after, 2);
+  board.anchors = [host];
+  commit();
+  expect(layer.children.filter(element => hasClass(element, 'board-attachment-link'))).toHaveLength(2);
+  const landing = layer.children.filter(element => element.dataset.emphasis === 'edge');
+  expect(landing).toHaveLength(1);
+  expect(landing[0].style.left).toBe('100px');
+  expect(landing[0].motions[0].options.delay).toBeGreaterThan(0);
 });
 
 it('uses the departure recipe once in place of the ordinary move and destroy mark', () => {

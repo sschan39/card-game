@@ -10,6 +10,7 @@ import RecipeEditor from './RecipeEditor';
 import DepartureRecipeEditor, { departureTrackNames } from './DepartureRecipeEditor';
 import type { PreviewTimelineState } from './PreviewTimeline';
 import CastSequenceLab from './CastSequenceLab';
+import StackPolishLab from './StackPolishLab';
 import PreviewBoard from './PreviewBoard';
 import { loadRoutineMove, playRoutineMove, routineMoves, type RoutineMove, type RoutineSeat } from './routine-moves';
 import type { SampleSeat } from './stack-sample';
@@ -18,9 +19,13 @@ import { timedSample } from './timed-samples';
 
 const scorchRecipe = departureRecipeFor(SCORCH_DEMO);
 
-export default function DesignPreview() {
+export default function DesignPreview({ initialCue, onCueChange }: {
+  initialCue?: string | null;
+  onCueChange: (cue: SampleCue) => void;
+}) {
   const [density, setDensity] = useState<Density>('sparse');
-  const [cue, setCue] = useState<SampleCue>('spell');
+  const [cue, setCue] = useState<SampleCue>(() =>
+    initialCue && Object.prototype.hasOwnProperty.call(sampleCues, initialCue) ? initialCue as SampleCue : 'spell');
   const [spellTarget, setSpellTarget] = useState<PreviewTarget>('player');
   const [move, setMove] = useState<RoutineMove>('draw-two');
   const [seat, setSeat] = useState<RoutineSeat>('you');
@@ -33,7 +38,9 @@ export default function DesignPreview() {
   const stopFrames = useRef<() => void>(undefined);
   const scenario = timedSample(cue);
 
-  useLayoutEffect(() => { loadPreview('sparse', 'player'); }, []);
+  useLayoutEffect(() => {
+    if (cue !== 'sequence' && cue !== 'polish') reset();
+  }, []);
 
   function stopPreview() {
     stopFrames.current?.();
@@ -142,12 +149,14 @@ export default function DesignPreview() {
   const cuePicker = <label>Cue <select value={cue} onChange={event => {
     const nextCue = event.target.value as SampleCue;
     setCue(nextCue);
-    if (nextCue === 'sequence') clearPreview();
+    onCueChange(nextCue);
+    if (nextCue === 'sequence' || nextCue === 'polish') clearPreview();
     else reset(density, spellTarget, nextCue);
   }}>
     {Object.entries(sampleCues).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
   </select></label>;
   if (cue === 'sequence') return <CastSequenceLab cuePicker={cuePicker} />;
+  if (cue === 'polish') return <StackPolishLab cuePicker={cuePicker} />;
   const showEditor = cue !== 'routine' && !scenario;
 
   return <div className="ui-lab">

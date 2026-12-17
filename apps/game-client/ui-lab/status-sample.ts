@@ -5,7 +5,7 @@ import type { SampleSeat } from './stack-sample';
 
 export const statusSamples = {
   attachment: 'Attach, transfer, and detach',
-  expiry: 'Buff, shield, and expiry',
+  expiry: 'Overlapping statuses and partial prevention',
   scorch: 'Scorch, combat death, and Scorch death',
   destroy: 'Destroy a creature',
   sacrifice: 'Sacrifice a creature',
@@ -25,7 +25,10 @@ export function statusSample(density: Density, seat: SampleSeat, sample: StatusS
   const item = (id: string, name: string) => piece([id, name, 'yellow'], 'Artifact', YOU, 'sample-' + id);
   const sword = item('worlds-flameblade', 'Worlds Flameblade');
   const staff = item('ice-dragon-staff', 'Ice Dragon Staff');
-  if (sample === 'attachment') initial.battlefield.push(sword, staff);
+  if (sample === 'attachment') {
+    initial.battlefield.push(sword, staff);
+    wolf.state.counters.scorch = 1;
+  }
   const storyboard = createSample(initial);
   const get = (view: PlayerView, card: CardView) => view.battlefield.find(value => value.uuid === card.uuid)!;
   const ref = (card: CardView) => ({ kind: 'permanent' as const, cardUuid: card.uuid, zoneRevision: card.state.zoneRevision ?? 0 });
@@ -51,12 +54,13 @@ export function statusSample(density: Density, seat: SampleSeat, sample: StatusS
     storyboard.add(0, next => {
       const card = get(next, wolf);
       card.power = 5;
-      card.state.counters.sample = 1;
+      card.state.counters = { 'charge': 1, scorch: 1 };
       card.effects = [{ kind: 'stats', power: 2, toughness: 0, duration: 'turn' },
-        { kind: 'shield', amount: 2, duration: 'turn' }];
+        { kind: 'shield', amount: 4, duration: 'turn' }, { kind: 'restriction', action: 'block', duration: 'turn' }];
     });
     storyboard.add(840, next => {
-      get(next, wolf).effects = [{ kind: 'stats', power: 2, toughness: 0, duration: 'turn' }];
+      const shield = get(next, wolf).effects?.find(effect => effect.kind === 'shield');
+      if (shield) shield.amount = 2;
     }, { feedback: [{ kind: 'prevented', amount: 2, target: ref(wolf) }] });
     storyboard.add(820, next => {
       get(next, wolf).power = 3;

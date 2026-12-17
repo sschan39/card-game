@@ -20,9 +20,8 @@
 }
 .stack-display h3 span { color: var(--muted); }
 .stack-next {
-  position: absolute;
-  inset-inline-end: 0.2rem;
-  inset-block-start: calc(100% + 0.2rem);
+  margin-block-start: 0.5rem;
+  text-align: end;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;

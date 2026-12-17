@@ -9,7 +9,7 @@ import { cardAnchor, TABLE_CENTER } from '../motion/board-anchors';
 /**
  * Two halves of the table with combat at the center line.
  */
-export default function Battlefield({ center }: { center?: ReactNode } = {}) {
+export default function Battlefield({ center, inspectedTarget }: { center?: ReactNode; inspectedTarget?: string } = {}) {
   const myBattlefield = useGameStore(useShallow(selectMyBattlefield));
   const opponentBattlefield = useGameStore(useShallow(selectOpponentBattlefield));
   const room = useGameStore(s => s.room);
@@ -37,6 +37,7 @@ export default function Battlefield({ center }: { center?: ReactNode } = {}) {
     targeting?.zone === 'battlefield' && targeting.cardUuid === card.uuid || targets.some(target =>
     target.cardUuid === card.uuid && (target.zoneRevision === undefined || target.zoneRevision === (card.state.zoneRevision ?? 0)),
   )).map(card => cardAnchor('battlefield', card)));
+  if (inspectedTarget) separate.add(inspectedTarget);
   const combatRoles = new Map<string, 'attacker' | 'blocker'>();
   for (const group of room?.combat ?? []) {
     combatRoles.set(group.attacker.uuid, 'attacker');
@@ -46,7 +47,8 @@ export default function Battlefield({ center }: { center?: ReactNode } = {}) {
   return (
     <div className="battlefield">
       <h2 className="sr-only">Permanents</h2>
-      <PermanentHalf cards={opponentBattlefield} side="opponent" attachments={attachments} tucked={tucked} separate={separate} combatRoles={combatRoles} />
+      <PermanentHalf cards={opponentBattlefield} side="opponent" attachments={attachments} tucked={tucked} separate={separate}
+        combatRoles={combatRoles} inspectedTarget={inspectedTarget} />
       <div className="battlefield-center">
         <div className="battlefield-divider" data-board-anchor={TABLE_CENTER}>
           {room?.status === 'playing' && <span>{viewerId === room.activeTurnPlayerId ? 'Your turn' : 'Opponent’s turn'} · {room.turnNumber}</span>}
@@ -54,7 +56,8 @@ export default function Battlefield({ center }: { center?: ReactNode } = {}) {
         </div>
         {center}
       </div>
-      <PermanentHalf cards={myBattlefield} side="you" attachments={attachments} tucked={tucked} separate={separate} combatRoles={combatRoles} />
+      <PermanentHalf cards={myBattlefield} side="you" attachments={attachments} tucked={tucked} separate={separate}
+        combatRoles={combatRoles} inspectedTarget={inspectedTarget} />
     </div>
   );
 }

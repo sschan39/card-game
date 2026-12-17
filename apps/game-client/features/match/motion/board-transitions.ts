@@ -1,11 +1,12 @@
-import type { CardMoveView, CardView, DamageImpactView, ImpactAnchor, ManaColor, MovePlaceView, PlayerView } from '@card-game/protocol';
+import type { CardMoveView, CardView, DamageImpactView, ImpactAnchor, ManaColor, MovePlaceView, PermanentEffectView, PlayerView } from '@card-game/protocol';
+import type { PulseTone } from '../../../config/animation-schema';
 import { cardAnchor, impactAnchor, seatAnchor, stackAnchor, STACK_LANE } from './board-anchors';
 
 type Location = MovePlaceView & { card: CardView; anchor: string };
 export type BoardCue =
   | { kind: 'move'; card?: CardView; from: string; to: string; count?: number; toGraveyard?: true }
   | { kind: 'tap'; at: string; tapped: boolean }
-  | { kind: 'pulse'; at: string; tone?: 'scorch' | 'status' | 'weakening' | 'expire' | 'mana' | 'shield' }
+  | { kind: 'pulse'; at: string; tone?: PulseTone }
   | { kind: 'connection'; at: string; from: string; release?: true }
   | { kind: 'token-appear'; at: string }
   | { kind: 'token-cease'; at: string }
@@ -99,6 +100,37 @@ function hintedMoves(hints: readonly CardMoveView[], previous: Map<string, Locat
   return { visible, anonymous: anonymous.values() };
 }
 
+function shieldCapacity(effects: readonly PermanentEffectView[]) {
+  return effects.reduce((total, effect) => effect.kind === 'shield' ? total + (effect.amount ?? Infinity) : total, 0);
+}
+
+function statusChange(before: CardView, after: CardView): PulseTone | undefined {
+  const oldCounters = before.state.counters ?? {};
+  const counters = after.state.counters ?? {};
+  if ((counters.scorch ?? 0) > (oldCounters.scorch ?? 0)) return 'scorch';
+
+  const oldEffects = before.effects ?? [];
+  const effects = after.effects ?? [];
+  const oldShield = shieldCapacity(oldEffects);
+  const shield = shieldCapacity(effects);
+  if (shield !== oldShield) return shield ? 'shield' : 'expire';
+
+  const restrictions = (entries: readonly PermanentEffectView[]) =>
+    new Set(entries.flatMap(effect => effect.kind === 'restriction' ? [effect.action] : []));
+  const oldRestrictions = restrictions(oldEffects);
+  const newRestrictions = restrictions(effects);
+  if ([...newRestrictions].some(action => !oldRestrictions.has(action))) return 'restriction';
+  if ([...oldRestrictions].some(action => !newRestrictions.has(action))) return 'expire';
+  if ((after.power ?? 0) < (before.power ?? 0) || (after.toughness ?? 0) < (before.toughness ?? 0)) return 'weakening';
+  if (effects.length < oldEffects.length || Object.keys(oldCounters).some(name => oldCounters[name] > 0 && !counters[name])) {
+    return 'expire';
+  }
+  if (before.power !== after.power || before.toughness !== after.toughness ||
+      [...Object.keys(oldCounters), ...Object.keys(counters)].some(name => (oldCounters[name] ?? 0) !== (counters[name] ?? 0))) {
+    return 'status';
+  }
+}
+
 /** Compare two accepted views of the same board. No engine state or hidden identities. */
 export function deriveBoardCues(before: PlayerView, after: PlayerView, hints: readonly CardMoveView[] = []): BoardCue[] {
   if (before.roomId !== after.roomId || before.viewerId !== after.viewerId) return [];
@@ -132,22 +164,8 @@ export function deriveBoardCues(before: PlayerView, after: PlayerView, hints: re
       }
       const damage = location.card.state.damageTaken - old.card.state.damageTaken;
       if (damage > 0) cues.push({ kind: 'number', at: location.anchor, amount: -damage });
-      const beforeCounters = old.card.state.counters;
-      const counters = location.card.state.counters;
-      const counterChanged = [...Object.keys(beforeCounters), ...Object.keys(counters)].some(name =>
-        (beforeCounters[name] ?? 0) !== (counters[name] ?? 0));
-      const oldEffects = old.card.effects ?? [];
-      const effects = location.card.effects ?? [];
-      const shield = effects.some(effect => effect.kind === 'shield') !== oldEffects.some(effect => effect.kind === 'shield');
-      const weaker = (location.card.power ?? 0) < (old.card.power ?? 0) || (location.card.toughness ?? 0) < (old.card.toughness ?? 0);
-      if (counterChanged || shield || effects.length < oldEffects.length ||
-          old.card.power !== location.card.power || old.card.toughness !== location.card.toughness) {
-        const scorchAdded = (counters.scorch ?? 0) > (beforeCounters.scorch ?? 0);
-        const expired = effects.length < oldEffects.length || Object.keys(beforeCounters).some(name =>
-          beforeCounters[name] > 0 && !counters[name]);
-        cues.push({ kind: 'pulse', at: location.anchor,
-          tone: scorchAdded ? 'scorch' : weaker ? 'weakening' : expired ? 'expire' : shield ? 'shield' : 'status' });
-      }
+      const tone = statusChange(old.card, location.card);
+      if (tone) cues.push({ kind: 'pulse', at: location.anchor, tone });
     }
   }
 
@@ -205,7 +223,7 @@ export function deriveBoardCues(before: PlayerView, after: PlayerView, hints: re
     if (old && Object.entries(player.mana).some(([color, amount]) => amount > (old.mana[color as ManaColor] ?? 0))) {
       cues.push({ kind: 'pulse', tone: 'mana', at: seatAnchor(id === after.viewerId ? 'mana' : 'life', id) });
     }
-    if (old && !!old.shield !== !!player.shield) {
+    if (old && (!!old.shield !== !!player.shield || old.shield?.amount !== player.shield?.amount)) {
       cues.push({ kind: 'pulse', tone: player.shield ? 'shield' : 'expire', at: seatAnchor('life', id) });
     }
   }

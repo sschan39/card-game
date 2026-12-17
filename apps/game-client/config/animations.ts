@@ -12,6 +12,7 @@ const { projectiles, bursts, marks, palettes, impactRecipes, damageByColor, dama
 
 export const motionTiming = Object.freeze(parsed.data.timing);
 export const feedbackRecipes = parsed.data.feedbackRecipes;
+export const pulsePalettes = parsed.data.pulsePalettes;
 export const matchSounds = parsed.data.sounds;
 export const animationLibrary = { projectiles, bursts, marks, impactRecipes, damageByCard, damageByColor, palettes, departureRecipes, sequenceRecipes };
 export const PlayableSequenceExportSchema = SequenceRecipeExportSchema.refine(

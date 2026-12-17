@@ -95,6 +95,7 @@ export function showPreviewRoom(room: PlayerView) {
 export const sampleCues = {
   routine: 'Routine moves',
   stack: 'Stack interaction',
+  polish: 'Stack polish comparison',
   battle: 'Combat choreography',
   status: 'Statuses and departures',
   batch: 'Batch effects and library',

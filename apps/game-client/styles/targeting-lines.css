@@ -63,7 +63,15 @@
     to { stroke-dasharray: 1; stroke-dashoffset: 0; }
   }
 }
-.board-stage [data-effect-target] {
+.board-stage [data-effect-source]:not([data-effect-target]) {
+  outline: 1px dashed #ffde9b;
+  outline-offset: 2px;
+}
+.board-stage [data-effect-target="preview"]:not(.selected) {
+  outline: 1px dashed #a6ecff;
+  outline-offset: 2px;
+}
+.board-stage [data-effect-target="confirmed"] {
   outline: 2px solid #ffde9b;
   outline-offset: 2px;
 }

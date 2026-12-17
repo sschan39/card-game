@@ -33,7 +33,7 @@ function stackCreatureCurve(
   const lane = target.closest('.permanent-front');
   const divider = stage.querySelector('.battlefield-divider')?.getBoundingClientRect();
   const dock = stage.querySelector('.board-stack')?.getBoundingClientRect();
-  if (!lane || !divider || !dock) return undefined;
+  if (!lane || !divider || !dock || dock.left < divider.right) return undefined;
   const slots = [...lane.querySelectorAll('.permanent-slot')].map(slot => slot.getBoundingClientRect());
   const player = !!lane.closest('.board-half-you');
   const farRow = player
@@ -107,7 +107,7 @@ export function TargetingLines({ board, room, stackPreview }: {
       : room.battlefield.find(card => card.uuid === targeting?.cardUuid);
     const from = targeting && source ? cardAnchor(targeting.zone, source) : undefined;
     const toAnchors = (pointers: readonly TargetPointer[]) => pointers
-      .map(pointer => targetAnchor(room, pointer)).filter((anchor): anchor is string => !!anchor && anchor !== from);
+      .map(pointer => targetAnchor(room, pointer)).filter((anchor): anchor is string => !!anchor);
     const selected = new Set(toAnchors([...targeting?.completedGroups?.flatMap(group => group.targets) ?? [], ...targeting?.collected ?? []]));
     const candidates = toAnchors(targeting?.groups?.[targeting.groupIndex ?? 0]?.legalTargets ?? []);
     if (from) for (const to of selected) links.push({ from, to, kind: 'skill' });
@@ -115,7 +115,8 @@ export function TargetingLines({ board, room, stackPreview }: {
 
     let hover: string | undefined;
     let frame = 0;
-    let marked = new Set<HTMLElement>();
+    let marked = new Map<HTMLElement, 'confirmed' | 'preview'>();
+    let sources = new Set<HTMLElement>();
     const moving = new Set<Element>();
     const draw = () => {
       frame = 0;
@@ -125,18 +126,24 @@ export function TargetingLines({ board, room, stackPreview }: {
       const preview = hover && candidates.includes(hover) ? hover : candidates.length === 1 ? candidates[0] : undefined;
       const current = from && preview && !selected.has(preview)
         ? [...links, { from, to: preview, kind: 'skill' as const, draft: true }] : links;
-      const nextMarked = new Set<HTMLElement>();
+      const nextMarked = new Map<HTMLElement, 'confirmed' | 'preview'>();
+      const nextSources = new Set<HTMLElement>();
       const rendered = new Set<string>();
       const nextLines = current.flatMap(link => {
         const start = anchors.get(link.from), target = anchors.get(link.to);
-        if (!start || !target || start === target ||
-            (link.kind === 'skill' && target.element.dataset.boardAnchor !== link.to)) return [];
+        if (link.kind === 'skill') {
+          if (start?.element.dataset.boardAnchor === link.from) nextSources.add(start.card ?? start.element);
+          if (target?.element.dataset.boardAnchor !== link.to) return [];
+          const endpoint = target.card ?? target.element;
+          if (!link.draft || !nextMarked.has(endpoint)) nextMarked.set(endpoint, link.draft ? 'preview' : 'confirmed');
+          if (start?.element.dataset.boardAnchor !== link.from) return [];
+        }
+        if (!start || !target || start === target) return [];
         const id = link.kind + ':' + link.from + '>' + link.to;
         if (rendered.has(id)) return [];
         rendered.add(id);
-        if (link.kind === 'skill' && !link.draft) nextMarked.add(target.card ?? target.element);
-        const startRect = start.card?.getBoundingClientRect() ?? start.rect;
-        const targetRect = target.card?.getBoundingClientRect() ?? target.rect;
+        const startRect = start.faceRect ?? start.rect;
+        const targetRect = target.faceRect ?? target.rect;
         const a = center(startRect), b = center(targetRect);
         const dx = b.x - a.x, dy = b.y - a.y, distance = Math.hypot(dx, dy);
         if (!distance) return [];
@@ -152,9 +159,12 @@ export function TargetingLines({ board, room, stackPreview }: {
           curve: link.kind === 'skill'
             ? stackCurve ?? skillCurve(x, y, x + ux * (length - 3), y + uy * (length - 3)) : undefined }];
       });
-      for (const element of marked) if (!nextMarked.has(element)) element.removeAttribute('data-effect-target');
-      for (const element of nextMarked) if (!marked.has(element)) element.setAttribute('data-effect-target', '');
+      for (const element of marked.keys()) if (!nextMarked.has(element)) element.removeAttribute('data-effect-target');
+      for (const [element, state] of nextMarked) if (marked.get(element) !== state) element.setAttribute('data-effect-target', state);
+      for (const element of sources) if (!nextSources.has(element)) element.removeAttribute('data-effect-source');
+      for (const element of nextSources) if (!sources.has(element)) element.setAttribute('data-effect-source', '');
       marked = nextMarked;
+      sources = nextSources;
       setLines(nextLines);
       for (const element of moving) if (!element.isConnected) moving.delete(element);
       if (moving.size) schedule();
@@ -166,6 +176,9 @@ export function TargetingLines({ board, room, stackPreview }: {
       schedule();
     };
     const clear = () => { hover = undefined; schedule(); };
+    const blur = (event: FocusEvent) => {
+      if (!(event.relatedTarget instanceof Node) || !stage.contains(event.relatedTarget)) clear();
+    };
     const move = (event: TransitionEvent) => {
       if (event.propertyName !== 'translate' || !(event.target instanceof Element)) return;
       if (event.type === 'transitionrun') moving.add(event.target);
@@ -178,6 +191,7 @@ export function TargetingLines({ board, room, stackPreview }: {
     draw();
     stage.addEventListener('pointerover', pointAt);
     stage.addEventListener('focusin', pointAt);
+    stage.addEventListener('focusout', blur);
     stage.addEventListener('pointerleave', clear);
     stage.addEventListener('scroll', schedule, true);
     stage.addEventListener('transitionend', schedule);
@@ -187,9 +201,11 @@ export function TargetingLines({ board, room, stackPreview }: {
     return () => {
       resize.disconnect();
       cancelAnimationFrame(frame);
-      for (const element of marked) element.removeAttribute('data-effect-target');
+      for (const element of marked.keys()) element.removeAttribute('data-effect-target');
+      for (const element of sources) element.removeAttribute('data-effect-source');
       stage.removeEventListener('pointerover', pointAt);
       stage.removeEventListener('focusin', pointAt);
+      stage.removeEventListener('focusout', blur);
       stage.removeEventListener('pointerleave', clear);
       stage.removeEventListener('scroll', schedule, true);
       stage.removeEventListener('transitionend', schedule);

@@ -106,6 +106,23 @@ describe('board cues from player views', () => {
     expect(deriveBoardCues(after, departed)).toEqual([{ kind: 'token-cease', at: 'battlefield:token:3' }]);
   });
 
+  it('distinguishes a partial shield change, a new restriction, and expiry', () => {
+    const before = createTestRoom();
+    const card = before.players.player1.hand.shift()!;
+    card.state.zone = 'battlefield';
+    before.battlefield = [card];
+    const at = cardAnchor('battlefield', card);
+    const shielded = structuredClone(before);
+    shielded.battlefield[0].effects = [{ kind: 'shield', amount: 4, duration: 'turn' }];
+    const partial = structuredClone(shielded);
+    partial.battlefield[0].effects = [{ kind: 'shield', amount: 2, duration: 'turn' }];
+    expect(deriveBoardCues(shielded, partial)).toEqual([{ kind: 'pulse', at, tone: 'shield' }]);
+    const restricted = structuredClone(partial);
+    restricted.battlefield[0].effects!.push({ kind: 'restriction', action: 'block', duration: 'combat' });
+    expect(deriveBoardCues(partial, restricted)).toEqual([{ kind: 'pulse', at, tone: 'restriction' }]);
+    expect(deriveBoardCues(restricted, before)).toEqual([{ kind: 'pulse', at, tone: 'expire' }]);
+  });
+
   it.each(Object.keys(routineMoves) as RoutineMove[])('reuses the same movement or tap cue for %s from either seat', move => {
     for (const seat of ['you', 'opponent'] as const) {
       const { before, changes, hints } = routineScenario(move, seat, 'crowded');

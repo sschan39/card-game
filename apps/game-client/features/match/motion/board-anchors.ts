@@ -17,7 +17,7 @@ export function impactAnchor(reference: ImpactAnchor): string {
   }
 }
 
-export type Anchor = { element: HTMLElement; rect: DOMRect; card: HTMLElement | null; tokenMembers?: string[] };
+export type Anchor = { element: HTMLElement; rect: DOMRect; card: HTMLElement | null; faceRect?: DOMRect; tokenMembers?: string[] };
 export type Anchors = Map<string, Anchor>;
 
 /** A target that regrouped still receives this outcome in its previous individual slot. */
@@ -46,7 +46,8 @@ export function measureAnchors(board: HTMLElement): Anchors {
         (row && (x < row.left || x > row.right))) continue;
     const key = element.dataset.boardAnchor!;
     const aliases = element.dataset.boardTokenMembers?.split(' ') ?? [];
-    const anchor: Anchor = { element, rect, card: element.querySelector('.card, .stack-effect-card'),
+    const card = element.querySelector<HTMLElement>('.card, .stack-effect-card');
+    const anchor: Anchor = { element, rect, card, faceRect: card?.getBoundingClientRect(),
       tokenMembers: aliases.length ? [key, ...aliases] : undefined };
     anchors.set(key, anchor);
     for (const alias of aliases) anchors.set(alias, anchor);

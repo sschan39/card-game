@@ -5,7 +5,7 @@ import { useGameActions } from '../../hooks/useGameActions';
 import { CardBack, reducedMotionQuery, usePageEntrance } from '@card-game/ui';
 import { useMatchConnection } from '../../match-connection';
 import { getAutoPassPreference } from '../../session';
-import { useBoardMotion } from './motion/useBoardMotion';
+import { useBoardMotion, type BoardPlayback } from './motion/useBoardMotion';
 import type { ImpactSound } from './motion/impact-motion';
 import { feedbackLabel } from './motion/feedback-motion';
 import { useMatchAudio } from './audio/useMatchAudio';
@@ -50,7 +50,11 @@ function matchResult(outcome: PlayerView['outcome'], viewerId: string | null): {
   };
 }
 
-export default function GameScreen({ leaving = false }: { leaving?: boolean } = {}) {
+export default function GameScreen({ leaving = false, playback, inspectedTarget }: {
+  leaving?: boolean;
+  playback?: BoardPlayback;
+  inspectedTarget?: string;
+} = {}) {
   const room = useGameStore((s) => s.room);
   const roomSync = useGameStore((s) => s.roomSync);
   const targeting = useGameStore((s) => s.targeting);
@@ -84,12 +88,12 @@ export default function GameScreen({ leaving = false }: { leaving?: boolean } = 
   const effects = useRef<HTMLDivElement>(null);
   const lastContact = useRef(0);
   const announcedOutcome = useRef<PlayerView['outcome']>(undefined);
-  const sound = useMatchAudio();
+  const sound = useMatchAudio(playback === 'reduced');
   const impactAt = useCallback((delay: number, cue?: ImpactSound) => {
     lastContact.current = performance.now() + delay;
     sound.impactAt(delay, cue);
   }, [sound.impactAt]);
-  useBoardMotion(stage, effects, room, impactAt);
+  useBoardMotion(stage, effects, room, impactAt, playback);
   /* Every seat, the field and the hand read from `room`, which starts null: the board
      that mounts before the snapshot is an empty shell. The entrance therefore waits
      for the live sync, and the skeleton below holds the geometry in the meantime. */
@@ -194,7 +198,7 @@ export default function GameScreen({ leaving = false }: { leaving?: boolean } = 
           <div className="board-seat board-top" data-active-turn={room?.status === 'playing' && room.activeTurnPlayerId !== myPlayerId}
             data-priority={playing && !!room.priorityPlayerId && room.priorityPlayerId !== myPlayerId || undefined}><OpponentInfo targetingEnabled={!blocked} openGraveyard={setGraveyard} /></div>
           <div className="board-field" inert={lockCards}>
-            <Battlefield center={<CombatDisplay />} />
+            <Battlefield center={<CombatDisplay />} inspectedTarget={inspectedTarget} />
           </div>
           <div className="board-seat board-bottom" data-active-turn={room?.status === 'playing' && room.activeTurnPlayerId === myPlayerId}
             data-priority={playing && !!room.priorityPlayerId && room.priorityPlayerId === myPlayerId || undefined}><PlayerInfo targetingEnabled={!blocked} openGraveyard={setGraveyard} /></div>

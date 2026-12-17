@@ -4,6 +4,7 @@ import { resolveImpactRecipe, type CastSequenceRecipe } from '../config/animatio
 import { animateOverlay } from '../features/match/motion/animate-overlay';
 import { center, measureAnchors, type Anchor } from '../features/match/motion/board-anchors';
 import { playCue, playFlight } from '../features/match/motion/card-motion';
+import { playEmphasis } from '../features/match/motion/emphasis-motion';
 import { playImpact } from '../features/match/motion/impact-motion';
 import { castPreview, compileCastSequence, sceneAt, type CastScene } from './cast-sequence';
 import { showPreviewRoom } from './preview-match';
@@ -17,19 +18,6 @@ function fly(origin: Anchor | undefined, destination: Anchor | undefined, layer:
   visual.style.width = `${(toGraveyard ? origin : destination).rect.width}px`;
   visual.append(face.cloneNode(true));
   return playFlight(visual, origin, destination, layer, delay, { duration, toGraveyard });
-}
-
-function highlight(anchor: Anchor | undefined, layer: HTMLElement, delay: number, duration: number) {
-  if (!anchor) return;
-  const { top, left, width, height } = anchor.rect;
-  const visual = document.createElement('div');
-  visual.className = 'lab-sequence-highlight';
-  Object.assign(visual.style, { top: `${top}px`, left: `${left}px`, width: `${width}px`, height: `${height}px` });
-  return animateOverlay(layer, visual, [
-    { opacity: 0, transform: 'scale(.9)' },
-    { opacity: .9, transform: 'scale(1)', offset: .22 },
-    { opacity: 0, transform: 'scale(1.08)' },
-  ], { duration, delay, easing: 'ease-out' });
 }
 
 function manaTrail(origin: Anchor | undefined, destination: Anchor | undefined, layer: HTMLElement,
@@ -77,7 +65,10 @@ export function prepareCastPlayback(host: HTMLElement, preview: ReturnType<typeo
 
     add(manaTrail(ready.get(anchors.land), ready.get(anchors.mana), layer, recipe.palette, recipe.paymentMs));
     add(fly(ready.get(anchors.spellHand), targeted.get(anchors.spellStack), layer, sequence.castAt, recipe.castMs));
-    add(highlight(targeted.get(anchors.target), layer, sequence.targetAt, Math.min(recipe.targetMs, 350)));
+    const target = targeted.get(anchors.target);
+    if (target) add(playEmphasis(target, layer, {
+      palette: recipe.palette, delay: sequence.targetAt, duration: Math.min(recipe.targetMs, 350),
+    }));
 
     if (outcome === 'resolved') {
       const hit = playImpact({ from: anchors.spellStack, at: anchors.target, style: sequence.resolvedImpact.palette },

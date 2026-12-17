@@ -68,6 +68,29 @@
 .board-number.is-damage { color: #ffab9b; }
 .board-number.is-gain { color: #a9e6b9; }
 
+.board-emphasis {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--core);
+  border-radius: .48rem;
+  opacity: 0;
+  box-shadow: 0 0 .65rem var(--impact), inset 0 0 .4rem var(--impact);
+}
+
+.board-emphasis[data-emphasis="absorb"] {
+  border-style: double;
+  border-width: 4px;
+  background: radial-gradient(ellipse, transparent 48%, color-mix(in srgb, var(--impact) 30%, transparent));
+}
+
+.board-emphasis[data-emphasis="cross"] {
+  background:
+    linear-gradient(45deg, transparent 47%, var(--core) 49% 51%, transparent 53%) center / 42% 42% no-repeat,
+    linear-gradient(-45deg, transparent 47%, var(--core) 49% 51%, transparent 53%) center / 42% 42% no-repeat;
+}
+
+.board-emphasis[data-emphasis="dissolve"] { border-style: dashed; box-shadow: 0 0 .6rem var(--impact); }
+
 .board-feedback {
   position: absolute;
   z-index: 1;
@@ -93,7 +116,6 @@
   height: .18rem;
   transform-origin: left center;
   border-radius: 1rem;
-  background: #ffe2a2;
-  box-shadow: 0 0 .55rem #efbb57;
+  background: var(--core);
+  box-shadow: 0 0 .55rem var(--impact);
 }
-.board-attachment-link[data-release="true"] { background: #a3c6e6; box-shadow: 0 0 .5rem #6e98be; }
